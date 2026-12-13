@@ -124,7 +124,7 @@ footer{background:#fff!important;border-top:1px solid #e5e7eb!important;color:#6
 <body>
 <header><div class="wrap nav">
 <a class="brand" href="/"><img src="/assets/brand/logo/kurolab_icon_toumei_160.png?v=20261121logosfix" alt=""><span>KURO <em>STORE</em></span></a>
-<nav class="navlinks"><a href="/games/">ゲーム一覧</a><a href="/games/ranking/">ランキング</a><a href="/games/mypage/">マイページ</a><a href="/shop-studio/">Shop Studio</a></nav>
+<nav class="navlinks"><a href="/">ゲーム一覧</a><a href="/games/ranking/">ランキング</a><a href="/games/mypage/">マイページ</a><a href="/shop-studio/">Shop Studio</a></nav>
 <div class="spacer"></div><button class="account store-profile-button" id="storeProfileButton" type="button" data-kuro-profile-self hidden>プロフィール</button><a class="account" id="storeAccount" href="/?account=1">ログイン / 登録</a>
 </div></header>
 <main class="wrap">
@@ -238,7 +238,7 @@ function renderCatalog(){
  $("storeGrid").innerHTML=visible.map(item=>{
   const isOwned=owned.has(item.id);
   const price=Number(item.price_kc||0),free=item.is_free===true||price===0;
-  const button=isOwned?'<button class="action owned" disabled>✓ 所持済み</button>':!isLoggedIn?'<a class="action" style="display:flex;align-items:center;justify-content:center" href="/games/?account=1">ログインして購入</a>':free?'<button class="action" data-claim="'+html(item.id)+'">無料で取得する</button>':'<button class="action" data-purchase="'+html(item.id)+'">🪙 '+price.toLocaleString("ja-JP")+' KCで購入</button>';
+  const button=isOwned?'<button class="action owned" disabled>✓ 所持済み</button>':!isLoggedIn?'<a class="action" style="display:flex;align-items:center;justify-content:center" href="/?account=1">ログインして購入</a>':free?'<button class="action" data-claim="'+html(item.id)+'">無料で取得する</button>':'<button class="action" data-purchase="'+html(item.id)+'">🪙 '+price.toLocaleString("ja-JP")+' KCで購入</button>';
   return '<article class="item" data-preview-id="'+html(item.id)+'" tabindex="0" aria-label="'+html(item.name)+'の試着プレビューを開く"><div class="item-art">'+itemArt(item)+'</div><div class="item-body"><span class="item-rarity '+rarityClass(item.rarity)+'">珍しさ：'+html(rarityLabel(item.rarity))+'</span><p class="item-desc">'+html(item.description||"KURO STOREアイテム")+'</p><div class="item-price '+(free?"free":"")+'">'+(free?"無料":price.toLocaleString("ja-JP")+" KC")+'</div>'+button+'</div></article>';
  }).join("");
 }
@@ -375,7 +375,7 @@ async function refreshStore(){
   $("storeProfileButton").hidden=!isLoggedIn;
   coinBalance=data.coinBalance==null?null:Number(data.coinBalance);
   $("storeAccount").textContent=isLoggedIn?(profile.display_name||profile.username||"アカウント"):"ログイン / 登録";
-  $("storeAccount").href=isLoggedIn?"/games/mypage/":"/games/?account=1";
+  $("storeAccount").href=isLoggedIn?"/games/mypage/":"/?account=1";
   $("storeAccount").title=isLoggedIn?(profile.kuro_id||"KUROアカウント"):"ログイン / 登録";
   renderCatalog();renderInventory();
   if(personalDataError){
