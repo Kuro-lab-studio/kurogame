@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kuro-game-api",
+  "account_id": "ab9753767d2a55a5c12c7fe726f63473",
+  "main": "./worker.js",
+  "compatibility_date": "2026-11-15",
+  "compatibility_flags": [],
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "KURO_AI_ENABLED": "true"
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "d1_databases": [
+    { "binding": "KURO_STORE_DB", "database_name": "kuro-store-data", "database_id": "46a5d5aa-69fd-4425-a982-2ec034e4e4af" },
+    { "binding": "KURO_APP_DB", "database_name": "kuro-app-data-mirror", "database_id": "52564336-4321-4c33-8fc8-caaa23ef8505" },
+    { "binding": "KURO_SNS_DB", "database_name": "kuro-app-data-mirror", "database_id": "52564336-4321-4c33-8fc8-caaa23ef8505" },
+    { "binding": "KURO_ADMIN_DB", "database_name": "kuro-admin-data", "database_id": "73088654-3ee1-4599-8b63-dc5ef6b5451a" },
+    { "binding": "KURO_MIGRATION_DB", "database_name": "kuro-migration-copy", "database_id": "9e9a615b-51ca-44cf-b15a-771dfe508cd5" },
+    { "binding": "KURO_GAME_CODE_DB", "database_name": "kuro-game-code", "database_id": "acf08218-823a-45b4-a973-afc1445f861d" },
+    { "binding": "KURO_GAME_ONLINE_DB", "database_name": "kuro-game-online", "database_id": "da1c452e-93e2-4507-9864-2c6a60223b84" },
+    { "binding": "KURO_BACKEND_DB", "database_name": "kuro-backend-data", "database_id": "e47b05c4-5bb7-4729-818b-f4fed57cda6c" },
+    { "binding": "KURO_GAME_DATA_DB", "database_name": "kuro-game-data", "database_id": "fee77c27-b7fd-47e2-ace8-421ec0a430aa" }
+  ]
+}
