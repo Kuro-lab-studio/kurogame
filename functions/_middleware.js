@@ -1,25 +1,31 @@
 const KURO_LAB_ORIGIN = "https://kurolab.cc.cd";
+const KURO_GAME_API_ORIGIN = "https://api.kurogame.cc.cd";
 
 function isKuroLabApiPath(pathname) {
   return pathname === "/api" || pathname.startsWith("/api/");
+}
+
+function isKuroGameApiPath(pathname) {
+  return pathname === "/api/kuro-d1" || pathname.startsWith("/api/kuro-d1/");
 }
 
 export async function onRequest(context) {
   const { request, next } = context;
   const incoming = new URL(request.url);
 
-  // Game UI is hosted by this repository; the account, D1 and shared KURO
-  // gateway APIs remain on KURO Lab during the staged repository migration.
   if (!isKuroLabApiPath(incoming.pathname)) {
     return next();
   }
 
-  const upstreamUrl = new URL(incoming.pathname + incoming.search, KURO_LAB_ORIGIN);
+  // Game D1 APIs run in the new kurogame Cloudflare account. Other KURO Lab
+  // API routes remain on the existing gateway until their own migration.
+  const gameApi = isKuroGameApiPath(incoming.pathname);
+  const upstreamOrigin = gameApi ? KURO_GAME_API_ORIGIN : KURO_LAB_ORIGIN;
+  const upstreamUrl = new URL(incoming.pathname + incoming.search, upstreamOrigin);
   const headers = new Headers(request.headers);
 
-  // KURO Lab's existing gateway deliberately accepts only its canonical
-  // origins. This server-side same-account proxy keeps browser requests
-  // same-origin on kurogame.cc.cd while preserving the existing API contract.
+  // Preserve the legacy gateway's accepted origin contract for the staged
+  // server-side API proxy. Browser requests remain same-origin on kurogame.cc.cd.
   headers.set("Origin", KURO_LAB_ORIGIN);
   headers.set("Referer", KURO_LAB_ORIGIN + "/");
   headers.delete("host");
@@ -35,20 +41,19 @@ export async function onRequest(context) {
 
   const upstream = await fetch(new Request(upstreamUrl.toString(), init));
   const responseHeaders = new Headers(upstream.headers);
-  responseHeaders.set("X-KURO-API-Proxy", "kurolab");
+  responseHeaders.set("X-KURO-API-Proxy", gameApi ? "kurogame" : "kurolab");
 
-  // Redirects produced by the old game portal should return to the new
-  // independent host rather than sending players back to /games on KURO Lab.
   const location = responseHeaders.get("Location");
   if (location) {
     try {
-      const redirectUrl = new URL(location, KURO_LAB_ORIGIN);
-      if (redirectUrl.origin === KURO_LAB_ORIGIN && redirectUrl.pathname.startsWith("/games/")) {
+      const redirectUrl = new URL(location, upstreamOrigin);
+      if (redirectUrl.pathname.startsWith("/games/") &&
+          (redirectUrl.hostname === "kurolab.cc.cd" || redirectUrl.hostname === "api.kurogame.cc.cd")) {
         redirectUrl.hostname = incoming.hostname;
         responseHeaders.set("Location", redirectUrl.toString());
       }
     } catch {
-      // Preserve an opaque/relative Location header unchanged.
+      // Preserve opaque or relative Location headers unchanged.
     }
   }
 
