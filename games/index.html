@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="ja"><head><link rel="icon" type="image/png" sizes="48x48" href="/assets/brand/logo/kurolab_icon_maru_48.png?v=20261122marufavicon2"><link rel="shortcut icon" href="/assets/brand/logo/kurolab_icon_maru_48.png?v=20261122marufavicon2"><link rel="apple-touch-icon" sizes="160x160" href="/assets/brand/logo/kurolab_icon_maru_160.png?v=20261122marufavicon2">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f8fc">
-<meta name="description" content="KURO GAMESはKURO Labの無料ブラウザゲーム一覧です。KURO STUDIOで公開されたオリジナルゲームをブラウザですぐに遊べます。">
-<link rel="canonical" href="https://kurogame.cc.cd/games/">
+<meta name="description" content="KURO GAMESは独立した無料ブラウザゲームプラットフォームです。オリジナルゲームをインストール不要でブラウザから楽しめます。">
+<link rel="canonical" href="https://kurogame.cc.cd/">
 <meta name="robots" content="index,follow">
-<meta name="author" content="KURO Lab">
+<meta name="author" content="KURO GAMES">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="KURO Lab">
-<meta property="og:title" content="KURO GAMES｜無料ブラウザゲーム一覧｜KURO Lab公式">
+<meta property="og:title" content="KURO GAMES｜無料ブラウザゲーム一覧">
 <meta property="og:description" content="KURO STUDIOで公開されたオリジナルゲームを、インストール不要でブラウザから楽しめます。">
 <meta property="og:url" content="https://kurogame.cc.cd/games/">
 <meta name="twitter:card" content="summary">
@@ -19,8 +19,8 @@
   "@context": "https://schema.org",
   "@type": "CollectionPage",
   "name": "KURO GAMES｜無料ブラウザゲーム一覧",
-  "url": "https://kurogame.cc.cd/games/",
-  "description": "KURO Labが運営する無料ブラウザゲームの一覧です。",
+  "url": "https://kurogame.cc.cd/",
+  "description": "KURO GAMESの無料ブラウザゲーム一覧です。",
   "inLanguage": "ja"
 }
 </script>
@@ -1493,10 +1493,10 @@ header .lab{padding-left:10px!important;padding-right:10px!important}
 
 <script src="/kuro-store-public.js?v=20261128d1cosmetics"></script>
 <link rel="stylesheet" href="/auth/kuro-auth.css?v=20261207shared">
-</head>
+<meta http-equiv="refresh" content="0;url=/"><script>location.replace("/");</script></head>
 <body>
 <header><div class="wrap nav">
-<a class="brand" href="/games/"><img class="mark" src="/assets/brand/logo/kurolab_icon_toumei_160.png?v=20261121logosfix" width="38" height="38" alt=""><span>KURO <em>GAMES</em></span></a>
+<a class="brand" href="/"><img class="mark" src="/assets/brand/logo/kurolab_icon_toumei_160.png?v=20261121logosfix" width="38" height="38" alt=""><span>KURO <em>GAMES</em></span></a>
 <div class="spacer"></div>
 <label class="search"><span>⌕</span><input id="gameSearch" type="search" placeholder="ゲームを検索..." autocomplete="off"></label>
 
@@ -1900,7 +1900,7 @@ window.kuroGamesAvatarDisplayUrl=kuroGamesAvatarDisplayUrl;
   if(!window.kuroGamesDB){status.textContent="認証システムを読み込めませんでした。ページを再読み込みしてください。";return;}
   button.disabled=true;status.textContent=label+"認証ページへ移動しています…";
   try{
-   const {error}=await window.kuroGamesDB.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+"/games/"}});
+   const {error}=await window.kuroGamesDB.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+"/"}});
    if(error)throw error;
   }catch(error){
    const message=String(error?.message||"");
