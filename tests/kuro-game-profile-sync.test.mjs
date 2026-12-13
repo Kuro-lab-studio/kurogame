@@ -94,7 +94,7 @@ test("profile sync reads public Supabase profiles and upserts every kurogame D1 
     assert.equal(result.source, "supabase.public.profiles");
     assert.equal(result.profile_count, 2);
     for (const name of Object.keys(dbs)) {
-      assert.equal(result.mirrors[name.replace("KURO_", "")], 2);
+      assert.equal(result.mirrors[name.replace("KURO_", "").replace("_DB", "")], 2);
       assert.equal(dbs[name].calls.length, 2);
       assert.match(dbs[name].calls[0].sql, /ON CONFLICT\(id\) DO UPDATE/);
       assert.equal(dbs[name].calls[0].values[0], PROFILE_A.id);
