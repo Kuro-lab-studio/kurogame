@@ -41,6 +41,7 @@ function fakeDb(name, { failBatch = false } = {}) {
         sql,
         values: [],
         bind(...values) { this.values = values; return this; },
+        async first() { return null; },
         async all() {
           if (sql === "PRAGMA table_info(profiles)") return { results: [...columns].map(name => ({ name })) };
           return { results: [] };
