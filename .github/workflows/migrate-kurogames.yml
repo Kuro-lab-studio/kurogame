@@ -1,0 +1,144 @@
+name: Migrate KURO Games from kuro_lab
+
+on:
+  push:
+    branches:
+      - migration/kurogames-2026-12-13
+    paths:
+      - .migrate-kurogames-trigger
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/migration/kurogames-2026-12-13' && github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout migration branch
+        uses: actions/checkout@v4
+        with:
+          ref: migration/kurogames-2026-12-13
+          fetch-depth: 1
+
+      - name: Fetch current KURO Games system from kuro_lab
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC="$(mktemp -d)/kuro_lab"
+          git clone --depth 1 https://github.com/kurogamesmaker/kuro_lab.git "$SRC"
+
+          # Public game UI, game runtime, Game Studio, and saved game projects.
+          for dir in games game game-studio game-source shop-studio; do
+            mkdir -p "$dir"
+            cp -a "$SRC/$dir/." "$dir/"
+          done
+
+          # Game-specific AI runtime and multiplayer service implementation.
+          mkdir -p kuro-ai
+          cp -a "$SRC/kuro-ai/." kuro-ai/
+
+          # Shared account/profile presentation remains compatible with KURO Lab.
+          for file in kuro-profile.css kuro-profile.js kuro-store-public.js service-notification-box.js usage-tracker.js theme-studio.js; do
+            [ ! -f "$SRC/$file" ] || cp "$SRC/$file" .
+          done
+          for file in kuro-auth-gate-d1.js kuro-console-security.js kuro-daifugo-game-d1.js kuro-data-sync.js kuro-economy-d1.js kuro-game-activity-d1.js kuro-ip-utils.js kuro-push-d1.js kuro-security-d1.js kuro-sevens-game-d1.js kuro-sevens-leaderboard-d1.js kuro-store-studio-d1.js kuro-studio-d1.js kuro-usage-events-d1.js kuro-werewolf-game-d1.js online-room-worker.js; do
+            [ ! -f "$SRC/$file" ] || cp "$SRC/$file" .
+          done
+
+          # Shared visual assets used by the game pages.
+          mkdir -p assets/brand/logo
+          cp -a "$SRC/assets/brand/logo/." assets/brand/logo/
+          mkdir -p auth security docs
+          cp "$SRC/auth/kuro-auth.css" auth/
+          cp "$SRC/security/kuro-security-gate.js" security/
+          cp "$SRC/DURABLE-ONLINE-ROOM.md" "$SRC/ONLINE-AUTH-STANDARD.md" .
+          cp "$SRC/docs/KURO_GAME_CODE_D1.md" docs/
+
+          # Cloudflare and Supabase game-specific backend sources and migrations.
+          for file in "$SRC"/supabase/functions/kurogames-activity/index.ts "$SRC"/supabase/functions/kurogames-online/* "$SRC"/supabase/functions/kurogames-secret/index.ts "$SRC"/supabase/functions/kurogames-store/index.ts "$SRC"/supabase/functions/kuro-public-coin-balance/index.ts; do
+            [ ! -f "$file" ] && continue
+            rel="${file#"$SRC"/}"
+            mkdir -p "$(dirname "$rel")"
+            cp "$file" "$rel"
+          done
+          mkdir -p supabase/migrations
+          for file in "$SRC"/supabase/migrations/*.sql; do
+            name="$(basename "$file")"
+            case "$name" in
+              *sns*|*kurolab_pro*|*unused_legacy*) continue ;;
+              *kurogames*|*game*|*unon*|*werewolf*|*sevens*|*daifugo*|*number_guess*|*kuro_coin*|*kuro_level*|*kuro_store*|*matchmaking*|*online_room*|*registered_accounts_for_online*|*immutable_kuro_user_ids*|*live_auth_guard*|*multiplayer_room_cleanup*|*public_profile_game_stats*|*unverified_daifugo*|*refresh_kurog_online*)
+                cp "$file" "supabase/migrations/$name" ;;
+            esac
+          done
+          mkdir -p migrations
+          cp "$SRC/migrations/20261129_game_studio_projects.sql" "$SRC/migrations/20261130_game_code_d1.sql" "$SRC/migrations/20261130_game_worlds.sql" migrations/
+          mkdir -p scripts .github/workflows
+          cp "$SRC/scripts/sync-published-games-to-github.mjs" "$SRC/scripts/sync-studio-projects-to-github.mjs" scripts/
+          cp "$SRC/.github/workflows/sync-published-games-source.yml" .github/workflows/
+
+          # Only game-focused automated tests are transferred.
+          mkdir -p tests
+          for pattern in 'daifugo-*.test.mjs' 'game-activity-d1.test.mjs' 'game-code-d1.test.mjs' 'kuro-game-*.test.mjs' 'kuro-store-studio-d1.test.mjs' 'kurog-online-*.test.mjs' 'native-games-d1-routing.test.mjs' 'online-room-worker.test.mjs' 'pc-game-runtime.test.mjs' 'sevens-*.test.mjs' 'werewolf-game-d1.test.mjs'; do
+            for file in "$SRC"/tests/$pattern; do
+              [ ! -f "$file" ] || cp "$file" tests/
+            done
+          done
+
+          # Worker configs are kept as source references; they are not applied automatically.
+          cp "$SRC/wrangler-online-room.toml" "$SRC/wrangler.data-sync.jsonc" .
+
+          # The new repository root becomes the KURO Games landing page.
+          cp "$SRC/games/index.html" index.html
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          for file in [Path("index.html"), *Path("games").rglob("*.html")]:
+              if not file.exists():
+                  continue
+              text = file.read_text(encoding="utf-8")
+              text = text.replace("https://kurolab.cc.cd/games", "https://kurogame.cc.cd/games")
+              if file == Path("index.html"):
+                  text = text.replace("https://kurogame.cc.cd/games/", "https://kurogame.cc.cd/")
+                  text = text.replace("KURO GAMES｜無料ブラウザゲーム一覧｜KURO Lab公式", "KURO GAMES｜無料ブラウザゲーム一覧")
+                  text = text.replace("KURO Labが運営する無料ブラウザゲームの一覧です。", "KURO Gamesの無料ブラウザゲーム一覧です。")
+              file.write_text(text, encoding="utf-8")
+          PY
+
+          cat > README.md <<'EOF'
+          # KURO Games
+
+          This repository is the independent source for KURO Games.
+
+          - Static game portal and play runtime: `games/`, `game/`
+          - Game Studio and saved projects: `game-studio/`, `game-source/`
+          - Store and Studio UI: `games/store/`, `shop-studio/`
+          - Game online, rankings, activity, AI matchmaking, and D1/Supabase modules: root game modules, `kuro-ai/`, `supabase/`, `migrations/`
+          - Shared KURO account/profile UI is retained for compatibility with KURO Lab.
+
+          The KURO Lab account and shared API gateway remain the current identity/API origin during the staged migration. No production database or Supabase migration is executed by this repository sync.
+          EOF
+
+          cat > package.json <<'EOF'
+          {
+            "name": "kuro-games",
+            "private": true,
+            "version": "1.0.0",
+            "scripts": {
+              "test": "node --test tests/*.test.mjs",
+              "test:online": "node --test tests/kurog-online-*.test.mjs tests/online-room-worker.test.mjs tests/native-games-d1-routing.test.mjs"
+            }
+          }
+          EOF
+
+          rm -f .migrate-kurogames-trigger
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No migration changes to commit."
+            exit 0
+          fi
+          git commit -m "Migrate KURO Games system from kuro_lab"
+          git push origin HEAD:migration/kurogames-2026-12-13
