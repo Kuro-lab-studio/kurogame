@@ -19,4 +19,4 @@ ALLOWED_ORIGINS = "https://kurolab.cc.cd,https://www.kurolab.cc.cd,https://kurog
 [[d1_databases]]
 binding = "KURO_GAME_ONLINE_DB"
 database_name = "kuro-game-online"
-database_id = "1006e4db-3804-43bd-9cea-82e62ee1ae0b"
+database_id = "da1c452e-93e2-4507-9864-2c6a60223b84"
