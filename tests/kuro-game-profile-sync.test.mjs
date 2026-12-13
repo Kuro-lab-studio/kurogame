@@ -36,7 +36,7 @@ function fakeDb(name, { failBatch = false } = {}) {
   return {
     name,
     calls,
-    async prepare(sql) {
+    prepare(sql) {
       const statement = {
         sql,
         values: [],
