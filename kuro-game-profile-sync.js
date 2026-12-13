@@ -86,6 +86,20 @@ function profileValues(profile) {
 
 async function upsertProfiles(db, profiles) {
   await ensureProfileSchema(db);
+  const canonicalIds = new Set(profiles.map(profile => String(profile.id)));
+  // Username uniqueness is case-insensitive in the existing D1 mirrors.
+  // Remove only a conflicting projection whose ID is absent from the current
+  // canonical Supabase snapshot; never transfer an active account's username.
+  for (const profile of profiles) {
+    const conflict = await db.prepare(
+      "SELECT id FROM profiles WHERE lower(username)=lower(?) AND id<>? LIMIT 1"
+    ).bind(String(profile.username || ""), String(profile.id)).first();
+    if (!conflict) continue;
+    if (canonicalIds.has(String(conflict.id))) {
+      throw new Error("SupabaseプロフィールとD1プロフィールのユーザーネームが競合しています。");
+    }
+    await db.prepare("DELETE FROM profiles WHERE id=?").bind(String(conflict.id)).run();
+  }
   const sql = `INSERT INTO profiles (
     id,username,display_name,bio,avatar_url,created_at,updated_at,
     official_follow_initialized,kuro_id,website,social_links
