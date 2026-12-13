@@ -1492,7 +1492,7 @@ header .lab{padding-left:10px!important;padding-right:10px!important}
 </head>
 <body>
 <header><div class="wrap nav">
-<a class="brand" href="/games/"><img class="mark" src="/assets/brand/logo/kurolab_icon_toumei_160.png?v=20261121logosfix" width="38" height="38" alt=""><span>KURO <em>GAMES</em></span></a>
+<a class="brand" href="/"><img class="mark" src="/assets/brand/logo/kurolab_icon_toumei_160.png?v=20261121logosfix" width="38" height="38" alt=""><span>KURO <em>GAMES</em></span></a>
 <div class="spacer"></div>
 <label class="search"><span>⌕</span><input id="gameSearch" type="search" placeholder="ゲームを検索..." autocomplete="off"></label>
 
@@ -1791,7 +1791,7 @@ window.kuroGamesAvatarDisplayUrl=kuroGamesAvatarDisplayUrl;
  }
  let temporarySuspensionCheckUserId=null;
  async function checkTemporarySuspension(user){
-  if(!user||location.pathname.startsWith("/account/suspension/"))return;
+  if(!user)return;
   try{
    const {data:sessionData,error:sessionError}=await window.kuroGamesDB.auth.getSession();
    if(sessionError)throw sessionError;
@@ -1800,7 +1800,7 @@ window.kuroGamesAvatarDisplayUrl=kuroGamesAvatarDisplayUrl;
    const response=await fetch("/api/kuro-d1/admin-activity",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({action:"suspension-check"})});
    const result=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(result?.error||"停止状態を確認できませんでした。");
-   if(result?.suspended===true)location.replace("/account/suspension/");
+   if(result?.suspended===true)location.replace("https://kurolab.cc.cd/account/suspension/");
   }catch(error){console.warn("KURO temporary suspension check failed:",error);temporarySuspensionCheckUserId=null;}
  }
  function render(user){
