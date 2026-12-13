@@ -5323,7 +5323,7 @@ async function handleRealtime(request) {
   });
 }
 
-const ONLINE_ROOM_WORKER = "https://kuro-online-room.kurogamesmaker.workers.dev";
+const ONLINE_ROOM_WORKER = "https://realtime.kurogame.cc.cd";
 
 async function handleOnlineRoom(request) {
   const url = new URL(request.url);
