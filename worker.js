@@ -6020,6 +6020,19 @@ export default {
       return json({ error: "Not found" }, 404);
     }
 
+    // The standalone KURO Games homepage now lives at the domain root.
+    // Keep legacy /games/ bookmarks working while preserving nested game routes.
+    if (url.pathname === "/games" || url.pathname === "/games/") {
+      return new Response(null, {
+        status: 302,
+        headers: {
+          "Location": "/" + url.search,
+          "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+          "Pragma": "no-cache"
+        }
+      });
+    }
+
     if (url.pathname === "/favicon.ico") {
       return new Response(null, {
         status: 302,
