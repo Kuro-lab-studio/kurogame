@@ -1,0 +1,37 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102039"><title>〇✕ゲーム</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:linear-gradient(150deg,#0d1a2b,#152a43);color:#eff6ff;font-family:system-ui,"Noto Sans JP",sans-serif}body{min-height:100dvh;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}button{font:inherit;touch-action:manipulation;cursor:pointer}button:disabled{opacity:.4}.hidden{display:none!important}
+.app{width:min(100%,560px);margin:0 auto}.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.top h1{font-size:23px;margin:0}.top button,.action{min-height:42px;padding:8px 12px;border:1px solid #405c7a;border-radius:11px;background:#213b59;color:#eff6ff;font-weight:850}
+.panel{padding:15px;border:1px solid #36516e;border-radius:18px;background:#172b43;box-shadow:0 12px 30px #0004;margin-bottom:12px}.panel h2{margin:0 0 10px;font-size:15px}.section-label{font-size:11px;color:#a9bfd9;font-weight:900;margin:13px 0 6px}
+.choice-row{display:flex;gap:6px;flex-wrap:wrap}.choice-row button{flex:1 1 90px;min-height:43px;padding:7px;border:1px solid #405a76;border-radius:10px;background:#203851;color:#eaf3ff;font-size:11px;font-weight:850}
+.rule-btn.selected,.diff-btn.selected,.size-btn.selected,[class*="bg-yellow-400"],[class*="bg-blue-500"]{border-color:#f5cb65!important;background:#d8aa40!important;color:#18283b!important}
+#ruleDesc{font-size:11px;line-height:1.6;color:#a8bbd3;margin:9px 0}
+#difficultyContainer,#sizeSelectorContainer{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+#difficultyContainer button,#sizeSelectorContainer button{flex:1 1 70px;min-height:42px}
+#startGameBtn{width:100%;min-height:50px;margin-top:14px;border:0;border-radius:12px;background:linear-gradient(110deg,#3f91df,#6260ca);color:#fff;font-size:14px;font-weight:950}
+#gameScreen{display:flex;flex-direction:column;gap:10px}
+#currentSettingBadge{padding:8px 10px;border-radius:10px;background:#213b58;color:#bdd8f5;font-size:11px;text-align:center}
+#statusBanner{padding:10px;border-radius:12px;background:#263f5c;color:#eff6ff;text-align:center;font-size:14px;font-weight:950}
+#board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(86vw,390px);aspect-ratio:1;margin:0 auto;padding:9px;border-radius:19px;background:#233d58;border:1px solid #6681a0}
+#board .cell{display:grid;place-items:center;min-width:0;min-height:0;border:1px solid #9bb3cd55;border-radius:13px;background:#f5f8fd;color:#20334b;box-shadow:inset 0 1px 0 #fff;font-size:clamp(28px,12vw,58px);padding:0}
+.mark-svg{width:80%;height:80%;fill:none;stroke-width:9;stroke-linecap:round;stroke:#3188d2}.mark-svg .cross-path-1,.mark-svg .cross-path-2{stroke:#e36b74}
+#scoreBoard{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.score{padding:8px 4px;border:1px solid #3a5572;border-radius:10px;background:#203750;text-align:center;font-size:10px;color:#bbcee4}.score b{display:block;font-size:17px;color:#fff}
+#labelO,#labelX{font-weight:900}
+.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.actions button{min-height:44px;border:1px solid #476481;border-radius:11px;background:#233e5c;color:#fff;font-size:11px;font-weight:850}
+#xoRankingModal{position:fixed;z-index:200;inset:0;overflow:auto;padding:18px 12px;background:#07101de8;display:grid;place-items:center}
+#xoRankingModal .modal{width:min(500px,100%);padding:17px;border:1px solid #58708c;border-radius:16px;background:#172b43}
+#xoRankList{display:grid;gap:6px;padding:0;list-style:none}#xoRankList>*{padding:9px;border-radius:9px;background:#203851;font-size:12px}
+#xoRankRule{width:100%;min-height:42px;padding:7px;border:1px solid #435d78;border-radius:10px;background:#10223a;color:#fff;font-size:16px}
+@media(min-width:600px){body{padding:22px}.panel{padding:20px}#board{width:min(74vw,390px)}}
+</style></head><body><main class="app">
+<header class="top"><h1>〇✕ゲーム</h1><button id="xoRankingOpen" type="button">🏆 ランキング</button></header>
+<section id="startScreen" class="panel"><h2>ゲーム設定</h2><div class="section-label">ルール</div><div class="choice-row"><button class="rule-btn" data-rule="normal" type="button">ふつう</button><button class="rule-btn" data-rule="vanish" type="button">消える</button><button class="rule-btn" data-rule="gobble" type="button">サイズ対戦</button><button class="rule-btn" data-rule="reverse" type="button">あべこべ</button></div><p id="ruleDesc">ルールを選んでください。</p>
+<div class="section-label">対戦方法</div><div class="choice-row"><button id="modeCpuBtn" type="button">CPUと対戦</button><button id="modePvpBtn" type="button">2人で対戦</button></div>
+<div id="difficultyContainer" class="choice-row"><button class="diff-btn" data-diff="easy" type="button">かんたん</button><button class="diff-btn" data-diff="normal" type="button">ふつう</button><button class="diff-btn" data-diff="hard" type="button">むずかしい</button></div>
+<div id="sizeSelectorContainer" class="choice-row hidden"><button class="size-btn" data-size="1" type="button">小 <span class="size-count">×2</span></button><button class="size-btn" data-size="2" type="button">中 <span class="size-count">×2</span></button><button class="size-btn" data-size="3" type="button">大 <span class="size-count">×2</span></button></div>
+<button id="startGameBtn" type="button">ゲーム開始</button></section>
+<section id="gameScreen" class="hidden"><div id="currentSettingBadge"></div><div id="statusBanner">あなたの番です</div><div id="board"></div><div id="scoreBoard"><div class="score"><b id="scoreO">0</b><span id="labelO">O</span></div><div class="score"><b id="scoreX">0</b><span id="labelX">X</span></div><div class="score"><b id="scoreDraw">0</b>引き分け</div></div><div class="actions"><button id="restartBtn" type="button">もう一度</button><button id="backToStartBtn" type="button">設定へ戻る</button><button id="resetScoreBtn" type="button">スコアをリセット</button><button id="soundToggle" type="button"><span id="soundOnIcon">🔊</span><span id="soundOffIcon" class="hidden">🔇</span> 音</button><button id="xoRankingOpenGame" type="button">ランキング</button></div></section>
+</main>
+<div id="xoRankingModal" hidden><section class="modal"><h2>〇✕ゲーム ランキング</h2><select id="xoRankRule"><option value="normal">ふつう</option><option value="vanish">消える</option><option value="gobble">サイズ対戦</option><option value="reverse">あべこべ</option></select><div class="choice-row"><button data-xo-metric="wins" type="button">勝利数</button><button data-xo-metric="win_rate" type="button">勝率</button><button data-xo-metric="current_streak" type="button">連勝中</button><button data-xo-metric="best_streak" type="button">最高連勝</button></div><div id="xoRankList"></div><p id="xoRankMe"></p><p id="xoRankNote"></p><button id="xoRankingClose" type="button" style="width:100%">閉じる</button></section></div>
+</body></html>

@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ja" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>オンライン人狼パーティー！</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- CSSをstyle.cssへ分離 -->
+<!-- CSSをstyle.cssへ分離 --><meta name="kuro-game-frame" content="960x700"><style>body {
+            font-family: 'Zen Maru Gothic', 'Inter', sans-serif;
+            background-color: #f8fafc;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(199, 210, 254, 0.45) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(254, 205, 211, 0.4) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(167, 243, 208, 0.4) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, rgba(253, 230, 138, 0.4) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        /* ぷっくり立体ボタン */
+        .btn-pop {
+            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.12);
+        }
+        .btn-pop:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.14);
+        }
+        .btn-pop:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+        }
+
+        /* ふわふわ浮遊アニメーション */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(3deg); }
+        }
+        .animate-float {
+            animation: floatSlow 3s ease-in-out infinite;
+        }
+
+        /* ポップイン登場アニメーション */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.85) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop-in {
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* スタンプ飛び出しアニメーション */
+        @keyframes stampFly {
+            0% { opacity: 0; transform: translateY(20px) scale(0.5); }
+            20% { opacity: 1; transform: translateY(-10px) scale(1.2); }
+            80% { opacity: 1; transform: translateY(-45px) scale(1); }
+            100% { opacity: 0; transform: translateY(-70px) scale(0.9); }
+        }
+        .stamp-bubble {
+            animation: stampFly 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* 紙吹雪 */
+        @keyframes confettiFall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(720deg); opacity: 0.7; }
+        }
+        .confetti-piece {
+            position: fixed;
+            top: -20px;
+            width: 10px;
+            height: 14px;
+            border-radius: 3px;
+            z-index: 60;
+            pointer-events: none;
+            animation: confettiFall linear forwards;
+        }
+
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(241, 245, 249, 0.6); }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }</style></head>
+<body class="text-slate-800 h-full flex flex-col selection:bg-indigo-500 selection:text-white overflow-x-hidden">
+
+    <!-- 紙吹雪コンテナ -->
+    <div id="confetti-container" class="fixed inset-0 pointer-events-none z-50 overflow-hidden"></div>
+
+    <!-- スタンプ吹き出し表示エリア -->
+    <div id="reaction-overlay" class="fixed bottom-20 left-0 right-0 pointer-events-none z-40 flex justify-center"></div>
+
+    <!-- ヘッダー -->
+    <header class="bg-white/85 backdrop-blur-md border-b-2 border-indigo-100 py-3 px-4 sm:px-6 flex justify-between items-center sticky top-0 z-40 shadow-sm">
+        <div class="flex items-center space-x-2.5 cursor-pointer group" onclick="playSound('pop'); openConfirmModal('ホーム画面に戻りますか？（現在のルームから退出します）', executeLeaveRoom)">
+            <span class="text-2xl sm:text-3xl group-hover:scale-110 transition-transform">🐺</span>
+            <div>
+                <h1 class="text-lg sm:text-xl font-black bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 bg-clip-text text-transparent">
+                    オンライン人狼パーティー！
+                </h1>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- サウンドON/OFFボタン -->
+            <button id="sound-toggle-btn" onclick="toggleSound()" class="text-sm bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 px-2.5 py-1.5 rounded-xl font-bold transition shadow-sm" title="効果音の切り替え">
+                🔊
+            </button>
+
+            <div id="header-room-info" class="text-xs sm:text-sm text-slate-500 font-medium hidden flex items-center gap-2">
+                <span class="bg-indigo-50 px-2.5 py-1 rounded-xl border border-indigo-200 text-indigo-700 font-bold">
+                    ID: <strong id="display-room-id" class="font-mono text-indigo-600">----</strong>
+                </span>
+                <span id="display-player-name" class="hidden sm:inline font-bold text-slate-800 truncate max-w-[100px] bg-slate-100 px-2.5 py-1 rounded-xl">ゲスト</span>
+            </div>
+
+            <button id="disband-room-btn" onclick="playSound('pop'); openConfirmModal('ルームを解散しますか？参加者全員がホームへ戻ります。', executeDisbandRoom)" class="text-xs bg-rose-600 hover:bg-rose-700 text-white font-black px-3 py-1.5 rounded-xl shadow-sm transition hidden">🛑 解散</button>
+            <button onclick="playSound('pop'); openConfirmModal('ルームから退出しますか？', executeLeaveRoom)" id="leave-room-btn" class="text-xs bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-600 font-bold px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm transition hidden">
+                退出
+            </button>
+        </div>
+    </header>
+
+    <!-- 認証・通信ステータスバー -->
+    <div id="auth-loading-banner" class="bg-indigo-50/90 border-b border-indigo-100 text-indigo-700 text-xs py-2 px-4 text-center flex items-center justify-center gap-2 font-bold">
+        <svg class="animate-spin h-4 w-4 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <span>パーティー会場を準備中...</span>
+    </div>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 max-w-2xl w-full mx-auto p-4 sm:p-6 flex flex-col justify-center overflow-y-auto">
+
+        <!-- ================= 画面0: スタート（オンライン対戦入口） ================= -->
+        <div id="screen-home" class="space-y-6 animate-pop-in">
+            <div class="text-center space-y-3">
+                <div class="inline-flex items-center justify-center gap-3 px-6 py-4 bg-white rounded-3xl border-2 border-indigo-100 shadow-md animate-float">
+                    <span class="text-4xl">🐺</span>
+                    <span class="text-4xl">🌕</span>
+                    <span class="text-4xl">🎉</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">人狼ゲーム</h2>
+                <p class="text-sm text-slate-600 font-medium">友達と集まって、推理と会話で勝利を目指そう！</p>
+            </div>
+            <div class="bg-white/95 backdrop-blur border-2 border-indigo-100 p-5 sm:p-7 rounded-3xl shadow-xl shadow-indigo-100/60 space-y-4">
+                <button id="btn-online-battle" onclick="playSound('pop'); window.openOnlineBattleLobby()" class="btn-pop w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:from-indigo-600 hover:to-pink-600 text-white font-black py-5 px-4 rounded-2xl flex items-center justify-center gap-3 text-lg shadow-lg">
+                    <span class="text-2xl">🌐</span>
+                    <span>オンライン対戦</span>
+                    <span class="text-xl">→</span>
+                </button>
+                <p class="text-xs text-center text-slate-500 font-medium">ルームを作成するか、6文字コードで友達のルームに参加できます。</p>
+            </div>
+        </div>
+
+        <!-- ================= 画面0: ホーム / ロビー（入室・作成） ================= -->
+        <div id="screen-lobby" class="space-y-6 hidden animate-pop-in">
+            <div class="text-center space-y-2.5">
+                <div class="inline-flex items-center justify-center gap-2 px-5 py-3 bg-white rounded-3xl border-2 border-indigo-100 shadow-md animate-float">
+                    <span class="text-3xl">🌕</span>
+                    <span class="text-3xl">🐺</span>
+                    <span class="text-3xl">🎉</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
+                    みんなでワイワイ人狼ゲーム！
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-600 font-medium">
+                    KUROアカウント名で参加できます。ルームを作るか友達の部屋に合流しよう！
+                </p>
+            </div>
+
+            <div class="bg-white/95 backdrop-blur border-2 border-indigo-100 p-5 sm:p-7 rounded-3xl shadow-xl shadow-indigo-100/60 space-y-6">
+                <div class="space-y-2">
+                    <div class="text-xs font-black text-indigo-600 uppercase tracking-wider">🔒 KUROアカウント名</div>
+                    <div id="player-account-name" class="w-full bg-slate-50 border-2 border-slate-200 rounded-2xl px-4 py-3.5 text-base font-bold text-slate-900 break-all">アカウント情報を読み込み中...</div>
+                    <p class="text-[11px] text-slate-400 font-medium">ログイン中のKUROアカウント名が自動で使われます。</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                    <button id="btn-create-room" onclick="createRoom()" disabled
+                            class="btn-pop w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:from-indigo-600 hover:to-pink-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black py-4 px-4 rounded-2xl flex items-center justify-center gap-2 text-base">
+                        <span class="text-xl">🎪</span>
+                        <span>新しくルームを作る</span>
+                    </button>
+
+                    <div class="flex gap-2">
+                        <input type="text" id="room-code-input" placeholder="6文字コード" maxlength="6" inputmode="text"
+                               class="w-28 bg-amber-50/70 border-2 border-amber-200 rounded-2xl px-3 py-3.5 text-base text-center font-mono font-black tracking-widest text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-4 focus:ring-amber-500/15 transition">
+                        <button id="btn-join-room" onclick="joinRoom()" disabled
+                                class="btn-pop flex-1 bg-amber-400 hover:bg-amber-500 disabled:opacity-50 disabled:cursor-not-allowed text-slate-900 font-black py-3.5 px-3 rounded-2xl flex items-center justify-center gap-1.5 text-base">
+                            <span class="text-xl">🚀</span>
+                            <span>参加！</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button onclick="playSound('pop'); openWerewolfRankingPage()" id="home-ranking-btn" class="btn-pop w-full bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white font-black py-3.5 rounded-2xl shadow-md flex items-center justify-center gap-2"><span class="text-xl">🏆</span><span>ランキングを見る</span></button>
+
+        <!-- ================= ランキング画面 ================= -->
+        <div id="screen-ranking" class="space-y-6 hidden animate-pop-in">
+            <div class="text-center space-y-2">
+                <div class="text-5xl">🏆</div>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-900">人狼 勝利回数ランキング</h2>
+                <p class="text-sm text-slate-500 font-medium">KURO IDごとの累計勝利数 TOP 100</p>
+            </div>
+            <div class="bg-white/95 border-2 border-indigo-100 p-4 sm:p-6 rounded-3xl shadow-xl space-y-5">
+                <section class="space-y-3">
+                    <h3 class="font-black text-indigo-700 text-lg flex items-center gap-2">🛡️ 村人陣営</h3>
+                    <div id="lobby-villager-ranking" class="space-y-2">
+                        <p class="text-sm text-slate-400 text-center py-5">ランキングを読み込み中...</p>
+                    </div>
+                </section>
+                <div class="border-t border-slate-100"></div>
+                <section class="space-y-3">
+                    <h3 class="font-black text-rose-700 text-lg flex items-center gap-2">🐺 人狼陣営</h3>
+                    <div id="lobby-wolf-ranking" class="space-y-2">
+                        <p class="text-sm text-slate-400 text-center py-5">ランキングを読み込み中...</p>
+                    </div>
+                </section>
+                <p id="lobby-ranking-updated" class="text-[11px] text-slate-400 text-center"></p>
+            </div>
+            <button onclick="window.closeWerewolfRankingPage()" id="ranking-back-btn" class="btn-pop w-full bg-slate-800 hover:bg-slate-700 text-white font-black py-4 rounded-2xl">← ホームに戻る</button>
+        </div>
+
+        <!-- ================= 画面1: ルーム待機所（メンバー・役職設定） ================= -->
+        <div id="screen-room" class="space-y-5 hidden animate-pop-in">
+            <div class="bg-white/95 backdrop-blur border-2 border-indigo-100 p-5 sm:p-6 rounded-3xl shadow-xl shadow-indigo-100/60 space-y-6">
+                <div class="flex flex-wrap justify-between items-center gap-3 border-b-2 border-slate-100 pb-4">
+                    <div>
+                        <span class="text-xs text-pink-500 font-black uppercase tracking-wider">🎪 パーティー待機所</span>
+                        <div class="flex items-center gap-2.5 mt-1">
+                            <h3 class="text-xl sm:text-2xl font-black text-slate-900">
+                                コード: <span id="room-id-title" class="font-mono text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-xl border border-indigo-200 tracking-wider">----</span>
+                            </h3>
+                            <button onclick="copyRoomCode()" class="btn-pop text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-xl border border-slate-200" title="ルームコードをコピー">
+                                📋 コピー
+                            </button>
+                        </div>
+                    </div>
+                    <div id="host-badge" class="hidden bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-300 text-amber-800 text-xs px-3.5 py-1.5 rounded-full font-black flex items-center gap-1.5 shadow-sm">
+                        <span>👑</span> <span>あなたがホスト！</span>
+                    </div>
+                </div>
+
+                <!-- 参加者リスト -->
+                <div class="space-y-2.5">
+                    <h4 class="text-xs text-slate-500 font-black uppercase tracking-wider flex justify-between items-center">
+                        <span>🎈 集まったメンバー</span>
+                        <span id="member-count" class="bg-indigo-100 text-indigo-700 px-3 py-0.5 rounded-full font-black">0人</span>
+                    </h4>
+                    <div id="room-members-list" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-44 overflow-y-auto pr-1">
+                        <!-- 動的 -->
+                    </div>
+                </div>
+
+                <!-- 役職バランス設定 -->
+                <div class="space-y-3.5 pt-3 border-t-2 border-slate-100">
+                    <div class="flex justify-between items-center">
+                        <h4 class="text-xs text-slate-500 font-black uppercase tracking-wider">🎭 役職カスタマイズ</h4>
+                        <button id="btn-auto-roles" onclick="autoAssignRolesConfig()" class="btn-pop hidden text-xs bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-black px-3.5 py-1.5 rounded-xl">
+                            ✨ おまかせ自動配分
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        <!-- 人狼 -->
+                        <div class="bg-rose-50/70 border-2 border-rose-200/80 p-3 rounded-2xl flex flex-col justify-between">
+                            <div class="flex items-center justify-between"><span class="text-sm font-black text-rose-600">人狼</span><span class="text-xl">🐺</span></div>
+                            <div class="flex items-center mt-2 space-x-2">
+                                <button onclick="adjustRole('werewolf', -1)" class="host-ctrl hidden w-7 h-7 bg-white border border-rose-200 rounded-xl text-rose-600 font-black hover:bg-rose-100 shadow-sm transition">-</button>
+                                <span id="cfg-werewolf" class="flex-1 text-center font-black text-lg text-slate-800">1</span>
+                                <button onclick="adjustRole('werewolf', 1)" class="host-ctrl hidden w-7 h-7 bg-white border border-rose-200 rounded-xl text-rose-600 font-black hover:bg-rose-100 shadow-sm transition">+</button>
+                            </div>
+                        </div>
+                        <!-- 占い師 -->
+                        <div class="bg-sky-50/70 border-2 border-sky-200/80 p-3 rounded-2xl flex flex-col justify-between">
+                            <div class="flex items-center justify-between"><span class="text-sm font-black text-sky-600">占い師</span><span class="text-xl">🔮</span></div>
+                            <div class="flex items-center mt-2 space-x-2">
+                                <button onclick="adjustRole('seer', -1)" class="host-ctrl hidden w-7 h-7 bg-white border border-sky-200 rounded-xl text-sky-600 font-black hover:bg-sky-100 shadow-sm transition">-</button>
+                                <span id="cfg-seer" class="flex-1 text-center font-black text-lg text-slate-800">1</span>
+                                <button onclick="adjustRole('seer', 1)" class="host-ctrl hidden w-7 h-7 bg-white border border-sky-200 rounded-xl text-sky-600 font-black hover:bg-sky-100 shadow-sm transition">+</button>
+                            </div>
+                        </div>
+                        <!-- 狩人（騎士） -->
+                        <div class="bg-emerald-50/70 border-2 border-emerald-200/80 p-3 rounded-2xl flex flex-col justify-between">
+                            <div class="flex items-center justify-between"><span class="text-sm font-black text-emerald-600">狩人</span><span class="text-xl">🛡️</span></div>
+                            <div class="flex items-center mt-2 space-x-2">
+                                <button onclick="adjustRole('guard', -1)" class="host-ctrl hidden w-7 h-7 bg-white border border-emerald-200 rounded-xl text-emerald-600 font-black hover:bg-emerald-100 shadow-sm transition">-</button>
+                                <span id="cfg-guard" class="flex-1 text-center font-black text-lg text-slate-800">0</span>
+                                <button onclick="adjustRole('guard', 1)" class="host-ctrl hidden w-7 h-7 bg-white border border-emerald-200 rounded-xl text-emerald-600 font-black hover:bg-emerald-100 shadow-sm transition">+</button>
+                            </div>
+                        </div>
+                        <!-- 霊媒師 -->
+                        <div class="bg-purple-50/70 border-2 border-purple-200/80 p-3 rounded-2xl flex flex-col justify-between">
+                            <div class="flex items-center justify-between"><span class="text-sm font-black text-purple-600">霊媒師</span><span class="text-xl">👻</span></div>
+                            <div class="flex items-center mt-2 space-x-2">
+                                <button onclick="adjustRole('medium', -1)" class="host-ctrl hidden w-7 h-7 bg-white border border-purple-200 rounded-xl text-purple-600 font-black hover:bg-purple-100 shadow-sm transition">-</button>
+                                <span id="cfg-medium" class="flex-1 text-center font-black text-lg text-slate-800">0</span>
+                                <button onclick="adjustRole('medium', 1)" class="host-ctrl hidden w-7 h-7 bg-white border border-purple-200 rounded-xl text-purple-600 font-black hover:bg-purple-100 shadow-sm transition">+</button>
+                            </div>
+                        </div>
+                        <!-- 狂人 -->
+                        <div class="bg-amber-50/70 border-2 border-amber-200/80 p-3 rounded-2xl flex flex-col justify-between">
+                            <div class="flex items-center justify-between"><span class="text-sm font-black text-amber-600">狂人</span><span class="text-xl">😈</span></div>
+                            <div class="flex items-center mt-2 space-x-2">
+                                <button onclick="adjustRole('madman', -1)" class="host-ctrl hidden w-7 h-7 bg-white border border-amber-200 rounded-xl text-amber-600 font-black hover:bg-amber-100 shadow-sm transition">-</button>
+                                <span id="cfg-madman" class="flex-1 text-center font-black text-lg text-slate-800">0</span>
+                                <button onclick="adjustRole('madman', 1)" class="host-ctrl hidden w-7 h-7 bg-white border border-amber-200 rounded-xl text-amber-600 font-black hover:bg-amber-100 shadow-sm transition">+</button>
+                            </div>
+                        </div>
+                        <!-- 村人 -->
+                        <div class="bg-slate-50 border-2 border-slate-200/80 p-3 rounded-2xl flex flex-col justify-between">
+                            <div class="flex items-center justify-between"><span class="text-sm font-black text-slate-600">村人</span><span class="text-xl">👨‍🌾</span></div>
+                            <div class="flex items-center mt-2 space-x-2">
+                                <span id="cfg-villager" class="flex-1 text-center font-black text-lg text-slate-700">1</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="config-error-msg" class="text-xs text-rose-600 font-black text-center bg-rose-50 border-2 border-rose-200 py-2.5 px-3 rounded-2xl hidden">
+                        ※ゲーム開始には最低3人のプレイヤーが必要です。
+                    </div>
+                </div>
+
+                <div id="host-start-container" class="pt-1 hidden">
+                    <button id="start-game-btn" onclick="startOnlineGame()" class="btn-pop w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:from-indigo-600 hover:to-pink-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black py-4 rounded-2xl text-base sm:text-lg">
+                        🎉 ゲームスタート！
+                    </button>
+                </div>
+                <div id="waiting-host-msg" class="text-center text-xs sm:text-sm text-indigo-700 font-bold bg-indigo-50/80 py-3.5 px-4 rounded-2xl border-2 border-indigo-100 hidden">
+                    ⏳ ホストがゲームを開始するのをワクワクしながら待っています...
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ================= 画面2: メインゲーム画面 ================= -->
+        <div id="screen-game" class="space-y-4 hidden animate-pop-in">
+            <!-- ステータスバー -->
+            <div class="bg-white/95 backdrop-blur border-2 border-indigo-100 px-4 sm:px-5 py-3.5 rounded-3xl flex flex-wrap justify-between items-center gap-2 shadow-md">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="game-day-label" class="text-xs bg-indigo-100 text-indigo-700 px-2.5 py-0.5 rounded-full font-black">第1日目</span>
+                        <span id="my-alive-badge" class="text-xs px-2.5 py-0.5 rounded-full font-black bg-emerald-100 text-emerald-700">💖 生存中</span>
+                    </div>
+                    <h3 id="game-phase-title" class="text-lg sm:text-xl font-black text-slate-900 mt-1">役職確認</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="playSound('pop'); openPlayersStatusModal()" class="btn-pop text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 px-3 py-2 rounded-2xl font-black">
+                        👥 みんなの状況
+                    </button>
+                    <button onclick="playSound('pop'); openMyRoleModal()" class="btn-pop text-xs bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-200 px-3 py-2 rounded-2xl font-black">
+                        🃏 自分の役職
+                    </button>
+                </div>
+            </div>
+
+            <!-- フェーズコンテンツ -->
+            <div id="game-phase-container" class="bg-white/95 backdrop-blur border-2 border-indigo-100 p-5 sm:p-7 rounded-3xl shadow-xl shadow-indigo-100/60 space-y-6 text-center">
+                <!-- 動的に切り替わる -->
+            </div>
+        </div>
+
+
+        <!-- ================= 画面3: ゲーム終了画面 ================= -->
+        <div id="screen-gameover" class="space-y-6 hidden text-center animate-pop-in">
+            <div class="bg-white/95 backdrop-blur border-2 border-amber-200 p-6 sm:p-8 rounded-3xl shadow-xl shadow-amber-100/70 space-y-6">
+                <div id="gameover-icon" class="text-6xl sm:text-7xl animate-bounce">🏆</div>
+                <div class="space-y-2">
+                    <span class="text-xs font-black uppercase tracking-widest bg-amber-100 text-amber-800 px-3 py-1 rounded-full">🎊 決着！ 🎊</span>
+                    <h2 class="text-2xl sm:text-4xl font-black text-slate-900 pt-1" id="gameover-title">村人陣営の勝利！</h2>
+                    <p class="text-xs sm:text-sm text-slate-600 font-medium" id="gameover-desc">人狼をすべて排除しました。</p>
+                </div>
+
+                <div class="space-y-3 text-left">
+                    <h4 class="text-xs uppercase tracking-wider text-slate-500 font-black">🎭 みんなの正体ネタばらし！</h4>
+                    <div id="final-roles-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                        <!-- 動的 -->
+                    </div>
+                </div>
+
+                <div id="gameover-host-actions" class="hidden pt-2">
+                    <button onclick="returnToLobby()" class="btn-pop w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white font-black py-4 rounded-2xl text-base">
+                        🔄 同じメンバーでもう一回遊ぶ！
+                    </button>
+                </div>
+                <div id="gameover-guest-msg" class="text-xs text-indigo-700 font-bold bg-indigo-50 py-3 px-4 rounded-2xl hidden">
+                    ホストが次のゲームへ戻すのを待つか、右上の「退出」ボタンからホームへ戻れます。
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- リアルタイム・スタンプリアクションバー（ルーム入室中のみ表示） -->
+    <div id="reaction-bar" class="hidden bg-white/90 backdrop-blur border-t border-slate-200 py-2 px-4 flex justify-center items-center gap-2 sm:gap-3 z-30">
+        <span class="text-[11px] font-black text-slate-400 hidden sm:inline">リアクション:</span>
+        <button onclick="sendReaction('👍', 'いいね！')" class="btn-pop bg-slate-50 hover:bg-indigo-50 border border-slate-200 px-3 py-1.5 rounded-full text-sm font-bold flex items-center gap-1">
+            <span>👍</span><span class="text-xs text-slate-600 hidden sm:inline">いいね</span>
+        </button>
+        <button onclick="sendReaction('🤔', '怪しい…')" class="btn-pop bg-slate-50 hover:bg-amber-50 border border-slate-200 px-3 py-1.5 rounded-full text-sm font-bold flex items-center gap-1">
+            <span>🤔</span><span class="text-xs text-slate-600 hidden sm:inline">怪しい</span>
+        </button>
+        <button onclick="sendReaction('😱', 'えっ！？')" class="btn-pop bg-slate-50 hover:bg-rose-50 border border-slate-200 px-3 py-1.5 rounded-full text-sm font-bold flex items-center gap-1">
+            <span>😱</span><span class="text-xs text-slate-600 hidden sm:inline">えっ！？</span>
+        </button>
+        <button onclick="sendReaction('😂', 'ｗｗｗ')" class="btn-pop bg-slate-50 hover:bg-emerald-50 border border-slate-200 px-3 py-1.5 rounded-full text-sm font-bold flex items-center gap-1">
+            <span>😂</span><span class="text-xs text-slate-600 hidden sm:inline">笑</span>
+        </button>
+        <button onclick="sendReaction('👏', 'ナイス！')" class="btn-pop bg-slate-50 hover:bg-purple-50 border border-slate-200 px-3 py-1.5 rounded-full text-sm font-bold flex items-center gap-1">
+            <span>👏</span><span class="text-xs text-slate-600 hidden sm:inline">拍手</span>
+        </button>
+    </div>
+
+    <!-- 自分の役職確認モーダル -->
+    <div id="my-role-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="if(event.target===this) closeMyRoleModal()">
+        <div class="bg-white border-2 border-indigo-100 w-full max-w-sm rounded-3xl p-6 space-y-4 shadow-2xl text-center animate-pop-in">
+            <div class="flex justify-between items-center border-b-2 border-slate-100 pb-3">
+                <h3 class="font-black text-base text-slate-800">🃏 あなたの役職カード</h3>
+                <button onclick="closeMyRoleModal()" class="text-slate-400 hover:text-slate-700 font-black px-2">✕</button>
+            </div>
+            <div id="modal-role-content" class="py-2 space-y-3">
+                <div id="modal-role-icon" class="text-6xl animate-float">🐺</div>
+                <div>
+                    <span id="modal-role-camp" class="text-xs px-3 py-1 rounded-full font-black bg-slate-100 text-slate-700">陣営</span>
+                    <div id="modal-role-name" class="text-2xl font-black text-indigo-600 mt-1.5">人狼</div>
+                </div>
+                <p id="modal-role-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 text-left">説明文がここに表示されます。</p>
+                <div id="modal-role-extra" class="text-xs text-left bg-indigo-50 border border-indigo-200 p-3 rounded-2xl text-indigo-900 font-bold hidden">
+                    <!-- 同胞の人狼や過去の占い/霊媒結果を表示 -->
+                </div>
+            </div>
+            <button onclick="closeMyRoleModal()" class="btn-pop w-full bg-slate-100 hover:bg-slate-200 text-slate-800 py-3 rounded-2xl font-black text-sm">閉じる</button>
+        </div>
+    </div>
+
+    <!-- 生存状況確認モーダル -->
+    <div id="players-status-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="if(event.target===this) closePlayersStatusModal()">
+        <div class="bg-white border-2 border-indigo-100 w-full max-w-sm rounded-3xl p-6 space-y-4 shadow-2xl animate-pop-in">
+            <div class="flex justify-between items-center border-b-2 border-slate-100 pb-3">
+                <h3 class="font-black text-base text-slate-800">👥 プレイヤー生存状況</h3>
+                <button onclick="closePlayersStatusModal()" class="text-slate-400 hover:text-slate-700 font-black px-2">✕</button>
+            </div>
+            <div id="players-status-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                <!-- 動的 -->
+            </div>
+            <button onclick="closePlayersStatusModal()" class="btn-pop w-full bg-slate-100 hover:bg-slate-200 text-slate-800 py-3 rounded-2xl font-black text-sm">閉じる</button>
+        </div>
+    </div>
+
+    <!-- カスタム確認モーダル -->
+    <div id="custom-confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white border-2 border-slate-200 w-full max-w-xs rounded-3xl p-6 space-y-5 shadow-2xl text-center animate-pop-in">
+            <div class="text-4xl">🤔</div>
+            <p id="confirm-modal-msg" class="text-sm font-bold text-slate-700 leading-relaxed">確認メッセージ</p>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="closeConfirmModal()" class="btn-pop bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-2xl font-black text-xs">やめる</button>
+                <button id="confirm-modal-ok-btn" class="btn-pop bg-rose-500 hover:bg-rose-600 text-white py-2.5 rounded-2xl font-black text-xs">OK！</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- カスタム通知ボックス -->
+    <div id="custom-alert" class="fixed top-16 right-4 left-4 sm:left-auto bg-white border-2 border-indigo-200 text-slate-800 px-4 py-3 rounded-2xl shadow-xl shadow-indigo-200/50 z-50 transform -translate-y-28 opacity-0 transition-all duration-300 flex items-center space-x-3 pointer-events-none">
+        <span id="alert-icon" class="text-xl">✨</span>
+        <span id="alert-msg" class="text-xs sm:text-sm font-black">通知メッセージ</span>
+    </div>
+
+    <!-- Firebase SDKのインポート -->
+    <!-- JavaScriptをgame.jsへ分離 -->
+<!-- JavaScriptをgame.jsへ分離 -->
+    </body>
+</html>

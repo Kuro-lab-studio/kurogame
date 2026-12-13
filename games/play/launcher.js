@@ -37,7 +37,7 @@ function kuroNeedsModuleScript(source) {
  return awaits.some(match=>!ranges.some(range=>match.index>=range[0]&&match.index<=range[1]));
 }
 const KURO_CLOUDFLARE_TRANSPORT=true; try{localStorage.setItem("kuro_portal_transport","cloudflare");}catch(_){}
-const KURO_CLOUDFLARE_PROXY_URL="https://kurolab.cc.cd/api/cloudflare-relay";
+const KURO_CLOUDFLARE_PROXY_URL="/api/cloudflare-relay";
 function kuroGameCloudflareClientId(){
  const key="kuro_cloudflare_client_id_gameplay_v1";
  try{let value=localStorage.getItem(key);if(!value){value=crypto.randomUUID();localStorage.setItem(key,value);}return value;}
@@ -49,7 +49,7 @@ async function kuroCloudflareFetch(input,init){
  const bytes=new Uint8Array(await req.arrayBuffer());let binary="";
  for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode.apply(null,bytes.subarray(i,Math.min(i+0x8000,bytes.length)));
  const headers={};req.headers.forEach((v,k)=>{headers[k]=v;});
- const relayUrl=url.pathname.startsWith("/storage/v1/")?"https://kurolab.cc.cd/api/kuro-storage-relay":KURO_CLOUDFLARE_PROXY_URL;
+ const relayUrl=url.pathname.startsWith("/storage/v1/")?"/api/kuro-storage-relay":KURO_CLOUDFLARE_PROXY_URL;
  const proxy=await fetch(relayUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path:url.pathname+url.search,method:req.method,headers,bodyBase64:bytes.length?btoa(binary):"",clientId:kuroGameCloudflareClientId()})});
  let result;try{result=await proxy.json();}catch(e){throw new Error("Cloudflare中継サーバーの応答を読み取れませんでした");}
  if(!proxy.ok||!result||typeof result.status!=="number")throw new Error(result&&result.error||"Cloudflare中継通信に失敗しました");
@@ -360,6 +360,15 @@ window.addEventListener("message", async event => {
     try { event.source.postMessage(Object.assign({ type: "kuro-ai-opponent-response", requestId: requestId }, payload), "*"); }
     catch (error) { console.warn("[KURO AI relay] response postMessage failed:", error?.message || error); }
    };
+   // Stop new D1 AI matches without affecting human matchmaking or existing rooms.
+   if (msg.type === "kuro-ai-opponent-request") {
+    reply({ ok: false, error: "ai_disabled" });
+    return;
+   }
+   if (msg.type === "kuro-ai-opponent-status") {
+    reply({ ok: true, result: { ok: true, isHost: false, isMember: false, isWaiting: false, hasCapacity: false, enabled: false } });
+    return;
+   }
    const supportedGameIds = new Set([
     "2eb37847-1b7e-43e4-ad98-901d5b830ac4",
     "4ccccb72-d5db-4098-a7d4-1c28a0755e7b"
@@ -480,7 +489,7 @@ window.addEventListener("message", async event => {
     event.source.postMessage({type:"kuro-online-proxy-response",requestId:msg.requestId,response:{status:403,headers:{"content-type":"application/json"},bodyBase64}}, "*");
     return;
    }
-   const d1RoomActions=new Set(["room_list","room_create","room_join","room_disband","room_leave","room_heartbeat","room_send","room_poll","room_state_get","room_state_update","member_check","ai_join","ai_status","world_list","world_create","world_delete","world_join","world_blocks_get","world_blocks_save"]);
+   const d1RoomActions=new Set(["room_list","room_create","room_join","room_disband","room_leave","room_heartbeat","room_send","room_poll","room_state_get","room_state_update","member_check","ai_join","ai_status","unon_room_set_started","world_list","world_create","world_delete","world_join","world_blocks_get","world_blocks_save"]);
    // Timeout fallbacks may check their own native D1 reservation before creating an AI room.
    // Keep these exceptions narrowly scoped to preserveMatched=true and the matching game ID.
    if(isD1OnlineRoomRequest&&!d1RoomActions.has(action)&&!preserveUnonReservation&&!preserveDaifugoReservation)return;
@@ -763,7 +772,7 @@ async function loadKuroGameRewards(gameId, db){const bar=document.getElementById
  "use strict";
  const $=id=>document.getElementById(id);
  let mode="login";
- const modal=$("kuroAccountModal"),form=$("kuroAccountForm"),identity=$("kuroAccountIdentity"),password=$("kuroAccountPassword");
+ const modal=$("kuroAccountModal"),form=$("kuroAccountForm"),identity=$("kuroAccountIdentity"),password=$("kuroAccountPassword"),signupEmail=$("kuroAccountEmail"),signupEmailRow=$("kuroAccountEmailRow");
  function showError(message){$("kuroAccountError").textContent=String(message||"");}
  let gameCosmeticUserId=null,gameCosmeticRequest=0;
 function kuroGameAvatarDisplayUrl(value){
@@ -860,6 +869,7 @@ function kuroGameAvatarDisplayUrl(value){
  function setMode(next){
   mode=next;
   const registering=mode==="register";
+  signupEmailRow.hidden=!registering;signupEmail.required=registering;signupEmail.disabled=!registering;
   $("kuroAccountTitle").textContent=registering?"KURO共通アカウントを新規作成":"KURO共通アカウントにログイン";
   $("kuroAccountIdentityLabel").textContent=registering?"ユーザーネーム":"ユーザーネーム / メールアドレス";
   identity.placeholder=registering?"3〜24文字のユーザーネーム":"ユーザーネームまたはメールアドレス";
@@ -875,7 +885,7 @@ function kuroGameAvatarDisplayUrl(value){
    :"既にKURO Labアカウントをお持ちの場合は、同じユーザーネームとパスワードでログインしてください。";
   showError("");
  }
- async function usernameAuth(action,username,pass){
+ async function usernameAuth(action,username,pass,email){
   const gateResponse=await fetch("/api/kuro-auth/gate",{
    method:"POST",
    headers:{"Content-Type":"application/json"},
@@ -886,7 +896,7 @@ function kuroGameAvatarDisplayUrl(value){
   const response=await kuroCloudflareFetch("https://cprvpphlfpmiegjiutjn.supabase.co/functions/v1/username-auth",{
    method:"POST",
    headers:{"Content-Type":"application/json","apikey":"sb_publishable_BYPUfB0lrh26jV8_6ZQnpQ_wfAKOVyn"},
-   body:JSON.stringify({action,identity:username,username,password:pass,gateToken:gatePayload.token})
+   body:JSON.stringify({action,identity:username,username,email:email||undefined,password:pass,gateToken:gatePayload.token})
   });
   let payload={};try{payload=await response.json();}catch(_){}
   if(!response.ok||!payload.session)throw new Error(payload.error||"KURO共通アカウントの認証に失敗しました。");
@@ -913,7 +923,7 @@ function kuroGameAvatarDisplayUrl(value){
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)Promise.resolve(kuroGameAuthPromise).then(active=>refreshGameCosmetics(active,true)).catch(()=>{});});
  form?.addEventListener("submit",async event=>{
   event.preventDefault();
-  const submit=$("kuroAccountSubmit"),username=identity.value.trim(),pass=password.value;
+  const submit=$("kuroAccountSubmit"),username=identity.value.trim(),pass=password.value,email=signupEmail.value.trim().toLowerCase();
   submit.disabled=true;showError("");
   try{
    const authClient=window.kuroGameAuthClient;if(!authClient)throw new Error("認証機能を読み込めませんでした。ページを再読み込みしてください。");
@@ -921,7 +931,8 @@ function kuroGameAvatarDisplayUrl(value){
    if(mode==="register"){
     if(!/^[A-Za-z0-9_]{3,24}$/.test(username))throw new Error("ユーザーネームは半角英数字と_の3〜24文字で入力してください。");
     if(pass.length<8||pass.length>72)throw new Error("パスワードは8〜72文字で入力してください。");
-    result=await usernameAuth("register",username,pass);
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)||email.length>254)throw new Error("有効なメールアドレスを入力してください。");
+    result=await usernameAuth("register",username,pass,email);
    }else{
     result=await usernameAuth("login",username,pass);
    }
@@ -931,7 +942,7 @@ function kuroGameAvatarDisplayUrl(value){
    kuroGameGuestMode=!active;
    if(active?.access_token)authClient.realtime.setAuth(active.access_token);
    if(kuroGameFrame?.contentWindow)kuroGameFrame.contentWindow.postMessage({type:"kuro-account-auth-state",authenticated:!!active},"*");
-   password.value="";
+   password.value="";signupEmail.value="";
    closeAccount();
    const prompt=$("onlineAuthPrompt");if(prompt)prompt.hidden=true;
    updateAccountButton();

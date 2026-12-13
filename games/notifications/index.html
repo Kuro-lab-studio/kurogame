@@ -73,7 +73,7 @@ footer{border-top:1px solid #e6eaf1;background:#fff;padding:20px 0;color:#8792a4
 "use strict";
 const SUPABASE_URL="https://cprvpphlfpmiegjiutjn.supabase.co";
 const PUBLISHABLE_KEY="sb_publishable_BYPUfB0lrh26jV8_6ZQnpQ_wfAKOVyn";
-const PROXY_URL="https://kurolab.cc.cd/api/cloudflare-relay";
+const PROXY_URL="/api/cloudflare-relay";
 async function cloudflareFetch(input,init){
  const req=new Request(input,init),url=new URL(req.url);
  if(url.origin!==SUPABASE_URL)return fetch(req);
@@ -92,6 +92,18 @@ const db=window.supabase&&window.supabase.createClient?window.supabase.createCli
 const $=s=>document.querySelector(s),list=$("#notificationList"),status=$("#status"),unreadCount=$("#unreadCount"),markAll=$("#markAll");
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let user=null,items=[],filter="all",prefs={},refreshing=false;
+const LOCAL_PREFS_PREFIX="kuro-notification-preferences:";
+function loadLocalPreferences(userId){
+ try{
+  const raw=localStorage.getItem(LOCAL_PREFS_PREFIX+String(userId||""));
+  const value=raw?JSON.parse(raw):{};
+  return value&&typeof value==="object"&&!Array.isArray(value)?value:{};
+ }catch(_){return {};}
+}
+function saveLocalPreferences(userId,value){
+ try{localStorage.setItem(LOCAL_PREFS_PREFIX+String(userId||""),JSON.stringify(value||{}));return true;}
+ catch(_){return false;}
+}
 
 function serviceLabel(scope){
  return ({all:"全サービス",both:"KURO Lab・SNS",lab:"KURO Lab",sns:"KURO SNS",games:"KURO GAMES"})[scope]||"運営";
@@ -100,17 +112,17 @@ function isUuid(value){return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-
 function destination(item){
  if(item.kind==="social"){
   const actorId=isUuid(item.actor_id)?item.actor_id:"";
-  if(item.type==="follow"||item.type==="follow_back")return actorId?"/sns/?profile="+encodeURIComponent(actorId):"";
-  if(item.type==="message")return actorId?"/sns/?chat="+encodeURIComponent(actorId):"";
+  if(item.type==="follow"||item.type==="follow_back")return actorId?"/kurosns/?profile="+encodeURIComponent(actorId):"";
+  if(item.type==="message")return actorId?"/kurosns/?chat="+encodeURIComponent(actorId):"";
   if(item.type==="mention"){
-   if(!isUuid(item.group_id))return actorId?"/sns/?profile="+encodeURIComponent(actorId):"";
+   if(!isUuid(item.group_id))return actorId?"/kurosns/?profile="+encodeURIComponent(actorId):"";
    const params=new URLSearchParams({group:item.group_id});
    if(isUuid(item.message_id))params.set("message",item.message_id);
    if(isUuid(item.id))params.set("notification",item.id);
-   return "/sns/?"+params.toString();
+   return "/kurosns/?"+params.toString();
   }
-  if(item.type==="like"||item.type==="reply")return isUuid(item.id)?"/sns/?notice="+encodeURIComponent(item.id):"";
-  return actorId?"/sns/?profile="+encodeURIComponent(actorId):"";
+  if(item.type==="like"||item.type==="reply")return isUuid(item.id)?"/kurosns/?notice="+encodeURIComponent(item.id):"";
+  return actorId?"/kurosns/?profile="+encodeURIComponent(actorId):"";
  }
  if(item.kind==="reply")return "/request/";
  if(item.kind==="points")return "/games/store/";
@@ -158,15 +170,13 @@ async function load(){
  try{
   const auth=await db.auth.getUser();if(auth?.error)throw auth.error;if(!auth?.data)throw new Error("認証情報の応答がありません。");user=auth.data.user&&!auth.data.user.is_anonymous?auth.data.user:null;
   if(!user){items=[];render();return;}
-  const [messagesResult,socialResult,repliesResult,annResult,prefsResult]=await Promise.all([
+  prefs=loadLocalPreferences(user.id);
+  const [messagesResult,socialResult,annResult]=await Promise.all([
    db.from("admin_messages").select("id,title,body,href,audience,recipient_id,created_at,service_scope,portal_announcement_id").eq("published",true).or("audience.eq.all,recipient_id.eq."+user.id).order("created_at",{ascending:false}).limit(200),
    callEconomyNotifications().then(result=>({data:result.notifications||[],error:null})),
-   db.from("portal_request_notifications").select("id,request_id,created_at,read_at,request:portal_requests(message,admin_reply,replied_at)").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50),
-   db.from("portal_announcements").select("id,title,body,href,created_at").eq("published",true).order("created_at",{ascending:false}).limit(100),
-   db.from("portal_preferences").select("preferences").eq("user_id",user.id).maybeSingle()
+   db.from("portal_announcements").select("id,title,body,href,created_at").eq("published",true).order("created_at",{ascending:false}).limit(100)
   ]);
-  for(const r of [messagesResult,socialResult,repliesResult,annResult,prefsResult]){if(r?.error)throw r.error;if(!r)throw new Error("通知データの応答がありません。");}
-  prefs=prefsResult.data&&prefsResult.data.preferences&&typeof prefsResult.data.preferences==="object"?prefsResult.data.preferences:{};
+  for(const r of [messagesResult,socialResult,annResult]){if(r?.error)throw r.error;if(!r)throw new Error("通知データの応答がありません。");}
   const messages=messagesResult.data||[],messageIds=messages.map(x=>x.id),readsResult=messageIds.length?await db.from("admin_message_reads").select("message_id,read_at").eq("user_id",user.id).in("message_id",messageIds):{data:[],error:null};
   if(readsResult?.error)throw readsResult.error;
   const readMessageIds=new Set((readsResult.data||[]).map(x=>x.message_id));
@@ -187,14 +197,10 @@ async function load(){
     like:name+"さんがあなたの投稿にいいねしました。",
     reply:details.parent_reply_id?name+"さんがコメントに返信しました。":name+"さんがあなたの投稿にコメントしました。",
     message:name+"さんからメッセージが届きました。",
-    mention:name+"さんがグループチャットであなたにメンションしました。",
+    mention:name+"さんがあなたをメンションしました。",
     level_up:"🎉 レベルアップしました！"
    };
    next.push({key:"social:"+x.id,kind:"social",id:x.id,type:x.type,title:socialTitles[x.type]||name+"さんから通知が届きました。",body:"",created_at:x.created_at,read:!!x.read_at,serviceLabel:"KURO SNS",actor_id:x.actor_id,group_id:x.group_id,message_id:x.message_id,notification_details:details});
-  });
-  (repliesResult.data||[]).forEach(x=>{
-   const req=x.request||{};
-   next.push({key:"reply:"+x.id,kind:"reply",id:x.id,title:"リクエストBOXに返信が届きました",body:req.admin_reply||"運営から返信がありました。",created_at:x.created_at,read:!!x.read_at,serviceLabel:"KURO Lab",extra:req.message||""});
   });
   const readAnnouncements=new Set(Array.isArray(prefs.readAnnouncements)?prefs.readAnnouncements:[]);
   (annResult.data||[]).filter(x=>!mirrored.has(x.id)).forEach(x=>{
@@ -215,15 +221,13 @@ async function markRead(item){
  if(item.kind==="admin"){
   result=await db.from("admin_message_reads").upsert({message_id:item.id,user_id:user.id,read_at:now},{onConflict:"message_id,user_id"});
  }else if(item.kind==="social"||item.kind==="points"||item.kind==="level"){
+  // D1 is the single write authority and synchronizes the read state to KURO SNS.
   await callEconomyNotifications("POST",{action:"mark_read",id:item.id});
-  if(item.kind==="social")result=await db.from("notifications").update({read_at:now}).eq("id",item.id).eq("recipient_id",user.id);
- }else if(item.kind==="reply"){
-  result=await db.from("portal_request_notifications").update({read_at:now}).eq("id",item.id).eq("user_id",user.id);
  }else if(item.kind==="announcement"){
   const list=Array.isArray(prefs.readAnnouncements)?prefs.readAnnouncements.slice():[];
   if(!list.includes(item.id))list.push(item.id);
   prefs=Object.assign({},prefs,{readAnnouncements:list.slice(-300)});
-  result=await db.from("portal_preferences").upsert({user_id:user.id,preferences:prefs,updated_at:now},{onConflict:"user_id"});
+  saveLocalPreferences(user.id,prefs);
  }
  if(result.error)throw result.error;
  item.read=true;render();
@@ -232,19 +236,18 @@ async function markAllNotificationsRead(){
  if(!user)return;markAll.disabled=true;
  try{
   const now=new Date().toISOString();
-  const admin=items.filter(x=>x.kind==="admin"&&!x.read),social=items.filter(x=>(x.kind==="social"||x.kind==="points"||x.kind==="level")&&!x.read),socialSource=items.filter(x=>x.kind==="social"&&!x.read),replies=items.filter(x=>x.kind==="reply"&&!x.read),anns=items.filter(x=>x.kind==="announcement"&&!x.read);
+  const admin=items.filter(x=>x.kind==="admin"&&!x.read),social=items.filter(x=>(x.kind==="social"||x.kind==="points"||x.kind==="level")&&!x.read),anns=items.filter(x=>x.kind==="announcement"&&!x.read);
   const operations=[];
   if(admin.length)operations.push(db.from("admin_message_reads").upsert(admin.map(x=>({message_id:x.id,user_id:user.id,read_at:now})),{onConflict:"message_id,user_id"}));
   if(social.length){
+    // D1 updates the notification mirrors and synchronizes KURO SNS in one path.
     await callEconomyNotifications("POST",{action:"mark_read_many",ids:social.map(x=>x.id)});
-    if(socialSource.length)operations.push(db.from("notifications").update({read_at:now}).eq("recipient_id",user.id).in("id",socialSource.map(x=>x.id)));
   }
-  if(replies.length)operations.push(db.from("portal_request_notifications").update({read_at:now}).eq("user_id",user.id).in("id",replies.map(x=>x.id)));
   if(anns.length){
    const ids=Array.isArray(prefs.readAnnouncements)?prefs.readAnnouncements.slice():[];
    anns.forEach(x=>{if(!ids.includes(x.id))ids.push(x.id);});
    prefs=Object.assign({},prefs,{readAnnouncements:ids.slice(-300)});
-   operations.push(db.from("portal_preferences").upsert({user_id:user.id,preferences:prefs,updated_at:now},{onConflict:"user_id"}));
+   saveLocalPreferences(user.id,prefs);
   }
   const results=await Promise.all(operations);for(const r of results)if(r.error)throw r.error;
   items.forEach(x=>x.read=true);render();

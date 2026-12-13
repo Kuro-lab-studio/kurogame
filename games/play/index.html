@@ -119,6 +119,7 @@ header.top.kuro-game-background-legendary{background:linear-gradient(100deg,#4b2
   <p class="kuro-account-intro">KURO Lab・KURO SNS・KURO GAMESで共通のアカウントを使用します。ここで作成したアカウントも、KURO Labでそのまま使えます。</p>
   <p class="kuro-account-hint">パスワード変更・アカウント削除は<a href="/account/" style="color:#77aef8;text-decoration:underline">共通アカウント管理</a>から行えます。</p>
   <form id="kuroAccountForm">
+   <div class="kuro-account-field" id="kuroAccountEmailRow" hidden><label for="kuroAccountEmail">メールアドレス</label><input id="kuroAccountEmail" type="email" maxlength="254" autocomplete="email" inputmode="email" placeholder="name@example.com"></div>
    <div class="kuro-account-field"><label id="kuroAccountIdentityLabel" for="kuroAccountIdentity">ユーザーネーム / メールアドレス</label><input id="kuroAccountIdentity" type="text" autocomplete="username" placeholder="ユーザーネームまたはメールアドレス" required maxlength="254"></div>
    <div class="kuro-account-field"><label for="kuroAccountPassword">パスワード</label><input id="kuroAccountPassword" type="password" autocomplete="current-password" placeholder="パスワード" required minlength="1" maxlength="254"></div>
    <p class="kuro-account-hint" id="kuroAccountHint">既にKURO Labアカウントをお持ちの場合は、同じユーザーネームとパスワードでログインしてください。</p>
@@ -131,7 +132,7 @@ header.top.kuro-game-background-legendary{background:linear-gradient(100deg,#4b2
 </div>
 <main class="wrap" id="gamePageWrap"><div class="info" id="gameInfo" hidden><div class="icon" id="gameIcon">🎮</div><div class="copy"><h1 id="gameTitle">読み込み中…</h1></div></div><div class="frame-wrap" id="frameWrap"><div class="state" id="state"><strong>ゲームを読み込んでいます</strong>少しお待ちください。</div></div><div id="kuroGameRewardBar" aria-live="polite" hidden><span id="kuroGameRewardTitle">🪙 ポイント報酬</span><div id="kuroGameRewardList"></div></div><section class="game-description" id="gameDescriptionBox" hidden><p class="game-description-label">ゲーム説明</p><div id="gameDescription"></div></section><p class="hint">このゲームは独立したサンドボックス内で実行されます。</p></main>
 
-<script src="/games/play/launcher.js?v=20261130-generic-ticket-relay-fix3"></script><script src="/games/recommendations.js?v=20261130-cloudflare-d1-catalog1"></script><script id="kuro-play-topbar-level">
+<script src="/games/play/launcher.js?v=20261211-signup-email1"></script><script src="/games/recommendations.js?v=20261130-cloudflare-d1-catalog1"></script><script id="kuro-play-topbar-level">
 (function(){
  "use strict";
  var host=document.getElementById("kuroPlayTopLevel"),db=window.kuroGamesDB;

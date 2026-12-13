@@ -1,0 +1,39 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff7ed"><title>回転ずしタイピング</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#fff7ed;color:#29221c;font-family:system-ui,"Noto Sans JP",sans-serif}body{min-height:100dvh;padding:9px 10px calc(12px + env(safe-area-inset-bottom))}button,input{font:inherit;touch-action:manipulation}button{min-height:42px;padding:8px 11px;border:1px solid #d6c6ae;border-radius:11px;background:#fff;color:#493b2d;font-weight:850}
+.shell{width:min(100%,700px);margin:0 auto}.brand{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}.brand h1{margin:0;color:#a54324;font-size:22px}.brand span{font-size:10px;color:#8a725d;font-weight:900}
+.panel{padding:14px;border:1px solid #e8d8c2;border-radius:17px;background:#fffdf9;box-shadow:0 8px 24px #80502613;margin-bottom:10px}.hidden{display:none!important}
+#menu h2,#result h2{margin:0 0 10px;font-size:16px}.option-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.option-grid button{min-height:48px;font-size:11px}.selected{border-color:#c56836;background:#fff0df!important;color:#8c3f1c!important;box-shadow:inset 0 0 0 1px #dc8a4b55}
+#bankInfo{font-size:10px;color:#907d69;line-height:1.6;margin:10px 0}.primary{width:100%;min-height:50px;margin-top:10px;border:0;background:#d66b32;color:#fff;font-size:14px}
+#game-app{display:flex;flex-direction:column;gap:8px;min-height:calc(100dvh - 20px)}#gameTop{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#gameTop>div{padding:7px;border:1px solid #ead8c0;border-radius:10px;background:#fff;text-align:center;font-size:10px;color:#9a6746}#gameTop strong{display:block;color:#4b3325;font-size:19px;font-variant-numeric:tabular-nums}
+#timeBar{height:8px;border-radius:99px;background:#f2ddc9;overflow:hidden}#timeBar>*{height:100%;background:#e69a3a}
+#game-stage{position:relative;flex:1;min-height:215px;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border:1px solid #e7d0b2;border-radius:16px;background:linear-gradient(140deg,#fff9eb,#f2dfc4);overflow:hidden}
+#conveyor{grid-column:1/-1;position:relative;min-height:92px;border-radius:12px;background:repeating-linear-gradient(90deg,#b8a48b 0 12px,#c6b59d 12px 24px);border:6px solid #8b7760}
+#sushiMachine{display:grid;place-items:center;border-radius:12px;background:#5c6b73;color:white;font-weight:950;font-size:12px;min-height:70px}
+#beltExit{display:grid;place-items:center;border-radius:12px;background:#f7e6d1;color:#6a4630;font-weight:900;font-size:11px}
+#exitRail{height:6px;background:#aa8060;border-radius:99px}
+#promptBox{grid-column:1/-1;display:grid;gap:5px;padding:10px;border-radius:12px;background:#fff;color:#65432e;text-align:center}
+#kana{font-size:clamp(23px,7vw,36px);font-weight:1000;letter-spacing:.08em}#romajiBox{font-size:15px;color:#b65f30;font-weight:950;letter-spacing:.08em}#typed{font-size:12px;color:#7e6b5b;min-height:18px}
+#typing{width:100%;min-height:54px;padding:9px 12px;border:2px solid #d58c56;border-radius:13px;background:#fff;color:#29221c;font-size:20px;letter-spacing:.04em;outline:0;ime-mode:disabled}
+#fxLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#platesLeft,#platesRight{display:flex;flex-direction:column-reverse;align-items:center;gap:2px;min-height:40px}.sushi-plate-real{width:min(100%,50px);height:10px;border-radius:50%;border:2px solid #ffffffc9;box-shadow:0 2px 3px #0003}
+#result{text-align:center}#resultTitle{font-size:20px;font-weight:950;color:#9f4f29}#finalScore{font-size:32px;font-weight:1000}
+#sushiRankingPanel{position:fixed;z-index:100;inset:8px 8px calc(8px + env(safe-area-inset-bottom));overflow:auto;padding:16px;border:1px solid #dbc7ae;border-radius:17px;background:#fffdf9;box-shadow:0 15px 50px #0005}#sushiRankingList{padding:0;list-style:none}#sushiRankingList>*{padding:9px;border-bottom:1px solid #eee0d0;font-size:12px}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.actions button{flex:1}
+@media(min-width:650px){body{padding:18px}.panel{padding:20px}#game-stage{min-height:330px}}
+</style></head><body><main class="shell">
+<header class="brand"><h1>🍣 回転ずしタイピング</h1><span>KURO GAMES</span></header>
+<section id="menu" class="panel"><h2>モードを選んでスタート</h2><div class="label">難易度</div><div class="option-grid"><button class="level-card selected" data-level="beginner" type="button">初級</button><button class="level-card" data-level="intermediate" type="button">中級</button><button class="level-card" data-level="advanced" type="button">上級</button></div>
+<div class="label" style="margin:12px 0 6px;font-size:11px;font-weight:900">モード</div><div class="option-grid"><button class="mode-card selected" data-mode="normal" type="button">通常</button><button class="mode-card" data-mode="sudden" type="button">一発勝負</button><button class="mode-card" data-mode="endless" type="button">無限</button></div>
+<p id="bankInfo"></p><button id="start" class="primary" type="button">スタート</button><button id="sushiRankingToggleMenu" type="button" style="width:100%;margin-top:8px">ランキングを見る</button>
+</section>
+<section id="game" class="panel hidden"><div id="game-app"><div class="brand"><strong id="modeBadge">通常モード</strong><span id="limitLabel">制限時間 60秒</span><button id="quit" type="button">終了</button></div>
+<div id="gameTop"><div>スコア<strong id="score">0</strong></div><div>残り<strong id="time">60</strong></div><div>ミス<strong id="miss">0</strong></div></div><div id="timeBar"><div id="gaugeFill" style="width:100%"></div></div>
+<div id="game-stage"><div id="conveyor"><div id="promptBox"><div id="kana">すし</div><div id="romajiBox">sushi</div><div id="typed"></div></div><div id="fxLayer"></div></div><div id="sushiMachine">🍣 おすし</div><div id="beltExit">レーン出口</div><div id="exitRail"></div><div id="platesLeft"></div><div id="platesRight"></div></div>
+<div id="gaugeLabel">タイムゲージ</div><div id="diffGauge" class="hidden"><div id="diffLv"></div><div id="diffRate"></div><div id="diffFill"></div></div><div id="timeGauge"></div><div>コンボ <b id="combo">0</b>　残り皿 <b id="remaining">0</b>　完成 <b id="plateCounter">0</b></div>
+<input id="typing" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="done" placeholder="ローマ字を入力">
+<div class="actions"><button id="sound" type="button">🔊 音</button><button id="fullscreenButton" type="button">全画面</button><button id="sushiRankingToggle" type="button">ランキング</button></div>
+</div></section>
+<section id="result" class="panel hidden"><h2 id="resultTitle">結果</h2><div id="finalScore">0</div><p>コンボ <b id="finalCombo">0</b> / ミス <b id="finalMiss">0</b> / 完成 <b id="finalCount">0</b></p><p id="rankTitle"></p><p id="recordInfo"></p><div class="actions"><button id="again" type="button">もう一度</button><button id="back" type="button">タイトルへ</button></div></section>
+<div id="sushiRankingPanel" class="hidden"><h2>ランキング</h2><p id="sushiRankingStatus"></p><ol id="sushiRankingList"></ol><button id="sushiRankingRefresh" type="button" style="width:100%">更新</button></div>
+</main></body></html>

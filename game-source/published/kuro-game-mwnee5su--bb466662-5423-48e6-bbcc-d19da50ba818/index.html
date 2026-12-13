@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="kuro-game-frame" content="960x540">
+<title>数字当て</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:18px;background:linear-gradient(135deg,#f4f7fb,#e6eef8);color:#1e293b;font-family:Inter,"Noto Sans JP",system-ui,sans-serif;display:grid;place-items:center}
+button,input{font:inherit}
+.game{width:min(100%,620px);padding:24px;background:#fff;border:1px solid #dbe4f0;border-radius:20px;text-align:center;box-shadow:0 10px 30px rgba(22,136,237,.12)}
+h1{margin:0;color:#0284c7;font-size:27px}h2,h3{color:#334155}
+.subtitle{margin:8px 0 18px;color:#64748b;font-size:13px}
+.panel{padding:15px;margin:12px 0;border:1px solid #e2e8f0;border-radius:13px;background:#f8fafc}
+.section-title{margin:0 0 10px;font-size:14px;text-align:left;color:#475569}
+.mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.mode{padding:13px 10px;border:2px solid transparent;border-radius:12px;background:#f1f5f9;color:#334155;text-align:left}
+.mode strong{display:block;font-size:13px}.mode small{display:block;margin-top:4px;color:#64748b;font-size:10px}
+.mode.selected{border-color:#1688ed;background:#e0f2fe;color:#0369a1}
+.level-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.level{margin:0;min-width:0;padding:11px 7px;border:2px solid transparent;border-radius:10px;background:#f1f5f9;color:#334155;font-size:12px;font-weight:850}
+.level:hover{background:#e2e8f0}.level.selected{border-color:#1688ed;background:#e0f2fe;color:#0369a1}
+button.primary{width:100%;margin:9px 0 0;padding:13px;border:0;border-radius:11px;background:#1688ed;color:#fff;font-weight:900;cursor:pointer;transition:background .15s}
+button.primary:hover{background:#0f74d1}button:disabled{background:#94a3b8!important;cursor:not-allowed}
+.secondary{padding:10px 13px;border:0;border-radius:10px;background:#e2e8f0;color:#475569;font-size:12px;font-weight:850;cursor:pointer}
+.hidden{display:none!important}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.stat{padding:11px;border:1px solid #e2e8f0;border-radius:11px;background:#f8fafc}
+.stat span{display:block;color:#64748b;font-size:10px;font-weight:800}.stat strong{display:block;margin-top:3px;color:#0369a1;font-size:24px;font-variant-numeric:tabular-nums}
+.stat.timer strong{color:#1688ed}
+#rangeText{margin:10px 0;color:#64748b;font-size:12px}
+#message{min-height:48px;display:grid;place-items:center;font-size:15px;font-weight:900;color:#0f172a}
+#guess{width:100%;max-width:360px;padding:13px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#1e293b;text-align:center;font-size:22px;font-weight:850}
+#guess:focus{outline:none;border-color:#1688ed;box-shadow:0 0 0 3px #1688ed22}
+#guess::placeholder{font-size:14px;color:#94a3b8}
+.history{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;min-height:28px}
+.history span{padding:6px 10px;border-radius:8px;background:#e0f2fe;color:#0369a1;font-size:12px;font-weight:900}
+.history span.good{background:#dcfce7;color:#15803d}
+.game-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px}
+.result-title{margin:4px 0 0;font-size:22px}
+.result-value{margin:9px 0;color:#0284c7;font-size:35px;font-weight:1000;font-variant-numeric:tabular-nums}
+.result-note{color:#64748b;font-size:12px;line-height:1.7}
+.rank-eligibility{display:inline-block;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:900;line-height:1.4}
+.rank-eligibility.pending{background:#f1f5f9;color:#64748b}
+.rank-eligibility.verified{background:#dcfce7;color:#166534}
+.rank-eligibility.unranked{background:#fff7ed;color:#9a3412}
+.rank-panel{margin-top:14px;text-align:left}
+.rank-heading{display:flex;align-items:center;justify-content:space-between;margin:0 0 9px;font-size:14px;color:#334155}
+.rank-heading small{font-size:10px;color:#94a3b8}
+.rank-list{display:grid;gap:6px}
+.rank-row{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:9px 10px;border-radius:9px;background:#f1f6ff}
+.rank-no{color:#1688ed;font-size:12px;font-weight:1000;text-align:center}
+.rank-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#475569;font-size:12px;font-weight:800}
+.rank-time{color:#0369a1;font-size:12px;font-weight:1000;font-variant-numeric:tabular-nums}
+.rank-status{padding:12px;border-radius:9px;background:#f8fafc;color:#8291a5;text-align:center;font-size:11px;line-height:1.6}
+.menu-rank{margin-top:14px}
+@media(max-width:480px){body{padding:9px}.game{padding:16px}.level-grid{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<main class="game">
+  <h1>🔢 数字当て</h1>
+  <p class="subtitle">ヒントを頼りに、隠された数字を見つけよう！</p>
+
+  <section id="menu">
+    <div class="panel">
+      <h3 class="section-title">ゲームモード</h3>
+      <div class="mode-grid">
+        <button type="button" class="mode selected" data-mode="classic">
+          <strong>通常モード</strong>
+          <small>従来どおり5回以内に正解しよう</small>
+        </button>
+        <button type="button" class="mode" data-mode="time">
+          <strong>タイムアタック</strong>
+          <small>解けるまでの時間を計測。最速記録を競おう</small>
+        </button>
+      </div>
+    </div>
+    <div class="panel">
+      <h3 class="section-title">難易度選択</h3>
+      <div class="level-grid">
+        <button class="level selected" data-level="easy" type="button">EASY<br>1〜10</button>
+        <button class="level" data-level="normal" type="button">NORMAL<br>1〜30</button>
+        <button class="level" data-level="hard" type="button">HARD<br>1〜100</button>
+        <button class="level" data-level="expert" type="button">EXPERT<br>1〜300</button>
+        <button class="level" data-level="master" type="button">MASTER<br>1〜1000</button>
+        <button class="level" data-level="legend" type="button">LEGEND<br>1〜10000</button>
+      </div>
+    </div>
+    <button id="startBtn" class="primary" type="button">ゲームスタート！</button>
+    <section id="menuRanking" class="panel menu-rank hidden">
+      <div class="rank-heading"><strong>🏆 タイムアタックランキング</strong><small id="menuRankLevel">EASY</small></div>
+      <p style="margin:7px 0;color:#64748b;font-size:10px;line-height:1.5">不正防止のため、サーバー検証前の過去記録はランキング対象外です。</p>
+      <div id="menuRankList" class="rank-list"><div class="rank-status">ランキングを見るを押してください。</div></div>
+    </section>
+    <button id="menuRankBtn" class="secondary hidden" type="button" style="margin-top:10px">ランキングを見る</button>
+  </section>
+
+  <section id="gameScreen" class="hidden">
+    <div class="stats">
+      <div class="stat"><span id="chancesLabel">残りチャンス</span><strong id="chances">5回</strong></div>
+      <div class="stat timer" id="timerStat"><span>経過時間</span><strong id="timeValue">0.00秒</strong></div>
+    </div>
+    <p id="rangeText">範囲：1〜10</p>
+    <div class="panel">
+      <div id="message">隠された数字を当てよう！</div>
+      <input id="guess" type="number" inputmode="numeric" placeholder="数字を入力" min="1" autocomplete="off">
+      <button id="submitBtn" class="primary" type="button">数字を決定！</button>
+    </div>
+    <h3 class="section-title" style="text-align:center">入力履歴</h3>
+    <div id="history" class="history"></div>
+    <div class="game-actions">
+      <button id="backBtn" class="secondary" type="button">メニューに戻る</button>
+      <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end">
+        <span id="modeLabel" style="font-size:11px;color:#64748b;font-weight:850">通常モード</span>
+        <span id="rankingEligibility" class="rank-eligibility pending" aria-live="polite">認証待機中</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="resultScreen" class="hidden">
+    <div class="panel">
+      <p id="resultEyebrow" style="margin:0;color:#1688ed;font-size:11px;font-weight:1000;letter-spacing:.1em">RESULT</p>
+      <h2 id="resultTitle" class="result-title">正解！</h2>
+      <div id="resultValue" class="result-value">クリア！</div>
+      <p id="resultNote" class="result-note"></p>
+      <p id="submitStatus" class="result-note" aria-live="polite"></p>
+      <button id="retryBtn" class="primary" type="button">同じ難易度でもう一度</button>
+      <button id="resultMenuBtn" class="secondary" type="button" style="margin-top:9px">難易度選択に戻る</button>
+    </div>
+    <section id="resultRanking" class="panel rank-panel hidden">
+      <div class="rank-heading"><strong>🏆 最速ランキング</strong><small id="resultRankLevel">EASY</small></div>
+      <p style="margin:7px 0;color:#64748b;font-size:10px;line-height:1.5">不正防止のため、サーバー検証前の過去記録はランキング対象外です。</p>
+      <div id="resultRankList" class="rank-list"></div>
+    </section>
+  </section>
+</main>
+
+
+</body>
+</html>

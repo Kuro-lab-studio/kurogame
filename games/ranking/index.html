@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f6f8fc">
 <meta name="description" content="KURO GAMESのゲーム別ランキング。ゲームを選んで最新のランキングを確認できます。">
-<link rel="canonical" href="https://kurolab.cc.cd/games/ranking/">
-<link rel="icon" type="image/png" sizes="48x48" href="/assets/brand/logo/kurolab_icon_maru_48.png?v=20261122marufavicon2"><link rel="stylesheet" href="/kuro-profile.css?v=20261126framelayer1">
+<link rel="canonical" href="https://kurogame.cc.cd/games/ranking/">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/brand/logo/kurolab_icon_maru_48.png?v=20261122marufavicon2"><link rel="stylesheet" href="/kuro-profile.css?v=20261206externalaccounts1">
 <title>ランキング｜KURO GAMES</title>
 <style>
 :root{--ink:#17243c;--muted:#718098;--line:#e4eaf3;--blue:#347fe2;--bg:#f5f7fb}
@@ -116,7 +116,7 @@ button,select{font:inherit}
   <a class="brand" href="/games/"><img src="/assets/brand/logo/kurolab_icon_toumei_160.png?v=20261121logosfix" alt=""><span>KURO <em>GAMES</em></span></a>
   <div class="header-spacer"></div>
   <a class="header-link" href="/games/">ゲーム一覧へ</a>
-  <a class="header-link primary" href="/sns/">KURO SNS</a>
+  <a class="header-link primary" href="https://kurolab.cc.cd/kurosns/">KURO SNS</a>
  </div>
 </header>
 <main class="page">
@@ -142,14 +142,14 @@ button,select{font:inherit}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 "use strict";
-const KURO_CLOUDFLARE_PROXY_URL="https://kurolab.cc.cd/api/cloudflare-relay";
+const KURO_CLOUDFLARE_PROXY_URL="/api/cloudflare-relay";
 async function kuroCloudflareFetch(input,init){
  const req=new Request(input,init),url=new URL(req.url);
  if(url.origin!=="https://cprvpphlfpmiegjiutjn.supabase.co")return fetch(req);
  const bytes=new Uint8Array(await req.arrayBuffer());let binary="";
  for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode.apply(null,bytes.subarray(i,Math.min(i+0x8000,bytes.length)));
  const headers={};req.headers.forEach((v,k)=>{headers[k]=v;});
- const relayUrl=url.pathname.startsWith("/storage/v1/")?"https://kurolab.cc.cd/api/kuro-storage-relay":KURO_CLOUDFLARE_PROXY_URL;
+ const relayUrl=url.pathname.startsWith("/storage/v1/")?"/api/kuro-storage-relay":KURO_CLOUDFLARE_PROXY_URL;
  const proxy=await fetch(relayUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path:url.pathname+url.search,method:req.method,headers,bodyBase64:bytes.length?btoa(binary):"",clientId:"game-studio"})});
  let result;try{result=await proxy.json();}catch(e){throw new Error("Cloudflare中継サーバーの応答を読み取れませんでした");}
  if(!proxy.ok||!result||typeof result.status!=="number")throw new Error(result&&result.error||"Cloudflare中継通信に失敗しました");
@@ -250,37 +250,70 @@ if(window.supabase&&typeof window.supabase.createClient==="function"){
   cpuSelect.value=cpus.includes(previousCpu)?previousCpu:"";
  }
  async function loadCatalog(){
-  const {data:published,error:gamesError}=await db.from("game_studio_games").select("id,title,status").eq("status","published").order("published_at",{ascending:false}).limit(60);
-  if(gamesError)throw gamesError;
-  const configured=await Promise.all((published||[]).filter(game=>game.id&&game.title).map(async game=>{
+  const catalogResponse=await fetch("/api/kuro-d1/published-games?limit=60",{
+   method:"GET",credentials:"same-origin",cache:"no-store",headers:{accept:"application/json"}
+  });
+  const catalogPayload=await catalogResponse.json().catch(()=>null);
+  if(!catalogResponse.ok||!catalogPayload||!Array.isArray(catalogPayload.data)){
+   throw new Error(catalogPayload&&catalogPayload.error||"Cloudflareから公開ゲーム一覧を取得できませんでした。");
+  }
+  const published=catalogPayload.data;
+  const fallbackModes={
+   "faa155cb-2143-4361-9a96-dc759d334e46":["wins-online","wins-solo"],
+   "2dbd6773-2684-4f00-973e-c46acbc348e7":TICTACTOE_RULES,
+   "2eb37847-1b7e-43e4-ad98-901d5b830ac4":["wins-bot","wins-online"],
+   "4ccccb72-d5db-4098-a7d4-1c28a0755e7b":["online"],
+   "79c9921a-d57a-45b1-8271-1ee7042801dc":["easy","normal","hard"],
+   "903a4c45-37bb-4a4b-a259-a5a8245de998":["werewolf_villager_wins","werewolf_wolf_wins"],
+   "bb466662-5423-48e6-bbcc-d19da50ba818":["number-time-easy","number-time-normal","number-time-hard","number-time-expert","number-time-master","number-time-legend"]
+  };
+  const configured=await Promise.all(published.filter(game=>game.id&&game.title).map(async game=>{
    try{
-    const {data,error}=await db.functions.invoke("kurogames-online",{body:{action:"get_config",gameId:game.id}});
-    if(error)throw error;
-    return data&&data.features&&data.features.ranking===true?game:null;
-   }catch(error){console.debug("Ranking config skipped:",game.id,error);return null;}
-  }));
-  const enabled=configured.filter(Boolean);
-  const loaded=await Promise.all(enabled.map(async game=>{
-   try{
-    const {data,error}=await db.functions.invoke("kurogames-online",{body:{action:"leaderboard_modes",gameId:game.id}});
-    if(error)throw error;
-    const levels=Array.isArray(data&&data.levels)?data.levels:[];
-    const cpuDifficulties=Array.isArray(data&&data.cpuDifficulties)?data.cpuDifficulties:[];
-    const showcaseConfig=data&&data.showcaseConfig&&typeof data.showcaseConfig==="object"?data.showcaseConfig:{modes:{}};
-    const settings=showcaseConfig.modes&&typeof showcaseConfig.modes==="object"?showcaseConfig.modes:{};
-    const baseModes=game.id===TICTACTOE_GAME_ID?TICTACTOE_RULES:(Array.isArray(data&&data.modes)&&data.modes.length?data.modes:["default"]);
-    const modes=baseModes.filter(mode=>settings[mode]&&settings[mode].enabled===false?false:true).sort((a,b)=>{
-     const ai=Number.isFinite(Number(settings[a]&&settings[a].order))?Number(settings[a].order):1000+baseModes.indexOf(a);
-     const bi=Number.isFinite(Number(settings[b]&&settings[b].order))?Number(settings[b].order):1000+baseModes.indexOf(b);
-     return ai-bi;
+    const settingsUrl=new URL("/api/kuro-d1/game-settings",location.origin);
+    settingsUrl.searchParams.set("gameId",game.id);
+    const response=await fetch(settingsUrl.toString(),{
+     method:"GET",credentials:"same-origin",cache:"no-store",headers:{accept:"application/json"}
     });
-    const modeGroups=buildModeGroups(modes);
-    if(!modeGroups.length)return null;
-    const modeMetrics=data&&data.modeMetrics&&typeof data.modeMetrics==="object"?data.modeMetrics:{};
-    return {id:game.id,title:game.title,modeGroups:modeGroups,selectedGroupKey:modeGroups[0].key,selectedMode:modeGroups[0].modes[0].mode,levels:levels,cpuDifficulties:cpuDifficulties,modeMetrics:modeMetrics,showcaseConfig:showcaseConfig};
-   }catch(error){console.debug("Ranking modes skipped:",game.id,error);return null;}
+    const data=await response.json().catch(()=>null);
+    if(!response.ok||!data)throw new Error(data&&data.error||"Cloudflare D1からランキング設定を取得できませんでした。");
+    return data.features&&data.features.ranking===true?{game,data}:null;
+   }catch(error){
+    // The catalog includes authoritative ranking flags. Use them if the
+    // per-game mode endpoint fails, rather than hiding every ranking tab.
+    if(game.features&&game.features.ranking===true){
+     console.warn("Ranking mode lookup fallback:",game.id,error);
+     return {game,data:{
+      features:game.features,
+      modes:fallbackModes[game.id]||["default"],
+      modeMetrics:{},
+      showcaseConfig:game.features.rankingShowcaseConfig||{modes:{}},
+      levels:[],cpuDifficulties:[]
+     }};
+    }
+    console.debug("Ranking config skipped:",game.id,error);
+    return null;
+   }
   }));
-  return loaded.filter(Boolean);
+  return configured.filter(Boolean).map(({game,data})=>{
+   const levels=Array.isArray(data.levels)?data.levels:[];
+   const cpuDifficulties=Array.isArray(data.cpuDifficulties)?data.cpuDifficulties:[];
+   const showcaseConfig=data.showcaseConfig&&typeof data.showcaseConfig==="object"?data.showcaseConfig:{modes:{}};
+   const settings=showcaseConfig.modes&&typeof showcaseConfig.modes==="object"?showcaseConfig.modes:{};
+   const baseModes=game.id===TICTACTOE_GAME_ID?TICTACTOE_RULES:(Array.isArray(data.modes)&&data.modes.length?data.modes:["default"]);
+   const modes=baseModes.filter(mode=>!(settings[mode]&&settings[mode].enabled===false)).sort((a,b)=>{
+    const ai=Number.isFinite(Number(settings[a]&&settings[a].order))?Number(settings[a].order):1000+baseModes.indexOf(a);
+    const bi=Number.isFinite(Number(settings[b]&&settings[b].order))?Number(settings[b].order):1000+baseModes.indexOf(b);
+    return ai-bi;
+   });
+   const modeGroups=buildModeGroups(modes);
+   if(!modeGroups.length)return null;
+   const modeMetrics=data.modeMetrics&&typeof data.modeMetrics==="object"?data.modeMetrics:{};
+   return {
+    id:game.id,title:game.title,modeGroups:modeGroups,
+    selectedGroupKey:modeGroups[0].key,selectedMode:modeGroups[0].modes[0].mode,
+    levels:levels,cpuDifficulties:cpuDifficulties,modeMetrics:modeMetrics,showcaseConfig:showcaseConfig
+   };
+  }).filter(Boolean);
  }
  async function fetchRanking(game,modeInfo){
   const mode=modeInfo.mode;
@@ -299,11 +332,14 @@ if(window.supabase&&typeof window.supabase.createClient==="function"){
    url.searchParams.set("mode",mode);
    url.searchParams.set("limit","5");
    const headers={accept:"application/json"};
-   const auth=await db.auth.getSession();
-   if(auth.error)throw auth.error;
-   const viewer=auth.data&&auth.data.session&&auth.data.session.user;
-   const accessToken=auth.data&&auth.data.session&&auth.data.session.access_token;
-   if(viewer&&!viewer.is_anonymous&&accessToken)headers.Authorization="Bearer "+accessToken;
+   // Public D1 leaderboards must work even when the optional Supabase SDK is unavailable.
+   if(db&&db.auth&&typeof db.auth.getSession==="function"){
+    const auth=await db.auth.getSession();
+    if(auth.error)throw auth.error;
+    const viewer=auth.data&&auth.data.session&&auth.data.session.user;
+    const accessToken=auth.data&&auth.data.session&&auth.data.session.access_token;
+    if(viewer&&!viewer.is_anonymous&&accessToken)headers.Authorization="Bearer "+accessToken;
+   }
    const response=await fetch(url.toString(),{
     method:"GET",credentials:"same-origin",cache:"no-store",headers:headers
    });
@@ -313,7 +349,8 @@ if(window.supabase&&typeof window.supabase.createClient==="function"){
    }
    data=payload;
   }catch(d1Error){
-   // Preserve the original feature-gated Supabase handler as the fallback.
+   // Preserve the legacy Supabase fallback only when its SDK is actually available.
+   if(!db||!db.functions||typeof db.functions.invoke!=="function")throw d1Error;
    console.debug("D1 leaderboard fallback:",game.id,mode,d1Error);
    const fallback=await db.functions.invoke("kurogames-online",{body:body});
    if(fallback.error)throw fallback.error;
@@ -516,7 +553,7 @@ if(window.supabase&&typeof window.supabase.createClient==="function"){
  levelSelect.addEventListener("change",()=>selectGame(selectedGameId,true));
  refreshButton.addEventListener("click",()=>selectGame(selectedGameId,true));
  async function initialize(){
-  if(!db){showMessage("ランキング通信を準備できませんでした。","ページを再読み込みして、もう一度お試しください。");tabsEl.textContent="ランキングを読み込めませんでした。";return;}
+  // The catalog and public leaderboard are Cloudflare D1 APIs; Supabase is optional.
   try{
    showMessage("ランキング対応ゲームを確認しています。","トップ画面と同じ公開ゲーム・ランキング設定を読み込んでいます。");
    games=await loadCatalog();
@@ -541,5 +578,5 @@ if(window.supabase&&typeof window.supabase.createClient==="function"){
  initialize();
 })();
 </script>
-<script defer src="/kuro-profile.js?v=20261126avataroverride1"></script>\n</body>
+<script defer src="/kuro-profile.js?v=20261211profile-resilience1"></script>\n</body>
 </html>

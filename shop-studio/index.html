@@ -1,0 +1,1512 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0a13">
+<meta name="description" content="KURO Store Studio — KUROGames専用ショップ商品管理">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/brand/logo/kurolab_icon_maru_48.png?v=20261122marufavicon2">
+<title>Shop Studio｜KURO GAMES</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0a13;--panel:#151321;--panel2:#1e1a2d;--line:#302a42;--text:#f4f0ff;--muted:#a69dbb;--purple:#a78bfa;--green:#86efac;--red:#fda4af}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#281944 0,transparent 35%),radial-gradient(circle at 100% 20%,#172746 0,transparent 30%),var(--bg);color:var(--text);font-family:Inter,"Noto Sans JP",system-ui,sans-serif}a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}.wrap{width:min(1240px,calc(100% - 32px));margin:auto}
+header{height:68px;position:sticky;top:0;z-index:10;background:#100e1deF;backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}.nav{height:100%;display:flex;align-items:center;gap:14px}.brand{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:1000}.brand img{width:32px;height:32px;object-fit:contain}.brand em{font-style:normal;color:var(--purple)}.spacer{flex:1}.nav a.link,.nav button{padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#1b1728;color:#e8defb;font-size:11px;font-weight:850}
+main{padding:28px 0 60px}.eyebrow{color:#c4b5fd;font-size:9px;font-weight:1000;letter-spacing:.22em}.page-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:22px}.page-head h1{margin:7px 0 5px;font-size:clamp(28px,4vw,42px);letter-spacing:-.04em}.page-head p{margin:0;color:var(--muted);font-size:12px;line-height:1.8}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 14px;border:1px solid #8061bb;border-radius:11px;background:linear-gradient(110deg,#7956b9,#584c9c);color:white;font-size:11px;font-weight:950;cursor:pointer}.button.secondary{border-color:#493f60;background:#211c30;color:#ddd2f4}.button.danger{border-color:#74414c;background:#321a24;color:#fecdd3}.button:disabled{opacity:.5;cursor:wait}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}.stats.stats-editor{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:16px 17px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#1a1728,#13111e)}.stat span{display:block;color:var(--muted);font-size:10px;font-weight:850}.stat strong{display:block;margin-top:7px;font-size:25px;font-weight:1000;font-variant-numeric:tabular-nums}.stat small{color:#9c8dbb;font-size:9px}
+.panel{border:1px solid var(--line);border-radius:18px;background:#13111fdd;box-shadow:0 14px 40px #0002}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 19px;border-bottom:1px solid var(--line)}.panel-head h2{margin:0;font-size:16px}.panel-head p{margin:4px 0 0;color:var(--muted);font-size:10px}
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.toolbar input,.toolbar select{height:38px;padding:0 11px;border:1px solid #39324e;border-radius:10px;background:#0f0d18;color:var(--text);font-size:11px}.toolbar input{width:min(270px,56vw)}
+.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{padding:12px 14px;border-bottom:1px solid #2a2538;text-align:left;font-size:11px;vertical-align:middle}th{color:#a99fc0;font-size:9px;letter-spacing:.1em;font-weight:950}tr:last-child td{border-bottom:0}.product{display:flex;align-items:center;gap:10px;min-width:190px}.art{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;overflow:hidden;border:1px solid #45395d;border-radius:11px;background:linear-gradient(145deg,#36264f,#1b1a30);font-size:22px}.art img{width:100%;height:100%;object-fit:cover}.product strong{display:block;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.product small{display:block;margin-top:4px;color:#8f85a9;font-size:9px}.tag{display:inline-flex;padding:5px 8px;border:1px solid #514169;border-radius:99px;color:#d5c5f2;font-size:9px;font-weight:850}.tag.off{border-color:#56404a;color:#f4a7b5}.price{font-weight:950;color:#f5dc9c;white-space:nowrap}.row-actions{display:flex;gap:6px}.mini{min-height:31px;padding:0 9px;border:1px solid #51456b;border-radius:8px;background:#211b30;color:#e5dafa;font-size:9px;font-weight:900;cursor:pointer}.mini.danger{border-color:#74414c;background:#321a24;color:#fecdd3}
+.notice{min-height:24px;margin:0 0 14px;color:#c8bce0;font-size:11px}.notice.error{color:#fda4af}.notice.success{color:var(--green)}.empty{padding:44px 20px;text-align:center;color:var(--muted);font-size:12px;line-height:1.9}
+.access{max-width:620px;margin:9vh auto;padding:35px;text-align:center}.access .symbol{font-size:42px}.access h1{margin:15px 0 9px;font-size:25px}.access p{color:var(--muted);font-size:12px;line-height:1.9}
+.overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:18px;background:#05040ccc;backdrop-filter:blur(12px)}.overlay[hidden]{display:none!important}.dialog{width:min(760px,100%);max-height:92dvh;overflow:auto;border:1px solid #4a3e62;border-radius:20px;background:#151321;box-shadow:0 30px 100px #0008}.dialog-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:17px 20px;border-bottom:1px solid var(--line);background:#151321ed;backdrop-filter:blur(12px)}.dialog-head h2{margin:0;font-size:17px}.close{width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:#201b2d;color:white;font-size:20px;cursor:pointer}
+form{padding:19px 20px 21px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field{display:grid;gap:6px}.field.wide{grid-column:1/-1}.field label{color:#c6bdd8;font-size:10px;font-weight:900}.field input,.field select,.field textarea{width:100%;min-height:40px;padding:9px 11px;border:1px solid #3b344c;border-radius:10px;outline:none;background:#0f0d18;color:var(--text);font-size:11px}.field textarea{min-height:85px;resize:vertical;line-height:1.7}.field input:focus,.field select:focus,.field textarea:focus{border-color:#9772d5;box-shadow:0 0 0 3px #9772d51c}
+.upload-box{display:flex;align-items:center;gap:14px;padding:12px;border:1px dashed #51436b;border-radius:12px;background:#100e19}.preview{width:92px;height:72px;flex:0 0 92px;display:grid;place-items:center;overflow:hidden;border-radius:9px;background:#28203b;font-size:25px}.preview img{width:100%;height:100%;object-fit:cover}.upload-box input{max-width:100%;padding:0;border:0;background:transparent}.hint{color:#8f86a6;font-size:9px;line-height:1.6}.form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+footer{padding:24px 0 34px;border-top:1px solid var(--line);color:#8c829f;font-size:10px}.foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.member-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.member-actions select{height:31px;padding:0 8px;border:1px solid #403650;border-radius:8px;background:#161321;color:#e9e1f6;font-size:9px}
+.member-identity strong{display:block;font-size:11px}.member-identity small{display:block;margin-top:4px;color:#9188a3;font-size:9px}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.page-head{align-items:flex-start;flex-direction:column}.panel-head{align-items:flex-start;flex-direction:column}.toolbar{width:100%}.toolbar input{width:100%;flex:1}}
+@media(max-width:540px){.wrap{width:calc(100% - 22px)}header{height:59px}.brand{font-size:14px}.brand img{width:28px;height:28px}.nav{gap:8px}.nav a.link{padding:8px 9px;font-size:9px}.page-head h1{font-size:30px}.stat{padding:13px}.stat strong{font-size:22px}.fields{grid-template-columns:1fr}.field.wide{grid-column:auto}.overlay{padding:0;align-items:flex-end}.dialog{max-height:94dvh;border-radius:20px 20px 0 0;border-bottom:0}.dialog-head{padding:14px}.form-actions .button{flex:1}}
+
+/* Shop Studio design workspace */
+.design-overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:stretch;justify-content:center;padding:14px;background:#05040cf2;backdrop-filter:blur(15px)}
+.design-overlay[hidden]{display:none!important}
+.design-window{width:min(1540px,100%);height:100%;max-height:calc(100dvh - 28px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #4b3e64;border-radius:20px;background:#100e1a;box-shadow:0 30px 100px #000a}
+.design-head{display:flex;align-items:center;gap:12px;min-height:66px;padding:12px 16px;border-bottom:1px solid #312a43;background:#171423}
+.design-head-copy{min-width:135px}.design-head-copy strong{display:block;font-size:14px}.design-head-copy small{display:block;margin-top:3px;color:#968ba9;font-size:9px}
+.design-head input{width:min(260px,30vw);height:38px;padding:0 11px;border:1px solid #433856;border-radius:9px;background:#0e0c16;color:white;font-size:11px}
+.design-state{color:#a9a0b8;font-size:9px;white-space:nowrap}.design-head-actions{display:flex;gap:7px;margin-left:auto}
+.design-layout{min-height:0;flex:1;display:grid;grid-template-columns:285px minmax(0,1fr) 260px}
+.design-sidebar{min-height:0;overflow:auto;padding:15px;border-right:1px solid #2d273d;background:#151321}
+.design-sidebar.right{border-right:0;border-left:1px solid #2d273d}
+.design-section{padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid #2d273d}
+.design-section:last-child{border-bottom:0}.design-section h3{margin:0 0 10px;color:#d9cff0;font-size:10px;font-weight:950;letter-spacing:.08em}
+.design-field{display:grid;gap:6px;margin:0 0 11px}.design-field label{color:#aba1bd;font-size:9px;font-weight:850}
+.design-field input[type=text],.design-field input[type=number],.design-field select{width:100%;height:34px;padding:0 9px;border:1px solid #403650;border-radius:8px;background:#0d0b15;color:#f4efff;font-size:10px}
+.design-field input[type=color]{width:100%;height:34px;padding:3px;border:1px solid #403650;border-radius:8px;background:#0d0b15}
+.design-field input[type=range]{width:100%;accent-color:#a78bfa}.design-field input[type=file]{width:100%;font-size:9px;color:#bfb5d0}
+.design-field output{color:#d8c7f7;font-size:9px;text-align:right;font-variant-numeric:tabular-nums}
+.design-two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.design-check{display:flex;align-items:center;gap:8px;color:#c9bfda;font-size:10px}
+.design-tabs{display:flex;gap:6px;margin-bottom:13px}.design-tab{flex:1;min-height:34px;border:1px solid #403650;border-radius:8px;background:#0f0d18;color:#bdb1d2;font-size:10px;font-weight:900;cursor:pointer}.design-tab.active{border-color:#9270c4;background:#2a203c;color:#fff}
+.design-stage{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:22px;background:radial-gradient(ellipse at center,#252038 0, #12101b 65%)}
+.design-stage-label{display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(100%,760px);color:#aea4c2;font-size:9px}
+.design-canvas-shell{width:min(100%,760px);max-height:calc(100% - 35px);display:flex;align-items:center;justify-content:center;padding:10px;border:1px solid #4a405f;border-radius:14px;background-color:#11101a;background-image:linear-gradient(45deg,#292535 25%,transparent 25%),linear-gradient(-45deg,#292535 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#292535 75%),linear-gradient(-45deg,transparent 75%,#292535 75%);background-size:24px 24px;background-position:0 0,0 12px,12px -12px,-12px 0;box-shadow:0 22px 60px #0007}
+#designCanvas{touch-action:none;cursor:grab;display:block;width:100%;max-height:calc(100dvh - 220px);height:auto;object-fit:contain;border-radius:7px}
+#designCanvas.is-square{width:auto;max-width:100%;height:auto;max-height:calc(100dvh - 220px);aspect-ratio:1}
+.design-hint{max-width:700px;color:#817890;font-size:9px;line-height:1.7;text-align:center}
+.design-profile-card{overflow:hidden;padding:12px;border:1px solid #423850;border-radius:15px;background:#191625}
+.design-profile-backdrop{position:relative;min-height:105px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:10px;background:linear-gradient(135deg,#3b246b,#164e63)}
+.design-profile-backdrop:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#080710b0,transparent)}
+.design-mini-avatar{position:relative;z-index:1;width:62px;height:62px;display:grid;place-items:center;border:7px solid #b79bff;border-radius:50%;background:linear-gradient(145deg,#49556f,#25283a);box-shadow:0 0 18px #a78bfa88;color:white;font-size:22px}
+.design-profile-info{padding:10px 2px 2px}.design-profile-info strong{display:block;font-size:11px}.design-profile-info small{display:block;margin-top:4px;color:#9389a6;font-size:8px}
+.design-drafts{display:grid;gap:7px}.design-drafts select{width:100%;height:34px;padding:0 9px;border:1px solid #403650;border-radius:8px;background:#0d0b15;color:#f4efff;font-size:10px}
+.design-empty{padding:8px;border:1px dashed #403650;border-radius:8px;color:#8d829f;font-size:9px;line-height:1.6}
+.design-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:9px 15px;border-top:1px solid #302940;background:#171423}
+.design-foot small{color:#9d93ad;font-size:9px}.design-foot-actions{display:flex;gap:7px}
+@media(max-width:1050px){.design-layout{grid-template-columns:250px minmax(0,1fr)}.design-sidebar.right{display:none}}
+@media(max-width:700px){.design-overlay{padding:0}.design-window{max-height:100dvh;border:0;border-radius:0}.design-head{min-height:58px;flex-wrap:wrap;padding:9px 11px;gap:8px}.design-head-copy{min-width:90px}.design-head-copy strong{font-size:12px}.design-head input{flex:1;min-width:120px;width:auto}.design-state{display:none}.design-head-actions .button{min-height:34px;padding:0 9px;font-size:9px}.design-layout{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.design-sidebar{order:2;max-height:42dvh;border-top:1px solid #2d273d;border-right:0;padding:12px}.design-stage{order:1;min-height:0;padding:10px}.design-canvas-shell{width:100%;max-height:100%;padding:5px}.design-foot{min-height:48px;padding:7px 9px}.design-foot .button{min-height:34px;padding:0 9px;font-size:9px}#designCanvas{max-height:calc(58dvh - 150px)}#designCanvas.is-square{max-height:calc(58dvh - 150px)}}
+.line-sticker-toolbar{display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:13px}
+.line-sticker-packs{display:grid;gap:9px;max-height:42vh;overflow:auto;margin:12px 0 18px}
+.line-sticker-pack{display:flex;align-items:center;gap:12px;padding:11px;border:1px solid var(--line);border-radius:12px;background:#100e19}
+.line-sticker-pack-main{flex:1;min-width:0}.line-sticker-pack-main strong{display:block;font-size:12px}.line-sticker-pack-main small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.line-sticker-pack-actions{display:flex;gap:6px;flex-wrap:wrap}
+.line-sticker-thumbs{display:flex;gap:4px;flex:none}.line-sticker-thumbs img{width:34px;height:34px;object-fit:contain;border-radius:7px;background:#201a2b}
+.line-sticker-editor{padding:16px;border:1px solid var(--line);border-radius:13px;background:#100e19}
+.line-sticker-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.line-sticker-fields .wide{grid-column:1/-1}
+.line-sticker-fields label{display:grid;gap:6px;font-size:10px;color:#c6bdd8;font-weight:850}
+.line-sticker-fields input,.line-sticker-fields textarea{width:100%;min-height:39px;padding:9px 11px;border:1px solid #3b344c;border-radius:9px;background:#0f0d18;color:var(--text);font-size:11px}
+.line-sticker-fields textarea{min-height:65px;resize:vertical}
+.line-sticker-draft{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:12px}
+.line-sticker-draft-item{position:relative;display:grid;gap:5px;justify-items:center;padding:9px;border:1px solid var(--line);border-radius:9px;background:#171321;min-width:0}
+.line-sticker-draft-item img{width:76px;height:76px;object-fit:contain}.line-sticker-draft-item small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;color:var(--muted)}
+.line-sticker-draft-item button{position:absolute;top:3px;right:3px;width:23px;height:23px;border:1px solid #75414d;border-radius:50%;background:#311b25;color:#fff;cursor:pointer}
+.line-sticker-note{min-height:20px;margin-top:8px;color:var(--muted);font-size:11px}.line-sticker-note.error{color:#fda4af}.line-sticker-note.success{color:var(--green)}
+@media(max-width:560px){.line-sticker-fields{grid-template-columns:1fr}.line-sticker-fields .wide{grid-column:auto}.line-sticker-pack{align-items:flex-start;flex-wrap:wrap}.line-sticker-pack-actions{width:100%}}
+.line-sticker-crop-overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;background:#05040cf2;backdrop-filter:blur(12px)}
+.line-sticker-crop-overlay[hidden]{display:none!important}
+.line-sticker-crop-dialog{width:min(620px,100%);max-height:92dvh;overflow:auto;border:1px solid #51436b;border-radius:18px;background:#151321;box-shadow:0 30px 100px #000a}
+.line-sticker-crop-preview{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px;background:repeating-conic-gradient(#272333 0% 25%,#171521 0% 50%) 50%/20px 20px;min-height:280px}
+.line-sticker-crop-quick-ratios{position:static;display:flex;width:100%;justify-content:center;gap:6px;flex-wrap:wrap;padding:7px;border:1px solid #51436b;border-radius:12px;background:#100e19ee;backdrop-filter:blur(8px)}
+.line-sticker-crop-quick-ratios.visible{display:flex}
+.line-sticker-crop-quick-ratios button{min-height:34px;padding:0 10px;border:1px solid #51436b;border-radius:8px;background:#242034;color:#e9e1f6;font-size:11px;font-weight:850;cursor:pointer}
+.line-sticker-crop-quick-ratios button:active{background:#49366b;border-color:#a78bfa}
+.line-sticker-crop-stage{position:relative;flex:0 0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
+#lineStickerCropCanvas{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none;touch-action:none;outline:2px solid #a78bfa;outline-offset:-2px;border-radius:5px;-webkit-user-drag:none}
+.line-sticker-crop-selection{position:absolute;z-index:2;box-sizing:border-box;border:2px solid #c4b5fd;box-shadow:0 0 0 9999px rgba(5,4,12,.58);touch-action:none;user-select:none;-webkit-user-select:none;cursor:move}
+.line-sticker-crop-selection[hidden]{display:none!important}
+.line-sticker-crop-grid{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(to right,transparent 33.05%,rgba(255,255,255,.55) 33.33%,transparent 33.6%,transparent 66.4%,rgba(255,255,255,.55) 66.67%,transparent 66.95%),linear-gradient(to bottom,transparent 33.05%,rgba(255,255,255,.55) 33.33%,transparent 33.6%,transparent 66.4%,rgba(255,255,255,.55) 66.67%,transparent 66.95%)}
+.line-sticker-crop-handle{position:absolute;z-index:3;display:block;padding:0;border:2px solid #7c3aed;background:#fff;box-shadow:0 1px 5px #0008;touch-action:none;pointer-events:auto}
+.line-sticker-crop-handle.corner{width:32px;height:32px;border-radius:50%}
+.line-sticker-crop-handle.edge{width:36px;height:36px;border-radius:8px}
+.line-sticker-crop-handle[data-crop-handle="tl"]{left:0;top:0;transform:translate(-50%,-50%);cursor:nwse-resize}
+.line-sticker-crop-handle[data-crop-handle="tr"]{right:0;top:0;transform:translate(50%,-50%);cursor:nesw-resize}
+.line-sticker-crop-handle[data-crop-handle="bl"]{left:0;bottom:0;transform:translate(-50%,50%);cursor:nesw-resize}
+.line-sticker-crop-handle[data-crop-handle="br"]{right:0;bottom:0;transform:translate(50%,50%);cursor:nwse-resize}
+.line-sticker-crop-handle[data-crop-handle="t"]{left:50%;top:0;transform:translate(-50%,-50%);cursor:ns-resize}
+.line-sticker-crop-handle[data-crop-handle="b"]{left:50%;bottom:0;transform:translate(-50%,50%);cursor:ns-resize}
+.line-sticker-crop-handle[data-crop-handle="l"]{left:0;top:50%;transform:translate(-50%,-50%);cursor:ew-resize}
+.line-sticker-crop-handle[data-crop-handle="r"]{right:0;top:50%;transform:translate(50%,-50%);cursor:ew-resize}
+.line-sticker-crop-controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 18px}.line-sticker-crop-controls,.line-sticker-crop-quick-ratios{display:none!important}
+.line-sticker-crop-controls label{display:grid;gap:7px;color:#d8d0e7;font-size:12px;font-weight:850}
+.line-sticker-crop-controls input,.line-sticker-crop-controls select{width:100%;min-height:42px;padding:8px 11px;border:1px solid #51436b;border-radius:9px;background:#0f0d18;color:var(--text);font-size:14px}
+.line-sticker-crop-controls input[type=range]{padding:0;accent-color:#a78bfa;min-height:32px}
+.line-sticker-crop-controls .wide{grid-column:1/-1}
+.line-sticker-zoom-row{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:10px}
+.line-sticker-zoom-row button{height:40px;border:1px solid #51436b;border-radius:9px;background:#242034;color:#fff;font-size:21px;font-weight:800;cursor:pointer}
+.line-sticker-crop-actions{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:0 18px 16px}
+.line-sticker-crop-actions>div{display:flex;gap:7px}
+.line-sticker-crop-help{padding:0 18px 10px;color:var(--muted);font-size:10px;line-height:1.6}
+@media(max-width:560px){.line-sticker-crop-overlay{padding:0;align-items:flex-end}.line-sticker-crop-dialog{max-height:98dvh;border-radius:18px 18px 0 0}.line-sticker-crop-preview{min-height:0;padding:10px}.line-sticker-crop-stage{max-width:100%}#lineStickerCropCanvas{width:100%;height:100%;max-width:none;max-height:none}.line-sticker-crop-controls{gap:9px;padding:12px}.line-sticker-crop-controls label{font-size:11px}.line-sticker-crop-actions{padding:0 11px 13px}.line-sticker-crop-help{padding:0 11px 8px}}
+
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+<a class="brand" href="/games/"><img src="/assets/brand/logo/kurolab_icon_toumei_160.png?v=20261121logosfix" alt=""><span>KURO <em>SHOP STUDIO</em></span></a>
+<div class="spacer"></div><a class="link" href="/games/store/">ショップを表示 ↗</a>
+</div></header>
+<main class="wrap" id="studioApp" hidden>
+<section class="page-head"><div><div class="eyebrow">KURO GAMES / COMMERCE WORKSPACE</div><h1>Shop Studio</h1><p>KUROGamesのショップ商品を作成・編集します。KURO Adminとは独立した専用ワークスペースです。</p></div><button class="button" id="newItem">＋ 商品を追加</button><button class="button secondary" id="designStudioButton" type="button">✦ デザインスタジオ</button><button class="button secondary" id="lineStudioButton" type="button" hidden>☺ LINEスタジオ</button></section>
+<div class="stats" id="statsGrid">
+ <article class="stat"><span>登録商品数</span><strong id="statTotal">—</strong><small>全アイテム</small></article>
+ <article class="stat"><span>販売中</span><strong id="statActive">—</strong><small>ショップに表示中</small></article>
+ <article class="stat" id="salesCountStat"><span>購入件数</span><strong id="statSales">—</strong><small>完了した有料購入</small></article>
+ <article class="stat" id="salesRevenueStat"><span>購入総額</span><strong id="statRevenue">—</strong><small>KC（返金処理前の累計）</small></article>
+</div>
+<section class="panel">
+ <div class="panel-head"><div><h2>商品カタログ</h2><p>商品を編集・非公開・削除できます。削除しても購入済みアイテムと購入履歴は保持されます。</p></div>
+  <div class="toolbar"><input id="searchItems" type="search" placeholder="商品名・商品キーで検索"><select id="statusFilter"><option value="all">すべて</option><option value="active">販売中</option><option value="inactive">非公開</option><option value="deleted">削除済み</option></select></div>
+ </div>
+ <div class="table-wrap"><table><thead><tr><th>商品</th><th>カテゴリー</th><th>価格</th><th>レアリティ</th><th>状態</th><th>操作</th></tr></thead><tbody id="itemsBody"></tbody></table></div>
+ <div class="empty" id="itemsEmpty" hidden>商品がありません。「商品を追加」から最初の商品を作成してください。</div>
+</section>
+<section class="panel" id="recentSalesPanel" style="margin-top:18px">
+ <div class="panel-head"><div><h2>最近の購入</h2><p>直近20件の有料購入。商品名・金額・購入時刻を確認できます。</p></div></div>
+ <div class="table-wrap"><table style="min-width:520px"><thead><tr><th>商品</th><th>購入金額</th><th>日時</th></tr></thead><tbody id="recentSalesBody"></tbody></table></div>
+ <div class="empty" id="recentSalesEmpty" hidden>まだ購入履歴はありません。商品を公開すると、ここに購入履歴が表示されます。</div>
+</section>
+<section class="panel" id="membersPanel" style="margin-top:18px" hidden>
+ <div class="panel-head"><div><h2>Shop Studio メンバー管理</h2><p>KURO Adminとは別の権限です。KURO IDを指定して、このStudioへのアクセスだけを付与・停止します。</p></div></div>
+ <form id="memberForm" style="padding:16px 18px;border-bottom:1px solid var(--line)">
+  <div class="toolbar">
+   <input id="memberKuroId" type="text" maxlength="40" placeholder="KURO ID（例：KURO-XXXXXXXX）" autocomplete="off" required>
+   <select id="memberRole"><option value="editor">編集者（商品管理）</option><option value="owner">owner（商品・メンバー管理）</option></select>
+   <button class="button" id="addMember" type="submit">メンバーを追加・更新</button>
+  </div>
+ </form>
+ <div class="table-wrap"><table style="min-width:650px"><thead><tr><th>アカウント</th><th>権限</th><th>状態</th><th>操作</th></tr></thead><tbody id="membersBody"></tbody></table></div>
+ <div class="empty" id="membersEmpty" hidden>メンバーはまだ登録されていません。</div>
+</section>
+<p class="notice" id="studioNotice" role="status" aria-live="polite"></p>
+</main>
+
+<div class="overlay" id="lineStickerOverlay" hidden>
+ <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="lineStickerTitle">
+  <div class="dialog-head"><h2 id="lineStickerTitle">LINEスタジオ</h2><button class="close" id="lineStickerClose" type="button" aria-label="閉じる">×</button></div>
+  <div style="padding:18px 20px 22px">
+   <p class="hint" style="margin:0 0 14px">KURO SNSで使うオリジナル画像スタンプを作成します。公開したパックだけがチャットのスタンプ一覧に表示されます。 推奨画像サイズは <strong>370 × 320 px</strong>、形式は <strong>透過背景のPNG</strong> です。JPEG / WebPも従来どおり登録できます。</p>
+   <div class="line-sticker-toolbar"><strong style="font-size:12px">スタンプパック</strong><div class="row-actions"><button class="mini" id="lineStickerRefresh" type="button">更新</button><button class="button" id="lineStickerNew" type="button">＋ パックを作成</button></div></div>
+   <div class="line-sticker-packs" id="lineStickerPacks"><div class="empty">読み込み中…</div></div>
+   <section class="line-sticker-editor" id="lineStickerEditor" hidden>
+    <div class="line-sticker-fields">
+     <label>パック名 *<input id="lineStickerName" maxlength="40" placeholder="例：KURO Friends"></label>
+     <label>表示順<input id="lineStickerSort" type="number" min="0" max="9999" value="100"></label>
+     <label class="wide">説明<textarea id="lineStickerDescription" maxlength="200" placeholder="パックの説明（任意）"></textarea></label>
+     <label class="wide">スタンプ画像（推奨：370 × 320 px・透過PNG／JPEG・WebPも可・1画像5MB以下・最大60個）
+      <input id="lineStickerFiles" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple><small class="hint">JPEG・PNG・WebPは切り取り可能。GIFはアニメーションを保ったまま追加します（切り取りなし）。</small>
+     </label>
+    </div>
+    <div class="hint" style="margin-top:10px">追加した画像は一覧から個別に削除できます。スタンプ名は画像ファイル名から自動設定します。</div>
+    <div class="line-sticker-draft" id="lineStickerDraft"></div>
+    <div class="line-sticker-note" id="lineStickerNote" role="status" aria-live="polite"></div>
+    <div class="form-actions"><button class="mini" id="lineStickerCancel" type="button">キャンセル</button><button class="button" id="lineStickerSave" type="button">保存</button></div>
+   </section>
+  </div>
+ </section>
+</div>
+<div class="line-sticker-crop-overlay" id="lineStickerCropOverlay" hidden>
+ <section class="line-sticker-crop-dialog" role="dialog" aria-modal="true" aria-labelledby="lineStickerCropTitle">
+  <div class="dialog-head"><h2 id="lineStickerCropTitle">スタンプを切り取る</h2><button class="close" id="lineStickerCropClose" type="button" aria-label="切り取りを中止">×</button></div>
+  <p class="line-sticker-crop-help" id="lineStickerCropProgress">枠の中をドラッグして移動。四隅・上下左右の白いハンドルをドラッグすると、縦横比も自由に変えられます。</p>
+  <div class="line-sticker-crop-preview"><div class="line-sticker-crop-stage" id="lineStickerCropStage"><canvas id="lineStickerCropCanvas" width="370" height="320"></canvas><div class="line-sticker-crop-selection" id="lineStickerCropSelection" hidden aria-label="切り取り枠"><div class="line-sticker-crop-grid"></div><span class="line-sticker-crop-handle corner" data-crop-handle="tl" aria-hidden="true"></span><span class="line-sticker-crop-handle corner" data-crop-handle="tr" aria-hidden="true"></span><span class="line-sticker-crop-handle corner" data-crop-handle="bl" aria-hidden="true"></span><span class="line-sticker-crop-handle corner" data-crop-handle="br" aria-hidden="true"></span><span class="line-sticker-crop-handle edge" data-crop-handle="t" aria-hidden="true"></span><span class="line-sticker-crop-handle edge" data-crop-handle="b" aria-hidden="true"></span><span class="line-sticker-crop-handle edge" data-crop-handle="l" aria-hidden="true"></span><span class="line-sticker-crop-handle edge" data-crop-handle="r" aria-hidden="true"></span></div></div><div class="line-sticker-crop-quick-ratios" id="lineStickerCropQuickRatios" aria-label="切り取り比率"><button type="button" data-crop-ratio="1">1:1</button><button type="button" data-crop-ratio="1.3333333333">4:3</button><button type="button" data-crop-ratio="0.75">3:4</button><button type="button" data-crop-ratio="1.7777777778">16:9</button><button type="button" data-crop-ratio="0.5625">9:16</button><button type="button" data-crop-ratio="1.15625">370:320</button></div></div>
+  <div class="line-sticker-crop-controls">
+   <label>出力幅（px）<input id="lineStickerCropWidth" type="number" min="64" max="1024" step="1" value="370"></label>
+   <label>出力高さ（px）<input id="lineStickerCropHeight" type="number" min="64" max="1024" step="1" value="320"></label>
+   <label class="wide">切り取り比率<select id="lineStickerCropAspect"><option value="custom">自由設定（幅・高さを個別指定）</option><option value="1">1:1（正方形）</option><option value="1.3333333333">4:3（横長）</option><option value="0.75">3:4（縦長）</option><option value="1.7777777778">16:9（横長）</option><option value="0.5625">9:16（縦長）</option><option value="1.15625">370:320（スタンプ推奨）</option></select></label>
+   <label class="wide">保存済みの枠サイズ<select id="lineStickerCropPreset"><option value="">プリセットを選択</option></select></label>
+   <label class="wide">拡大・縮小 <div class="line-sticker-zoom-row"><button id="lineStickerCropZoomOut" type="button" aria-label="縮小">−</button><input id="lineStickerCropZoom" type="range" min="100" max="400" step="1" value="100"><button id="lineStickerCropZoomIn" type="button" aria-label="拡大">＋</button></div></label>
+  </div>
+  <div class="line-sticker-crop-actions">
+   <div><button class="mini" id="lineStickerCropReset" type="button">位置をリセット</button><button class="mini" id="lineStickerCropSavePreset" type="button">枠サイズを保存</button></div>
+   <div><button class="mini" id="lineStickerCropCancel" type="button">中止</button><button class="button" id="lineStickerCropApply" type="button">切り取りを適用</button></div>
+  </div>
+ </section>
+</div>
+<section class="wrap panel access" id="accessPanel" hidden><div class="symbol" id="accessSymbol">🔐</div><h1 id="accessTitle">Shop Studioへのアクセスを確認しています</h1><p id="accessMessage">KUROアカウントの専用権限を確認しています。</p><a class="button" href="/games/?account=1" id="loginButton" hidden>KUROGamesでログイン</a><a class="button secondary" href="/games/store/">ショップへ戻る</a></section>
+<div class="overlay" id="editorOverlay" hidden>
+ <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+  <div class="dialog-head"><h2 id="editorTitle">商品を追加</h2><button class="close" id="closeEditor" type="button" aria-label="閉じる">×</button></div>
+  <form id="itemForm">
+   <input id="itemId" type="hidden"><input id="itemKey" type="hidden">
+   <div class="fields">
+    <div class="field"><label for="itemName">商品名 *</label><input id="itemName" required maxlength="60" placeholder="Neon Pulse"></div>
+    <div class="field"><label for="itemCategory">カテゴリー *</label><select id="itemCategory"><option value="frame">アイコンフレーム</option><option value="background">プロフィール壁紙</option><option value="avatar">アバター</option><option value="icon_image">アイコン画像</option><option value="theme">プロフィールテーマ</option><option value="nameplate">ネーム装飾</option><option value="banner">プロフィールバナー</option><option value="other">その他</option></select></div><div class="field" id="itemFrameLayerModeField"><label for="itemFrameLayerMode">フレームの重ね順</label><select id="itemFrameLayerMode"><option value="over">アイコンの上に重ねる</option><option value="under">アイコンの下に重ねる</option></select><small class="hint">「下」を選ぶと、アイコン画像がフレームより手前に表示されます。</small></div>
+    <div class="field wide"><label for="itemDescription">商品説明</label><textarea id="itemDescription" maxlength="500" placeholder="商品の特徴を説明します。"></textarea></div>
+    <div class="field"><label for="itemPrice">価格（KC）※0は無料</label><input id="itemPrice" type="number" min="0" max="1000000" step="1" value="500" required></div>
+    <div class="field"><label for="itemRarity">レアリティ</label><select id="itemRarity"><option value="common">COMMON</option><option value="rare">RARE</option><option value="epic">EPIC</option><option value="legendary">LEGENDARY</option></select></div>
+    <div class="field"><label for="itemIcon">アイコン（画像がない場合）</label><input id="itemIcon" maxlength="12" value="✦" placeholder="💠"></div>
+    <div class="field"><label for="itemSort">表示順（小さいほど先）</label><input id="itemSort" type="number" min="0" max="9999" step="1" value="100"></div>
+    <div class="field wide"><label>商品画像（JPEG / PNG / WebP・5MB以下）</label><div class="upload-box"><div class="preview" id="imagePreview">✦</div><div><input id="itemImage" type="file" accept="image/jpeg,image/png,image/webp"><div class="hint">商品画像はShop Studio専用の公開ストレージに保存されます。<br><label><input id="removeImage" type="checkbox"> 既存画像を外す</label></div></div></div></div>
+   </div>
+   <p class="notice" id="formNotice" role="status"></p>
+   <div class="form-actions"><button class="button secondary" type="button" id="cancelEditor">キャンセル</button><button class="button" type="submit" id="saveItem">保存する</button></div>
+  </form>
+ </section>
+</div>
+
+<div class="design-overlay" id="designOverlay" hidden>
+ <section class="design-window" role="dialog" aria-modal="true" aria-labelledby="designTitle">
+  <header class="design-head">
+   <div class="design-head-copy"><strong id="designTitle">プロフィールデザイン</strong><small>KURO SHOP DESIGN LAB</small></div>
+   <input id="designDraftName" type="text" maxlength="60" value="新しいデザイン" aria-label="デザイン名">
+   <button class="button secondary" type="button" id="designUndo" disabled>↶ 戻す</button><button class="button secondary" type="button" id="designRedo" disabled>↷ やり直す</button><span class="design-state" id="designSaveState" role="status">未保存</span>
+   <div class="design-head-actions"><button class="button secondary" type="button" id="designSaveNow">下書き保存</button><button class="button secondary" type="button" id="closeDesign">閉じる</button></div>
+  </header>
+  <div class="design-layout">
+   <aside class="design-sidebar">
+    <div class="design-section">
+     <h3>編集するアイテム</h3>
+     <div class="design-tabs"><button class="design-tab active" type="button" data-design-category="background">プロフィール背景</button><button class="design-tab" type="button" data-design-category="frame">アイコン装飾</button><button class="design-tab" type="button" data-design-category="icon_image">アイコン画像</button></div>
+     <div class="design-field" id="designTemplateField"><label for="designTemplate">テンプレート</label><select id="designTemplate"></select></div>
+    </div>
+    <div class="design-section design-drafts">
+     <h3>保存した下書き</h3>
+     <select id="designDraftSelect"><option value="">下書きを読み込み…</option></select>
+     <div class="design-two"><button class="mini" type="button" id="loadDesignDraft">読み込む</button><button class="mini danger" type="button" id="deleteDesignDraft">削除</button></div>
+     <button class="mini" type="button" id="newDesignDraft">＋ 新しいデザイン</button>
+    </div>
+    <div class="design-section" id="imageLayerControls">
+     <h3>画像を挿入して加工</h3>
+     <input id="designInsertImage" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+     <button class="button" type="button" id="insertImageButton" style="width:100%">＋ 画像を追加</button>
+     <small class="hint">JPEG / PNG / WebP・5MB以下。アイコン装飾は標準の枠を使わず、画像だけでも完成できます。画像は全体・外周・アイコン上から配置先を選べます。画像を選択して四隅のハンドルをドラッグすると縦横比を保って拡大・縮小、中央付近をドラッグすると移動できます。</small>
+     <div class="design-field" style="margin-top:10px"><label for="imageLayerSelect">画像レイヤー</label><select id="imageLayerSelect"><option value="">画像はまだありません</option></select></div>
+     <div class="design-two">
+      <button class="mini" type="button" id="duplicateImageLayer">複製</button>
+      <button class="mini danger" type="button" id="deleteImageLayer">削除</button>
+     </div>
+     <div class="design-two" style="margin-top:7px">
+      <button class="mini" type="button" id="imageLayerUp">↑ 前面へ</button>
+      <button class="mini" type="button" id="imageLayerDown">↓ 背面へ</button>
+     </div>
+     <div class="design-field" style="margin-top:12px"><label for="imageLayerFit">画像の配置方法</label><select id="imageLayerFit"><option value="contain">全体を表示</option><option value="cover">枠いっぱいに切り抜く</option><option value="stretch">枠に合わせて伸縮</option></select></div><div class="design-field" id="frameImageTargetField" style="margin-top:10px" hidden><label for="imageLayerTarget">画像の表示場所</label><select id="imageLayerTarget"><option value="free">自由配置（画像全体）</option><option value="rim">外周の枠に重ねる</option><option value="avatar">アイコン画像の上に重ねる</option></select><label class="design-check" id="imageLayerOverflowField" style="margin-top:9px"><input id="imageLayerOverflow" type="checkbox" checked> アイコンの外にはみ出して表示する</label><small class="hint">「外周」「アイコンの上」のどちらでも、チェックを入れると円形の範囲を越えて画像を表示できます。外すと選択した範囲内に収まります。</small></div>
+     <div class="design-two">
+      <div class="design-field"><label for="imageLayerX">左右位置</label><input id="imageLayerX" type="range" min="0" max="100" value="50"><output id="imageLayerXValue">50%</output></div>
+      <div class="design-field"><label for="imageLayerY">上下位置</label><input id="imageLayerY" type="range" min="0" max="100" value="50"><output id="imageLayerYValue">50%</output></div>
+     </div>
+     <div class="design-two">
+      <div class="design-field"><label for="imageLayerWidth">横幅</label><input id="imageLayerWidth" type="range" min="2" max="300" value="35"><output id="imageLayerWidthValue">35%</output><input id="imageLayerWidthNumber" type="number" min="2" max="300" step="1" value="35" aria-label="横幅（%）"></div>
+      <div class="design-field"><label for="imageLayerHeight">高さ</label><input id="imageLayerHeight" type="range" min="2" max="300" value="35"><output id="imageLayerHeightValue">35%</output><input id="imageLayerHeightNumber" type="number" min="2" max="300" step="1" value="35" aria-label="高さ（%）"></div>
+     </div>
+     <div class="design-field"><label for="imageLayerRotation">回転</label><input id="imageLayerRotation" type="range" min="-180" max="180" value="0"><output id="imageLayerRotationValue">0°</output></div>
+     <div class="design-field"><label for="imageLayerOpacity">透明度</label><input id="imageLayerOpacity" type="range" min="0" max="100" value="100"><output id="imageLayerOpacityValue">100%</output></div>
+     <div class="design-field"><label for="imageLayerBrightness">明るさ</label><input id="imageLayerBrightness" type="range" min="0" max="200" value="100"><output id="imageLayerBrightnessValue">100%</output></div>
+     <div class="design-field"><label for="imageLayerContrast">コントラスト</label><input id="imageLayerContrast" type="range" min="0" max="200" value="100"><output id="imageLayerContrastValue">100%</output></div>
+     <div class="design-field"><label for="imageLayerSaturation">彩度</label><input id="imageLayerSaturation" type="range" min="0" max="200" value="100"><output id="imageLayerSaturationValue">100%</output></div>
+     <div class="design-field"><label for="imageLayerBlur">ぼかし</label><input id="imageLayerBlur" type="range" min="0" max="20" value="0"><output id="imageLayerBlurValue">0px</output></div>
+     <div class="design-field"><label for="imageLayerGrayscale">白黒化</label><input id="imageLayerGrayscale" type="range" min="0" max="100" value="0"><output id="imageLayerGrayscaleValue">0%</output></div>
+     <div class="design-two">
+      <label class="design-check"><input id="imageLayerFlipX" type="checkbox"> 左右反転</label>
+      <label class="design-check"><input id="imageLayerFlipY" type="checkbox"> 上下反転</label>
+     </div>
+    </div>
+    <div class="design-section" id="backgroundControls">
+     <h3>背景の見た目</h3>
+     <div class="design-two">
+      <div class="design-field"><label for="bgColor1">メインカラー</label><input id="bgColor1" type="color" value="#5b21b6"></div>
+      <div class="design-field"><label for="bgColor2">サブカラー</label><input id="bgColor2" type="color" value="#0e7490"></div>
+     </div>
+     <div class="design-field"><label for="bgAngle">グラデーション角度</label><input id="bgAngle" type="range" min="0" max="360" value="135"><output id="bgAngleValue">135°</output></div>
+     <div class="design-field"><label for="bgPattern">パターン</label><select id="bgPattern"><option value="none">なし</option><option value="grid">グリッド</option><option value="dots">ドット</option><option value="diagonal">斜線</option></select></div>
+     <div class="design-field"><label for="bgOverlay">暗めのオーバーレイ</label><input id="bgOverlay" type="range" min="0" max="70" value="18"><output id="bgOverlayValue">18%</output></div>
+     <div class="design-field"><label for="bgImage">背景画像をアップロード</label><input id="bgImage" type="file" accept="image/jpeg,image/png,image/webp"><small class="hint">JPEG / PNG / WebP・5MB以下</small></div><div class="design-field"><label for="bgImageZoom">画像の拡大</label><input id="bgImageZoom" type="range" min="50" max="250" value="100"><output id="bgImageZoomValue">100%</output></div><div class="design-two"><div class="design-field"><label for="bgImageX">左右位置</label><input id="bgImageX" type="range" min="0" max="100" value="50"><output id="bgImageXValue">50%</output></div><div class="design-field"><label for="bgImageY">上下位置</label><input id="bgImageY" type="range" min="0" max="100" value="50"><output id="bgImageYValue">50%</output></div></div>
+     <div class="design-field"><label for="bgTitle">背景に表示する文字</label><input id="bgTitle" type="text" maxlength="28" value="KURO PROFILE"></div>
+     <div class="design-two">
+      <div class="design-field"><label for="bgTextColor">文字色</label><input id="bgTextColor" type="color" value="#ffffff"></div>
+      <div class="design-field"><label for="bgTextSize">文字サイズ</label><input id="bgTextSize" type="range" min="14" max="84" value="38"><output id="bgTextSizeValue">38px</output></div>
+     </div>
+     <div class="design-two">
+      <div class="design-field"><label for="bgTextAlign">文字位置</label><select id="bgTextAlign"><option value="left">左</option><option value="center">中央</option><option value="right">右</option></select></div>
+      <div class="design-field"><label for="bgTextY">上下位置</label><input id="bgTextY" type="range" min="10" max="95" value="78"><output id="bgTextYValue">78%</output></div>
+     </div>
+    </div>
+    <div class="design-section" id="iconImageControls" hidden>
+     <h3>アイコン画像・丸型切り抜き</h3>
+     <div class="design-field"><label for="iconImageFile">アイコン画像をアップロード</label><input id="iconImageFile" type="file" accept="image/jpeg,image/png,image/webp"><small class="hint">JPEG / PNG / WebP・5MB以下。画像全体を丸い枠に合わせて自動で切り抜きます。</small></div>
+     <label class="design-check" style="margin:0 0 10px"><input id="iconImageCircle" type="checkbox" checked> 円形に切り抜く</label>
+     <div class="design-field"><label for="iconImageZoom">拡大・縮小</label><input id="iconImageZoom" type="range" min="100" max="400" value="100"><output id="iconImageZoomValue">100%</output></div>
+     <div class="design-two">
+      <div class="design-field"><label for="iconImageX">左右の切り抜き位置</label><input id="iconImageX" type="range" min="0" max="100" value="50"><output id="iconImageXValue">50%</output></div>
+      <div class="design-field"><label for="iconImageY">上下の切り抜き位置</label><input id="iconImageY" type="range" min="0" max="100" value="50"><output id="iconImageYValue">50%</output></div>
+     </div>
+     <small class="hint">プレビュー画像をドラッグして切り抜く位置を調整できます。四角い元画像でも、円形の外側は透明なPNGとして書き出されます。</small>
+     <button class="mini" type="button" id="resetIconImageCrop" style="margin-top:10px">切り抜き位置をリセット</button>
+    </div>
+    <div class="design-section" id="frameControls" hidden>
+     <h3>アイコン装飾・フレーム</h3><p class="hint">標準の円形フレームは使わなくても構いません。オフにすれば、追加した画像だけを透明背景のPNGとして書き出せます。</p>
+     <div class="design-field"><label for="frameLayerMode">フレームの重ね順</label><select id="frameLayerMode"><option value="over">アイコンの上に重ねる</option><option value="under">アイコンの下に重ねる</option></select><small class="hint">下に重ねると、アイコン画像がフレームより手前に表示されます。</small></div>
+     <label class="design-check" style="margin:0 0 12px"><input id="frameBaseEnabled" type="checkbox"> 標準の円形フレームを表示する</label>
+     <div id="frameBuiltinControls">
+     <div class="design-field"><label for="frameStyle">スタイル</label><select id="frameStyle"><option value="gradient">グラデーション</option><option value="solid">シンプル</option><option value="neon">ネオン</option><option value="gold">メタリック</option></select></div>
+     <div class="design-two">
+      <div class="design-field"><label for="frameColor1">メインカラー</label><input id="frameColor1" type="color" value="#a78bfa"></div>
+      <div class="design-field"><label for="frameColor2">サブカラー</label><input id="frameColor2" type="color" value="#22d3ee"></div>
+     </div>
+     <div class="design-field"><label for="frameSize">フレーム全体の大きさ</label><input id="frameSize" type="range" min="60" max="105" value="100"><output id="frameSizeValue">100%</output></div>
+     <div class="design-field"><label for="frameThickness">縁の太さ</label><input id="frameThickness" type="range" min="12" max="68" value="42"><output id="frameThicknessValue">42px</output></div>
+     <label class="design-check"><input id="frameGlow" type="checkbox" checked> 発光エフェクトを付ける</label>
+     <div class="design-field" style="margin-top:11px"><label for="frameOrnament">ワンポイント装飾（絵文字・記号）</label><input id="frameOrnament" type="text" maxlength="4" value="✦"></div>
+     </div>
+    </div>
+   </aside>
+   <main class="design-stage">
+    <div class="design-stage-label"><strong id="designCanvasLabel">背景プレビュー · 16:9</strong><span>変更は自動的に下書きへ保存されます</span></div>
+    <div class="design-canvas-shell"><canvas id="designCanvas" width="960" height="540"></canvas></div>
+    <p class="design-hint">画像を選択して四隅の白いハンドルをドラッグすると拡大・縮小できます。画像の中央付近をドラッグすると移動できます。保存したデザインは商品画像として書き出せます。</p>
+   </main>
+   <aside class="design-sidebar right">
+    <div class="design-section"><h3>プロフィール合成プレビュー</h3><div class="design-profile-card">
+     <div class="design-profile-backdrop" id="miniProfileBackdrop"><div class="design-mini-avatar" id="miniProfileAvatar">K</div></div>
+     <div class="design-profile-info"><strong>KURO USER</strong><small>PROFILE PREVIEW · LEVEL 12</small></div>
+    </div></div>
+    <div class="design-section"><h3>制作のヒント</h3><p class="hint">背景は16:9、アイコン枠は正方形・透明背景で書き出します。画像を書き出してから商品登録フォームへ進めます。公開中の商品へは、商品フォームで保存するまで反映されません。</p></div>
+   </aside>
+  </div>
+  <footer class="design-foot"><small id="designDraftHelp">編集中の内容は下書きとして保存できます。</small><div class="design-foot-actions"><button class="button secondary" type="button" id="designExport">商品画像を書き出す</button><button class="button" type="button" id="designMakeItem">商品登録フォームへ</button></div></footer>
+ </section>
+</div>
+<footer><div class="wrap foot"><span>KURO GAMES · SHOP STUDIO</span><span>専用権限 / 商品管理 / 購入履歴を保持</span></div></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/security/kuro-security-gate.js?v=20261128gate3"></script>
+<script>
+"use strict";
+const SUPABASE_URL="https://cprvpphlfpmiegjiutjn.supabase.co";
+const PUBLISHABLE_KEY="sb_publishable_BYPUfB0lrh26jV8_6ZQnpQ_wfAKOVyn";
+const RELAY_URL="/api/cloudflare-relay";
+const STORAGE_RELAY_URL="/api/kuro-storage-relay";
+async function shopStudioFetch(input,init){
+ const req=new Request(input,init),url=new URL(req.url);
+ if(url.origin!==SUPABASE_URL)return fetch(req);
+ const bytes=new Uint8Array(await req.arrayBuffer());let binary="";
+ for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode.apply(null,bytes.subarray(i,Math.min(i+0x8000,bytes.length)));
+ const headers={};req.headers.forEach((v,k)=>{headers[k]=v;});
+ const proxy=await fetch(url.pathname.startsWith("/storage/v1/")?STORAGE_RELAY_URL:RELAY_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path:url.pathname+url.search,method:req.method,headers,bodyBase64:bytes.length?btoa(binary):"",clientId:"shop-studio"})});
+ let result;try{result=await proxy.json();}catch{throw new Error("Cloudflare中継サーバーの応答を読み取れませんでした。");}
+ if(!proxy.ok||!result||typeof result.status!=="number")throw new Error(result?.error||"Cloudflare中継通信に失敗しました。");
+ let body=null;if(result.isBinary&&result.bodyBase64){const raw=atob(result.bodyBase64),out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);body=out;}else if(result.bodyText!==undefined&&![204,205,304].includes(result.status))body=result.bodyText;
+ return new Response(body,{status:result.status,headers:result.headers||{"Content-Type":"application/json"}});
+}
+const db=window.supabase.createClient(SUPABASE_URL,PUBLISHABLE_KEY,{global:{fetch:shopStudioFetch},auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
+const $=id=>document.getElementById(id),html=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const labels={avatar:"アバター",icon_image:"アイコン画像",frame:"フレーム",background:"壁紙",theme:"テーマ",nameplate:"ネーム装飾",banner:"バナー",other:"その他"};
+let items=[],currentImageUrl=null,previewObjectUrl=null;
+function note(message,type=""){const el=$("studioNotice");el.textContent=message;el.className="notice"+(type?" "+type:"");}
+function formNote(message,type=""){const el=$("formNotice");el.textContent=message;el.className="notice"+(type?" "+type:"");}
+async function api(action,payload={}){
+ if(action==="studio_set_member"){
+  const {data,error}=await db.functions.invoke("kurogames-store",{body:{action,...payload}});
+  if(error){
+   let message=error.message||"リクエストに失敗しました。";
+   try{const response=error.context;if(response&&typeof response.clone==="function"){const body=await response.clone().json();if(body?.error)message=body.error;}}catch(_){}
+   throw new Error(message);
+  }
+  if(data?.error)throw new Error(data.error);
+  return data||{};
+ }
+ const {data,error}=await db.auth.getSession();
+ if(error)throw error;
+ const token=data?.session?.access_token;
+ if(!token)throw new Error("ログイン状態を確認できません。再ログインしてください。");
+ const response=await fetch("/api/kuro-economy/store",{
+  method:"POST",credentials:"same-origin",cache:"no-store",
+  headers:{
+   "Authorization":"Bearer "+token,
+   "Content-Type":"application/json",
+   "Accept":"application/json",
+   "X-KURO-Store-Tool":"shop-studio"
+  },
+  body:JSON.stringify({action,...payload})
+ });
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(result?.error||"Shop StudioのD1処理に失敗しました。");
+ if(result?.error)throw new Error(result.error);
+ return result||{};
+}
+function renderMembers(members){
+ const rows=Array.isArray(members)?members:[];
+ $("membersPanel").hidden=false;
+ $("membersEmpty").hidden=rows.length>0;
+ $("membersBody").innerHTML=rows.map(member=>{
+  const profile=member.profile||{};
+  const name=profile.display_name||profile.username||"KUROユーザー";
+  const kuroId=profile.kuro_id||"KURO ID未取得";
+  const active=member.is_active===true;
+  return '<tr><td><div class="member-identity"><strong>'+html(name)+'</strong><small>'+html(kuroId)+'</small></div></td><td><select aria-label="'+html(kuroId)+'の権限" data-role-for="'+html(member.user_id)+'"><option value="editor"'+(member.role==="editor"?" selected":"")+'>編集者</option><option value="owner"'+(member.role==="owner"?" selected":"")+'>owner</option></select></td><td><span class="tag '+(active?"":"off")+'">'+(active?"利用可能":"停止中")+'</span></td><td><div class="member-actions"><button class="mini" data-save-member="'+html(member.user_id)+'" data-kuro-id="'+html(kuroId)+'" data-active="'+active+'">保存</button><button class="mini" data-toggle-member="'+html(member.user_id)+'" data-kuro-id="'+html(kuroId)+'" data-role="'+html(member.role)+'" data-active="'+active+'">'+(active?"停止":"再開")+'</button></div></td></tr>';
+ }).join("");
+}
+function renderRecentSales(rows){
+ const sales=Array.isArray(rows)?rows:[];
+ $("recentSalesEmpty").hidden=sales.length>0;
+ $("recentSalesBody").innerHTML=sales.map(row=>{
+  const date=row.created_at?new Date(row.created_at):null;
+  const when=date&&!Number.isNaN(date.getTime())?date.toLocaleString("ja-JP"):"日時不明";
+  const item=row.item&&typeof row.item==="object"?row.item:{};
+  return '<tr><td><strong>'+html(item.name||"商品情報なし")+'</strong><br><small style="color:#8f85a9">'+html(item.item_key||"")+'</small></td><td class="price">'+Number(row.amount_kc||0).toLocaleString("ja-JP")+' KC</td><td>'+html(when)+'</td></tr>';
+ }).join("");
+}
+function setAccess(title,message,needLogin=false){
+ $("studioApp").hidden=true;$("accessPanel").hidden=false;$("accessTitle").textContent=title;$("accessMessage").textContent=message;$("loginButton").hidden=!needLogin;
+}
+function safeAssetUrl(value){
+ if(!value)return "";
+ try{
+  const url=new URL(String(value),location.origin);
+  if(url.protocol==="blob:")return url.href;
+  if(url.origin==="https://cprvpphlfpmiegjiutjn.supabase.co"&&url.pathname.startsWith("/storage/v1/object/public/"))return location.origin+"/api/kuro-storage-relay?resource="+encodeURIComponent(url.pathname+url.search);
+  if(url.protocol==="https:"||url.origin===location.origin)return url.href;
+ }catch(_){}
+ return "";
+}
+function art(item){const src=safeAssetUrl(item.image_url);return src?'<img src="'+html(src)+'" alt="" loading="lazy">':html(item.icon||"✦");}
+function render(){
+ const search=$("searchItems").value.trim().toLocaleLowerCase(),filter=$("statusFilter").value;
+ const rows=items.filter(item=>(!search||[item.name,item.item_key].some(v=>String(v||"").toLocaleLowerCase().includes(search)))&&(filter==="deleted"?!!item.deleted_at:!item.deleted_at&&(filter==="all"||(filter==="active"?item.is_active:!item.is_active))));
+ $("itemsBody").innerHTML=rows.map(item=>'<tr><td><div class="product"><div class="art">'+art(item)+'</div><div><strong>'+html(item.name)+'</strong><small>'+html(item.item_key)+'</small></div></div></td><td>'+html(labels[item.category]||item.category)+'</td><td class="price">'+(item.is_free?"無料":Number(item.price_kc).toLocaleString("ja-JP")+" KC")+'</td><td><span class="tag">'+html(String(item.rarity||"common").toUpperCase())+'</span></td><td><span class="tag '+(item.deleted_at||!item.is_active?"off":"")+'">'+(item.deleted_at?"削除済み":item.is_active?"販売中":"非公開")+'</span></td><td><div class="row-actions">'+(item.deleted_at?'<button class="mini" data-restore="'+html(item.id)+'">復元</button>':'<button class="mini" data-edit="'+html(item.id)+'">編集</button><button class="mini" data-toggle="'+html(item.id)+'" data-active="'+(!item.is_active)+'">'+(item.is_active?"非公開":"再公開")+'</button><button class="mini danger" data-delete="'+html(item.id)+'" data-name="'+html(item.name)+'">削除</button>')+'</div></td></tr>').join("");
+ $("itemsEmpty").hidden=rows.length>0;
+}
+function showPreview(url,emoji){
+ $("imagePreview").replaceChildren();
+ const safeUrl=safeAssetUrl(url);
+ if(safeUrl){const img=new Image();img.src=safeUrl;img.alt="";$("imagePreview").appendChild(img);}
+ else $("imagePreview").textContent=emoji||"✦";
+}
+function updateItemFrameLayerModeVisibility(){$("itemFrameLayerModeField").hidden=$("itemCategory").value!=="frame";}
+function openEditor(item=null){
+ $("itemForm").reset();$("itemId").value=item?.id||"";$("itemKey").value=item?.item_key||"";
+ $("editorTitle").textContent=item?"商品を編集":"商品を追加";
+ $("itemName").value=item?.name||"";$("itemDescription").value=item?.description||"";
+ $("itemCategory").value=item?.category||"frame";$("itemFrameLayerMode").value=item?.frame_layer_mode||"over";updateItemFrameLayerModeVisibility();$("itemPrice").value=item?.price_kc??500;
+ $("itemRarity").value=item?.rarity||"common";$("itemIcon").value=item?.icon||"✦";$("itemSort").value=item?.sort_order??100;
+ $("itemImage").value="";$("removeImage").checked=false;currentImageUrl=item?.image_url||null;formNote("");
+ showPreview(currentImageUrl,$("itemIcon").value);$("editorOverlay").hidden=false;
+}
+function closeEditor(){ $("editorOverlay").hidden=true;if(previewObjectUrl){URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null;} }
+async function uploadImage(file,folder="items"){
+ const mime=String(file&&file.type||"").toLowerCase();
+ const stickerAsset=String(folder||"").split("/")[0]==="stickers";
+ const allowed=["image/jpeg","image/png","image/webp",...(stickerAsset?["image/gif"]:[])];
+ if(!allowed.includes(mime))throw new Error(stickerAsset?"スタンプはJPEG・PNG・WebP・GIFに対応しています。":"JPEG・PNG・WebP画像を選択してください。");
+ if(!file.size||file.size>5*1024*1024)throw new Error("画像は5MB以下にしてください。");
+ const ext=({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif" })[mime];
+ const safeFolder=String(folder||"items").replace(/^\/+|\/+$/g,"").split("/").filter(part=>/^[a-zA-Z0-9_-]{1,64}$/.test(part)).join("/");
+ if(!safeFolder)throw new Error("画像の保存先が正しくありません。");
+ const path=safeFolder+"/"+crypto.randomUUID()+"."+ext;
+ const {data,error}=await db.storage.from("kuro-store-assets").upload(path,file,{upsert:false,contentType:mime,cacheControl:"31536000"});
+ if(error)throw error;
+ return db.storage.from("kuro-store-assets").getPublicUrl(data.path).data.publicUrl;
+}
+async function refresh(){
+ note("商品データを読み込んでいます…");
+ const data=await api("studio_dashboard");
+ items=Array.isArray(data.items)?data.items:[];
+ const stats=data.stats||{};
+ $("statTotal").textContent=Number(stats.totalItems||0).toLocaleString("ja-JP");
+ $("statActive").textContent=Number(stats.activeItems||0).toLocaleString("ja-JP");
+ const canViewSales=data.canViewSales===true;
+ $("lineStudioButton").hidden=!canViewSales;
+ $("salesCountStat").hidden=!canViewSales;$("salesRevenueStat").hidden=!canViewSales;
+ $("recentSalesPanel").hidden=!canViewSales;
+ $("statsGrid").classList.toggle("stats-editor",!canViewSales);
+ if(canViewSales){
+  $("statSales").textContent=Number(stats.salesCount||0).toLocaleString("ja-JP");
+  $("statRevenue").textContent=Number(stats.salesTotalKC||0).toLocaleString("ja-JP");
+ }
+ $("studioApp").hidden=false;$("accessPanel").hidden=true;render();
+ if(canViewSales){renderRecentSales(data.recentSales);renderMembers(data.members);}
+ else{$("membersPanel").hidden=true;}
+ note("商品カタログを最新の状態に更新しました。","success");
+}
+
+let lineStickerPacks=[],lineStickerEditingId=null,lineStickerDraft=[];
+const LINE_STICKER_CROP_SETTINGS_KEY="kuro-line-sticker-crop-settings-v1";
+let lineStickerCropQueue=[],lineStickerCropCurrent=null,lineStickerCropImage=null,lineStickerCropObjectUrl="",lineStickerCropZoom=1,lineStickerCropPointer=null,lineStickerCropPresets=[],lineStickerCropRect=null,lineStickerCropBaseRect=null;
+function lineStickerCropReadSettings(){
+ try{const saved=JSON.parse(localStorage.getItem(LINE_STICKER_CROP_SETTINGS_KEY)||"{}");lineStickerCropPresets=Array.isArray(saved.presets)?saved.presets.filter(p=>Number(p.width)>=64&&Number(p.height)>=64):[];return {width:Math.max(64,Math.min(1024,Number(saved.width)||370)),height:Math.max(64,Math.min(1024,Number(saved.height)||320))}}catch(_){lineStickerCropPresets=[];return {width:370,height:320}}
+}
+function lineStickerCropWriteSettings(width,height){
+ try{localStorage.setItem(LINE_STICKER_CROP_SETTINGS_KEY,JSON.stringify({width,height,presets:lineStickerCropPresets}))}catch(_){}
+}
+function lineStickerCropRenderPresets(){
+ const select=$("lineStickerCropPreset"),current=select.value;
+ select.innerHTML='<option value="">プリセットを選択</option>'+lineStickerCropPresets.map((p,i)=>'<option value="'+i+'">'+html(p.name||("枠 "+p.width+"×"+p.height))+'（'+p.width+'×'+p.height+'）</option>').join("");
+ if(current&&lineStickerCropPresets[Number(current)])select.value=current;
+}
+function lineStickerCropStageSize(){
+ const canvas=$("lineStickerCropCanvas"),stage=$("lineStickerCropStage"),preview=stage?.parentElement;
+ if(!canvas||!stage||!preview||!canvas.width||!canvas.height)return;
+ const style=getComputedStyle(preview);
+ const availableWidth=Math.max(1,preview.clientWidth-(parseFloat(style.paddingLeft)||0)-(parseFloat(style.paddingRight)||0));
+ const mobile=window.matchMedia?.("(max-width:560px)")?.matches||false;
+ const maxHeight=Math.max(120,window.innerHeight*(mobile?.44:.54));
+ const ratio=canvas.width/canvas.height;
+ const width=Math.max(1,Math.min(460,availableWidth,maxHeight*ratio));
+ stage.style.width=width+"px";stage.style.height=(width/ratio)+"px";
+}
+function lineStickerCropCanvasSize(){
+ const img=lineStickerCropImage,canvas=$("lineStickerCropCanvas");if(!img)return;
+ const ratio=Math.min(640/img.naturalWidth,480/img.naturalHeight,1);
+ canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));
+ lineStickerCropStageSize();
+}
+function lineStickerCropFitRect(){
+ const canvas=$("lineStickerCropCanvas");
+ const ratio=Math.max(.0625,Number($("lineStickerCropWidth").value)/Math.max(64,Number($("lineStickerCropHeight").value)));
+ const maxW=Math.max(1,Math.min(canvas.width*.84,canvas.height*.84*ratio));
+ const w=maxW,h=w/ratio;
+ return {x:(canvas.width-w)/2,y:(canvas.height-h)/2,w,h};
+}
+function lineStickerCropDimensions(){
+ const width=Math.max(64,Math.min(1024,Math.round(Number($("lineStickerCropWidth").value)||370)));
+ const height=Math.max(64,Math.min(1024,Math.round(Number($("lineStickerCropHeight").value)||320)));
+ $("lineStickerCropWidth").value=width;$("lineStickerCropHeight").value=height;
+ if(lineStickerCropImage){
+  const canvas=$("lineStickerCropCanvas"),previous=lineStickerCropRect?{...lineStickerCropRect}:null,fitted=lineStickerCropFitRect();
+  if(previous){
+   const ratio=width/height,cx=previous.x+previous.w/2,cy=previous.y+previous.h/2;
+   let w=Math.min(fitted.w,previous.w),h=w/ratio;
+   if(h>fitted.h){h=fitted.h;w=h*ratio}
+   lineStickerCropRect=lineStickerCropClampRect({x:cx-w/2,y:cy-h/2,w,h});
+  }else lineStickerCropRect=fitted;
+  lineStickerCropBaseRect={...lineStickerCropRect};lineStickerCropZoom=1;$("lineStickerCropZoom").value=100;lineStickerCropDraw();
+ }
+ lineStickerCropWriteSettings(width,height);
+}
+function lineStickerCropSyncSelection(){
+ const canvas=$("lineStickerCropCanvas"),selection=$("lineStickerCropSelection"),r=lineStickerCropRect;
+ if(!canvas||!selection||!r||!canvas.width||!canvas.height)return;
+ selection.style.left=(r.x/canvas.width*100)+"%";
+ selection.style.top=(r.y/canvas.height*100)+"%";
+ selection.style.width=(r.w/canvas.width*100)+"%";
+ selection.style.height=(r.h/canvas.height*100)+"%";
+ selection.hidden=false;
+}
+function lineStickerCropDraw(){
+ if(!lineStickerCropImage)return;
+ const canvas=$("lineStickerCropCanvas"),ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
+ ctx.clearRect(0,0,w,h);ctx.drawImage(lineStickerCropImage,0,0,w,h);
+ if(!lineStickerCropRect)lineStickerCropRect=lineStickerCropFitRect();
+ lineStickerCropSyncSelection();
+}
+function lineStickerCropClampRect(r){
+ const canvas=$("lineStickerCropCanvas"),minSize=Math.min(24,canvas.width,canvas.height);
+ r.w=Math.max(minSize,Math.min(canvas.width,Number(r.w)||minSize));
+ r.h=Math.max(minSize,Math.min(canvas.height,Number(r.h)||minSize));
+ r.x=Math.max(0,Math.min(canvas.width-r.w,Number(r.x)||0));
+ r.y=Math.max(0,Math.min(canvas.height-r.h,Number(r.y)||0));
+ return r;
+}
+function lineStickerCropSyncOutputSize(){
+ if(!lineStickerCropRect)return;
+ let width=Math.max(64,Math.min(1024,Math.round(Number($("lineStickerCropWidth").value)||370)));
+ let height=Math.max(64,Math.min(1024,Math.round(width*lineStickerCropRect.h/Math.max(1,lineStickerCropRect.w))));
+ if(height>=1024){height=1024;width=Math.max(64,Math.round(height*lineStickerCropRect.w/Math.max(1,lineStickerCropRect.h)))}
+ $("lineStickerCropWidth").value=width;$("lineStickerCropHeight").value=height;
+ $("lineStickerCropAspect").value="custom";
+ lineStickerCropWriteSettings(width,height);
+}
+function lineStickerCropSetZoom(value){
+ lineStickerCropZoom=Math.max(1,Math.min(4,Number(value)||1));$("lineStickerCropZoom").value=Math.round(lineStickerCropZoom*100);
+ if(lineStickerCropBaseRect){const b=lineStickerCropBaseRect,cx=b.x+b.w/2,cy=b.y+b.h/2,w=b.w/lineStickerCropZoom,h=b.h/lineStickerCropZoom;lineStickerCropRect=lineStickerCropClampRect({x:cx-w/2,y:cy-h/2,w,h});lineStickerCropDraw()}
+}
+function lineStickerCropReset(){
+ if(!lineStickerCropImage)return;
+ lineStickerCropRect=lineStickerCropFitRect();lineStickerCropBaseRect={...lineStickerCropRect};lineStickerCropZoom=1;$("lineStickerCropZoom").value=100;lineStickerCropDraw();
+}
+function lineStickerCropClose(){
+ $("lineStickerCropOverlay").hidden=true;$("lineStickerCropSelection").hidden=true;
+ lineStickerCropQueue=[];lineStickerCropCurrent=null;lineStickerCropImage=null;lineStickerCropPointer=null;lineStickerCropRect=null;lineStickerCropBaseRect=null;
+ if(lineStickerCropObjectUrl){URL.revokeObjectURL(lineStickerCropObjectUrl);lineStickerCropObjectUrl=""}
+ $("lineStickerFiles").value="";
+}
+function lineStickerCropNext(){
+ if(!lineStickerCropQueue.length){
+  lineStickerCropClose();$("lineStickerFiles").value="";lineStickerRenderDraft();lineStickerNotice("スタンプ画像を追加しました。GIFはアニメーションを保持しています。保存するとスタンプパックに反映されます。","success");return;
+ }
+ const file=lineStickerCropQueue.shift();
+ const fileMime=String(file&&file.type||"").toLowerCase(),isGif=fileMime==="image/gif"||/\.gif$/i.test(String(file&&file.name||""));
+ if(isGif){
+  if(!file.size||file.size>5*1024*1024){lineStickerNotice(file.name+"：GIFは5MB以下にしてください。","error");lineStickerCropNext();return}
+  const gifFile=fileMime==="image/gif"?file:new File([file],file.name||"sticker.gif",{type:"image/gif"});
+  const stickerName=(String(file.name||"スタンプ.gif").replace(/\.[^.]+$/,"")||"スタンプ").slice(0,30);
+  lineStickerDraft.push({id:crypto.randomUUID(),name:stickerName,imageUrl:"",previewUrl:URL.createObjectURL(gifFile),originalFile:gifFile});
+  lineStickerCropNext();return;
+ }
+ if(!["image/jpeg","image/png","image/webp"].includes(fileMime)){lineStickerNotice(file.name+"：JPEG・PNG・WebP・GIFを選択してください。","error");lineStickerCropNext();return}
+ if(!file.size||file.size>5*1024*1024){lineStickerNotice(file.name+"：画像は5MB以下にしてください。","error");lineStickerCropNext();return}
+ if(lineStickerCropObjectUrl)URL.revokeObjectURL(lineStickerCropObjectUrl);
+ lineStickerCropObjectUrl=URL.createObjectURL(file);lineStickerCropCurrent=file;
+ const image=new Image();
+ image.onload=()=>{
+  lineStickerCropImage=image;const settings=lineStickerCropReadSettings();
+  $("lineStickerCropWidth").value=settings.width;$("lineStickerCropHeight").value=settings.height;
+  lineStickerCropCanvasSize();lineStickerCropReset();lineStickerCropRenderPresets();
+  $("lineStickerCropProgress").textContent=(lineStickerDraft.length+1)+"個目："+file.name+"。画像上の枠をドラッグして移動、四隅をドラッグして大きさを調整できます。";
+ };
+ image.onerror=()=>{lineStickerNotice(file.name+"を画像として読み込めませんでした。","error");lineStickerCropNext()};
+ image.src=lineStickerCropObjectUrl;$("lineStickerCropOverlay").hidden=false;
+}
+function lineStickerCropStart(files){
+ lineStickerCropQueue=Array.from(files||[]);if(!lineStickerCropQueue.length)return;
+ lineStickerCropReadSettings();lineStickerCropNext();
+}
+async function lineStickerCropApply(){
+ if(!lineStickerCropImage||!lineStickerCropCurrent||!lineStickerCropRect)return;
+ const button=$("lineStickerCropApply");button.disabled=true;
+ try{
+  const source=$("lineStickerCropCanvas"),r=lineStickerCropRect,out=document.createElement("canvas");
+  out.width=Math.max(64,Math.min(1024,Math.round(Number($("lineStickerCropWidth").value)||370)));
+  out.height=Math.max(64,Math.min(1024,Math.round(Number($("lineStickerCropHeight").value)||320)));
+  const ctx=out.getContext("2d");ctx.drawImage(lineStickerCropImage,r.x/source.width*lineStickerCropImage.naturalWidth,r.y/source.height*lineStickerCropImage.naturalHeight,r.w/source.width*lineStickerCropImage.naturalWidth,r.h/source.height*lineStickerCropImage.naturalHeight,0,0,out.width,out.height);
+  const blob=await new Promise((resolve,reject)=>out.toBlob(value=>value?resolve(value):reject(new Error("画像を書き出せませんでした。")),"image/png"));
+  const name=(lineStickerCropCurrent.name.replace(/\.[^.]+$/,"")||"スタンプ").slice(0,30);
+  lineStickerDraft.push({id:crypto.randomUUID(),name,imageUrl:"",previewUrl:URL.createObjectURL(blob),cropBlob:blob});
+  if(lineStickerCropObjectUrl){URL.revokeObjectURL(lineStickerCropObjectUrl);lineStickerCropObjectUrl=""}
+  lineStickerCropImage=null;lineStickerCropCurrent=null;lineStickerCropNext();
+ }catch(error){lineStickerNotice(error.message||"切り取りに失敗しました。","error")}
+ finally{button.disabled=false}
+}
+
+function lineStickerNotice(message,type=""){
+ const node=$("lineStickerNote");if(!node)return;
+ node.textContent=message;node.className="line-sticker-note"+(type?" "+type:"");
+}
+function lineStickerRenderDraft(){
+ const node=$("lineStickerDraft");
+ node.innerHTML=lineStickerDraft.map(item=>{
+  const image=safeAssetUrl(item.imageUrl)||item.previewUrl||"";
+  return '<div class="line-sticker-draft-item"><img src="'+html(image)+'" alt=""><small>'+html(item.name)+'</small><button type="button" data-line-remove="'+html(item.id)+'" aria-label="削除">×</button></div>';
+ }).join("");
+}
+function lineStickerRenderPacks(){
+ const node=$("lineStickerPacks");
+ if(!lineStickerPacks.length){node.innerHTML='<div class="empty">スタンプパックはまだありません。「パックを作成」から追加できます。</div>';return;}
+ node.innerHTML=lineStickerPacks.map(pack=>{
+  const thumbs=(pack.stickers||[]).slice(0,4).map(item=>'<img src="'+html(safeAssetUrl(item.imageUrl))+'" alt="">').join("");
+  const state=pack.isPublished?"公開中":"非公開";
+  return '<div class="line-sticker-pack"><div class="line-sticker-thumbs">'+thumbs+'</div><div class="line-sticker-pack-main"><strong>'+html(pack.name)+'</strong><small>'+html(state)+' · '+Number((pack.stickers||[]).length)+'個 · '+html(pack.description||"説明なし")+'</small></div><div class="line-sticker-pack-actions"><button class="mini" type="button" data-line-edit="'+html(pack.id)+'">編集</button><button class="mini" type="button" data-line-toggle="'+html(pack.id)+'" data-published="'+(!pack.isPublished)+'">'+(pack.isPublished?"非公開にする":"公開する")+'</button><button class="mini danger" type="button" data-line-delete="'+html(pack.id)+'">削除</button></div></div>';
+ }).join("");
+}
+async function lineStickerLoad(){
+ $("lineStickerPacks").innerHTML='<div class="empty">スタンプパックを読み込んでいます…</div>';
+ const data=await api("line_sticker_list");
+ lineStickerPacks=Array.isArray(data.packs)?data.packs:[];
+ lineStickerRenderPacks();
+}
+function lineStickerOpenEditor(pack=null){
+ lineStickerEditingId=pack?String(pack.id):crypto.randomUUID();
+ lineStickerDraft=pack?(pack.stickers||[]).map(item=>({...item} )):[];
+ $("lineStickerName").value=pack?.name||"";
+ $("lineStickerDescription").value=pack?.description||"";
+ $("lineStickerSort").value=pack?.sortOrder??100;
+ $("lineStickerFiles").value="";
+ $("lineStickerEditor").hidden=false;
+ lineStickerNotice("");
+ lineStickerRenderDraft();
+ $("lineStickerName").focus();
+}
+function lineStickerEditorCleanup(){lineStickerDraft.forEach(item=>{if(item.previewUrl)URL.revokeObjectURL(item.previewUrl)})}
+function lineStickerCloseEditor(){
+ lineStickerCropClose();lineStickerEditorCleanup();
+ $("lineStickerEditor").hidden=true;lineStickerEditingId=null;lineStickerDraft=[];
+ $("lineStickerFiles").value="";lineStickerRenderDraft();lineStickerNotice("");
+}
+async function lineStickerSave(){
+ const name=$("lineStickerName").value.trim(),description=$("lineStickerDescription").value.trim(),sortOrder=Number($("lineStickerSort").value);
+ if(!name||name.length>40){lineStickerNotice("パック名は1〜40文字で入力してください。","error");return}
+ if(description.length>200||!Number.isSafeInteger(sortOrder)||sortOrder<0||sortOrder>9999){lineStickerNotice("説明または表示順が正しくありません。","error");return}
+ const files=Array.from($("lineStickerFiles").files||[]);
+ if(lineStickerDraft.length+files.length<1||lineStickerDraft.length+files.length>60){lineStickerNotice("スタンプは1〜60個にしてください。","error");return}
+ $("lineStickerSave").disabled=true;
+ try{
+  lineStickerNotice("画像をアップロードしています…");
+  for(const item of lineStickerDraft){
+   if(item.originalFile){
+    item.imageUrl=await uploadImage(item.originalFile,"stickers/"+lineStickerEditingId);
+    item.originalFile=null;
+    if(item.previewUrl){URL.revokeObjectURL(item.previewUrl);item.previewUrl=""}
+   }else if(item.cropBlob){
+    const file=new File([item.cropBlob],(item.name||"sticker")+".png",{type:"image/png"});
+    item.imageUrl=await uploadImage(file,"stickers/"+lineStickerEditingId);
+    item.cropBlob=null;
+    if(item.previewUrl){URL.revokeObjectURL(item.previewUrl);item.previewUrl=""}
+   }
+  }
+  const payload={packId:lineStickerEditingId,name,description,sortOrder,stickers:lineStickerDraft.map(({id,name,imageUrl})=>({id,name,imageUrl})),isPublished:(lineStickerPacks.find(pack=>pack.id===lineStickerEditingId)||{}).isPublished===true};
+  await api("line_sticker_save",payload);
+  lineStickerNotice("スタンプパックを保存しました。","success");
+  lineStickerCloseEditor();await lineStickerLoad();
+ }catch(error){lineStickerNotice(error.message||"スタンプパックを保存できませんでした。","error")}
+ finally{$("lineStickerSave").disabled=false}
+}
+$("lineStudioButton").addEventListener("click",async()=>{
+ $("lineStickerOverlay").hidden=false;
+ try{await lineStickerLoad()}catch(error){$("lineStickerPacks").innerHTML='<div class="empty">'+html(error.message||"LINEスタジオを開けませんでした。")+'</div>'}
+});
+$("lineStickerClose").addEventListener("click",()=>{$("lineStickerOverlay").hidden=true;lineStickerCloseEditor()});
+$("lineStickerOverlay").addEventListener("click",event=>{if(event.target===$("lineStickerOverlay")){$("lineStickerOverlay").hidden=true;lineStickerCloseEditor()}});
+$("lineStickerNew").addEventListener("click",()=>lineStickerOpenEditor());
+$("lineStickerRefresh").addEventListener("click",()=>lineStickerLoad().catch(error=>lineStickerNotice(error.message,"error")));
+$("lineStickerCancel").addEventListener("click",lineStickerCloseEditor);
+$("lineStickerSave").addEventListener("click",lineStickerSave);
+$("lineStickerFiles").addEventListener("change",()=>{
+ const files=Array.from($("lineStickerFiles").files||[]);
+ if(lineStickerDraft.length+files.length>60){lineStickerNotice("1パックにつき最大60個です。","error");$("lineStickerFiles").value="";return}
+ lineStickerCropStart(files);
+});
+function lineStickerCropApplyAspect(){
+ const select=$("lineStickerCropAspect"),ratio=Number(select.value);
+ if(!Number.isFinite(ratio)||ratio<=0)return;
+ let width=Math.max(64,Math.min(1024,Math.round(Number($("lineStickerCropWidth").value)||370)));
+ let height=Math.round(width/ratio);
+ if(height>1024){height=1024;width=Math.round(height*ratio)}
+ if(height<64){height=64;width=Math.round(height*ratio)}
+ width=Math.max(64,Math.min(1024,width));height=Math.max(64,Math.min(1024,height));
+ $("lineStickerCropWidth").value=width;$("lineStickerCropHeight").value=height;
+ lineStickerCropDimensions();
+}
+$("lineStickerCropAspect").addEventListener("change",lineStickerCropApplyAspect);
+$("lineStickerCropWidth").addEventListener("change",()=>{$("lineStickerCropAspect").value="custom";lineStickerCropDimensions()});
+$("lineStickerCropHeight").addEventListener("change",()=>{$("lineStickerCropAspect").value="custom";lineStickerCropDimensions()});
+$("lineStickerCropZoom").addEventListener("input",()=>lineStickerCropSetZoom(Number($("lineStickerCropZoom").value)/100));
+$("lineStickerCropZoomIn").addEventListener("click",()=>lineStickerCropSetZoom(lineStickerCropZoom+.1));
+$("lineStickerCropZoomOut").addEventListener("click",()=>lineStickerCropSetZoom(lineStickerCropZoom-.1));
+$("lineStickerCropPreset").addEventListener("change",()=>{
+ const preset=lineStickerCropPresets[Number($("lineStickerCropPreset").value)];if(!preset)return;
+ $("lineStickerCropWidth").value=preset.width;$("lineStickerCropHeight").value=preset.height;lineStickerCropDimensions();
+});
+$("lineStickerCropSavePreset").addEventListener("click",()=>{
+ const width=Math.max(64,Math.min(1024,Math.round(Number($("lineStickerCropWidth").value)||370))),height=Math.max(64,Math.min(1024,Math.round(Number($("lineStickerCropHeight").value)||320)));
+ const name=prompt("この切り取り枠の名前を入力してください。",width+" × "+height);
+ if(!name||!name.trim())return;
+ lineStickerCropPresets=lineStickerCropPresets.filter(p=>!(p.width===width&&p.height===height));
+ lineStickerCropPresets.unshift({name:name.trim().slice(0,24),width,height});lineStickerCropPresets=lineStickerCropPresets.slice(0,12);
+ lineStickerCropWriteSettings(width,height);lineStickerCropRenderPresets();$("lineStickerCropPreset").value="0";lineStickerNotice("切り取り枠サイズをこのブラウザーに保存しました。","success");
+});
+$("lineStickerCropReset").addEventListener("click",lineStickerCropReset);
+$("lineStickerCropApply").addEventListener("click",lineStickerCropApply);
+$("lineStickerCropCancel").addEventListener("click",lineStickerCropClose);
+$("lineStickerCropClose").addEventListener("click",lineStickerCropClose);
+$("lineStickerCropOverlay").addEventListener("click",event=>{if(event.target===$("lineStickerCropOverlay"))lineStickerCropClose()});
+function lineStickerCropPointerPoint(event){
+ const stage=$("lineStickerCropStage"),canvas=$("lineStickerCropCanvas"),box=stage.getBoundingClientRect();
+ if(!box.width||!box.height)return null;
+ const scaleX=canvas.width/box.width,scaleY=canvas.height/box.height;
+ return {x:(event.clientX-box.left)*scaleX,y:(event.clientY-box.top)*scaleY,scaleX,scaleY};
+}
+function lineStickerCropResizeRect(base,handle,dx,dy,canvasWidth,canvasHeight,minSize=24){
+ let left=base.x,top=base.y,right=base.x+base.w,bottom=base.y+base.h;
+ const moveLeft=handle==="l"||handle.includes("l"),moveRight=handle==="r"||handle.includes("r");
+ const moveTop=handle==="t"||handle.includes("t"),moveBottom=handle==="b"||handle.includes("b");
+ if(moveLeft)left=Math.max(0,Math.min(right-minSize,base.x+dx));
+ if(moveRight)right=Math.min(canvasWidth,Math.max(left+minSize,base.x+base.w+dx));
+ if(moveTop)top=Math.max(0,Math.min(bottom-minSize,base.y+dy));
+ if(moveBottom)bottom=Math.min(canvasHeight,Math.max(top+minSize,base.y+base.h+dy));
+ return {x:left,y:top,w:right-left,h:bottom-top};
+}
+const lineStickerCropCanvas=$("lineStickerCropCanvas"),lineStickerCropStage=$("lineStickerCropStage"),lineStickerCropSelection=$("lineStickerCropSelection");
+lineStickerCropSelection.addEventListener("pointerdown",event=>{
+ if(!lineStickerCropImage||!lineStickerCropRect)return;
+ if(event.button!==undefined&&event.button!==0)return;
+ const point=lineStickerCropPointerPoint(event);if(!point)return;
+ const handleNode=event.target.closest?.("[data-crop-handle]");
+ const handle=handleNode?.getAttribute("data-crop-handle")||"move";
+ const {x,y,scaleX,scaleY}=point;
+ lineStickerCropPointer={id:event.pointerId,x,y,scaleX,scaleY,handle,moved:false,rect:{...lineStickerCropRect}};
+ try{lineStickerCropStage.setPointerCapture(event.pointerId)}catch(_){}
+ event.preventDefault();
+});
+window.addEventListener("pointermove",event=>{
+ const p=lineStickerCropPointer;if(!p||p.id!==event.pointerId)return;
+ const point=lineStickerCropPointerPoint(event);if(!point)return;
+ const dx=point.x-p.x,dy=point.y-p.y,base=p.rect;
+ if(!p.moved&&Math.hypot(dx/p.scaleX,dy/p.scaleY)<=2)return;
+ p.moved=true;
+ if(p.handle==="move"){
+  lineStickerCropRect=lineStickerCropClampRect({...base,x:base.x+dx,y:base.y+dy});
+ }else{
+  lineStickerCropRect=lineStickerCropResizeRect(base,p.handle,dx,dy,lineStickerCropCanvas.width,lineStickerCropCanvas.height);
+  lineStickerCropSyncOutputSize();
+ }
+ lineStickerCropDraw();
+ event.preventDefault();
+},{passive:false});
+window.addEventListener("pointerup",event=>{
+ const p=lineStickerCropPointer;if(!p||p.id!==event.pointerId)return;
+ lineStickerCropPointer=null;
+});
+window.addEventListener("pointercancel",event=>{
+ if(lineStickerCropPointer&&lineStickerCropPointer.id===event.pointerId)lineStickerCropPointer=null;
+});
+lineStickerCropStage.addEventListener("lostpointercapture",event=>{
+ if(lineStickerCropPointer&&lineStickerCropPointer.id===event.pointerId)lineStickerCropPointer=null;
+});
+window.addEventListener("resize",()=>{
+ if(!lineStickerCropImage)return;
+ lineStickerCropStageSize();lineStickerCropDraw();
+});
+$("lineStickerDraft").addEventListener("click",event=>{
+ const button=event.target.closest("[data-line-remove]");if(!button)return;
+ const removed=lineStickerDraft.find(item=>String(item.id)===String(button.dataset.lineRemove));if(removed?.previewUrl)URL.revokeObjectURL(removed.previewUrl);
+ lineStickerDraft=lineStickerDraft.filter(item=>String(item.id)!==String(button.dataset.lineRemove));lineStickerRenderDraft();
+});
+$("lineStickerPacks").addEventListener("click",async event=>{
+ const edit=event.target.closest("[data-line-edit]"),toggle=event.target.closest("[data-line-toggle]"),remove=event.target.closest("[data-line-delete]");
+ if(edit){const pack=lineStickerPacks.find(item=>String(item.id)===String(edit.dataset.lineEdit));if(pack)lineStickerOpenEditor(pack);return}
+ if(toggle){
+  const pack=lineStickerPacks.find(item=>String(item.id)===String(toggle.dataset.lineToggle));if(!pack)return;
+  toggle.disabled=true;
+  try{await api("line_sticker_save",{packId:pack.id,name:pack.name,description:pack.description,sortOrder:pack.sortOrder,stickers:pack.stickers,isPublished:toggle.dataset.published==="true"});await lineStickerLoad()}
+  catch(error){lineStickerNotice(error.message||"公開状態を変更できませんでした。","error")}
+  finally{toggle.disabled=false}
+  return;
+ }
+ if(remove){
+  const pack=lineStickerPacks.find(item=>String(item.id)===String(remove.dataset.lineDelete));if(!pack)return;
+  if(!confirm("「"+pack.name+"」を削除しますか？既に送信されたメッセージの画像はそのまま残ります。"))return;
+  remove.disabled=true;
+  try{await api("line_sticker_delete",{packId:pack.id});await lineStickerLoad()}
+  catch(error){lineStickerNotice(error.message||"パックを削除できませんでした。","error")}
+  finally{remove.disabled=false}
+ }
+});
+
+async function start(){
+ $("accessPanel").hidden=false;
+ try{
+  const {data}=await db.auth.getSession();
+  if(!data.session?.access_token){setAccess("KUROアカウントでログインしてください","Shop Studioは専用権限を持つKUROアカウントだけが利用できます。",true);return;}
+  await window.KuroSecurityGate.verify(db,"shop-studio");
+  await refresh();
+ }catch(error){
+  const message=String(error?.message||error);
+  if(message.includes("権限")||message.includes("利用権限"))setAccess("Shop Studioの利用権限がありません",message,false);
+  else setAccess("Shop Studioを開けませんでした",message,false);
+ }
+}
+
+const DESIGN_DEFAULTS={
+ background:{version:1,sourceImageUrl:"",imageZoom:100,imageX:50,imageY:50,color1:"#5b21b6",color2:"#0e7490",angle:135,pattern:"grid",overlay:18,title:"KURO PROFILE",textColor:"#ffffff",textSize:38,textAlign:"left",textY:78,imageLayers:[]},
+ frame:{version:1,showBaseFrame:true,style:"gradient",color1:"#a78bfa",color2:"#22d3ee",frameSize:100,thickness:42,glow:true,ornament:"✦",frameLayerMode:"over",imageLayers:[]},
+ icon_image:{version:1,sourceImageUrl:"",circleCrop:true,imageZoom:100,imageX:50,imageY:50,imageLayers:[]}
+};
+const DESIGN_TEMPLATES={
+ background:[
+  {id:"aurora",name:"AURORA",data:{color1:"#5b21b6",color2:"#0e7490",angle:135,pattern:"grid",overlay:18,title:"KURO PROFILE",textColor:"#ffffff"}},
+  {id:"cyber",name:"CYBER",data:{color1:"#111827",color2:"#7e22ce",angle:45,pattern:"diagonal",overlay:8,title:"CYBER SPACE",textColor:"#67e8f9"}},
+  {id:"sunset",name:"SUNSET",data:{color1:"#be123c",color2:"#7c2d12",angle:125,pattern:"dots",overlay:12,title:"MY PROFILE",textColor:"#fff7ed"}},
+  {id:"minimal",name:"MINIMAL",data:{color1:"#334155",color2:"#0f172a",angle:180,pattern:"none",overlay:20,title:"",textColor:"#ffffff"}}
+ ],
+ frame:[
+  {id:"neon",name:"NEON PULSE",data:{style:"neon",color1:"#a78bfa",color2:"#22d3ee",thickness:42,glow:true,ornament:"✦"}},
+  {id:"gold",name:"GOLD ELITE",data:{style:"gold",color1:"#fbbf24",color2:"#92400e",thickness:52,glow:true,ornament:"♛"}},
+  {id:"ice",name:"ICE CRYSTAL",data:{style:"gradient",color1:"#e0f2fe",color2:"#38bdf8",thickness:34,glow:true,ornament:"❄"}},
+  {id:"simple",name:"SIMPLE",data:{style:"solid",color1:"#c4b5fd",color2:"#c4b5fd",thickness:22,glow:false,ornament:""}}
+ ]
+};
+let designCategory="background",designData={...DESIGN_DEFAULTS.background},designDraftId=null,designSaveTimer=0,designSaveBusy=false,designSaveDirty=false,designSession=0,designImageCache={},designHistory=[],designHistoryIndex=-1,selectedImageLayerId=null,imageDrag=null,iconCropDrag=null;
+function designSetState(message){$("designSaveState").textContent=message;}
+function designClone(value){return JSON.parse(JSON.stringify(value));}
+function designField(id,value){const node=$(id);if(node)node.value=value;}
+function designReadFields(){
+ if(designCategory==="background"){
+  designData={...designData,version:1,color1:$("bgColor1").value,color2:$("bgColor2").value,angle:Number($("bgAngle").value),pattern:$("bgPattern").value,overlay:Number($("bgOverlay").value),imageZoom:Number($("bgImageZoom").value),imageX:Number($("bgImageX").value),imageY:Number($("bgImageY").value),title:$("bgTitle").value,textColor:$("bgTextColor").value,textSize:Number($("bgTextSize").value),textAlign:$("bgTextAlign").value,textY:Number($("bgTextY").value)};
+ }else if(designCategory==="icon_image"){
+  designData={...designData,version:1,circleCrop:$("iconImageCircle").checked,imageZoom:Number($("iconImageZoom").value),imageX:Number($("iconImageX").value),imageY:Number($("iconImageY").value)};
+ }else{
+  designData={...designData,version:1,showBaseFrame:$("frameBaseEnabled").checked,style:$("frameStyle").value,color1:$("frameColor1").value,color2:$("frameColor2").value,frameSize:Number($("frameSize").value),thickness:Number($("frameThickness").value),glow:$("frameGlow").checked,ornament:$("frameOrnament").value,frameLayerMode:$("frameLayerMode").value};
+  $("frameBuiltinControls").hidden=!designData.showBaseFrame;
+ }
+}
+function designApplyFields(){
+ if(designCategory==="background"){
+  designField("bgColor1",designData.color1||"#5b21b6");designField("bgColor2",designData.color2||"#0e7490");designField("bgAngle",designData.angle??135);designField("bgPattern",designData.pattern||"grid");designField("bgOverlay",designData.overlay??18);designField("bgImageZoom",designData.imageZoom??100);designField("bgImageX",designData.imageX??50);designField("bgImageY",designData.imageY??50);designField("bgTitle",designData.title||"");designField("bgTextColor",designData.textColor||"#ffffff");designField("bgTextSize",designData.textSize??38);designField("bgTextAlign",designData.textAlign||"left");designField("bgTextY",designData.textY??78);
+ }else if(designCategory==="icon_image"){
+  $("iconImageCircle").checked=designData.circleCrop!==false;designField("iconImageZoom",designData.imageZoom??100);designField("iconImageX",designData.imageX??50);designField("iconImageY",designData.imageY??50);
+ }else{
+  $("frameBaseEnabled").checked=designData.showBaseFrame!==false;$("frameBuiltinControls").hidden=!$("frameBaseEnabled").checked;designField("frameLayerMode",designData.frameLayerMode||"over");designField("frameStyle",designData.style||"gradient");designField("frameColor1",designData.color1||"#a78bfa");designField("frameColor2",designData.color2||"#22d3ee");designField("frameSize",designData.frameSize??100);designField("frameThickness",designData.thickness??42);$("frameGlow").checked=designData.glow!==false;designField("frameOrnament",designData.ornament||"");
+ }
+ designUpdateOutputs();designUpdateLayerControls();
+}
+function designUpdateOutputs(){
+ $("bgAngleValue").textContent=$("bgAngle").value+"°";$("bgOverlayValue").textContent=$("bgOverlay").value+"%";$("bgImageZoomValue").textContent=$("bgImageZoom").value+"%";$("bgImageXValue").textContent=$("bgImageX").value+"%";$("bgImageYValue").textContent=$("bgImageY").value+"%";$("bgTextSizeValue").textContent=$("bgTextSize").value+"px";$("bgTextYValue").textContent=$("bgTextY").value+"%";$("frameSizeValue").textContent=$("frameSize").value+"%";$("frameThicknessValue").textContent=$("frameThickness").value+"px";$("iconImageZoomValue").textContent=$("iconImageZoom").value+"%";$("iconImageXValue").textContent=$("iconImageX").value+"%";$("iconImageYValue").textContent=$("iconImageY").value+"%";
+}
+function designLoadTemplate(id){
+ const found=DESIGN_TEMPLATES[designCategory].find(row=>row.id===id);if(!found)return;
+ designData={...DESIGN_DEFAULTS[designCategory],...found.data,showBaseFrame:designData.showBaseFrame!==false,sourceImageUrl:designData.sourceImageUrl||"",imageLayers:designClone(designData.imageLayers||[])};
+ designApplyFields();designRender();designPushHistory();designScheduleSave();
+}
+function designCategoryLabel(category){
+ return category==="frame"?"フレーム":category==="icon_image"?"アイコン画像":"背景";
+}
+function designNewDraftName(category){
+ return category==="frame"?"新しいフレーム":category==="icon_image"?"新しいアイコン画像":"新しい背景";
+}
+function designSetCategory(category){
+ if(!["background","frame","icon_image"].includes(category))return;
+ if(designCategory!==category){designCategory=category;designDraftId=null;selectedImageLayerId=null;designData=designClone(DESIGN_DEFAULTS[category]);if(category==="frame")designData.showBaseFrame=false;$("designDraftName").value=designNewDraftName(category);}
+ document.querySelectorAll("[data-design-category]").forEach(node=>node.classList.toggle("active",node.dataset.designCategory===category));
+ $("backgroundControls").hidden=category!=="background";$("frameControls").hidden=category!=="frame";$("iconImageControls").hidden=category!=="icon_image";
+ $("designTemplateField").hidden=category==="icon_image";
+ $("designCanvasLabel").textContent=category==="background"?"背景プレビュー · 16:9":category==="icon_image"?"アイコン画像プレビュー · 円形切り抜き":"アイコン枠プレビュー · 1:1";
+ $("designCanvas").classList.toggle("is-square",category!=="background");
+ $("designTitle").textContent=category==="background"?"プロフィール背景エディター":category==="icon_image"?"アイコン画像エディター":"アイコンフレームエディター";
+ const templates=DESIGN_TEMPLATES[category]||[];$("designTemplate").innerHTML=templates.map(t=>'<option value="'+html(t.id)+'">'+html(t.name)+'</option>').join("");
+ $("designDraftName").value=$("designDraftName").value||designNewDraftName(category);
+ designApplyFields();designRender();designLoadDraftList();
+}
+function designPushHistory(){
+ const snap=JSON.stringify({category:designCategory,data:designData});
+ if(designHistory[designHistoryIndex]===snap)return;
+ designHistory=designHistory.slice(0,designHistoryIndex+1);designHistory.push(snap);
+ if(designHistory.length>40)designHistory.shift();
+ designHistoryIndex=designHistory.length-1;designUpdateHistoryButtons();
+}
+function designUpdateHistoryButtons(){
+ $("designUndo").disabled=designHistoryIndex<=0;
+ $("designRedo").disabled=designHistoryIndex<0||designHistoryIndex>=designHistory.length-1;
+}
+function designResetHistory(){designHistory=[];designHistoryIndex=-1;designPushHistory();}
+function designRestoreHistory(nextIndex){
+ if(nextIndex<0||nextIndex>=designHistory.length)return;
+ designHistoryIndex=nextIndex;
+ const snapshot=JSON.parse(designHistory[designHistoryIndex]);
+ designCategory=snapshot.category;designData=snapshot.data;
+ document.querySelectorAll("[data-design-category]").forEach(node=>node.classList.toggle("active",node.dataset.designCategory===designCategory));
+ $("backgroundControls").hidden=designCategory!=="background";$("frameControls").hidden=designCategory!=="frame";$("iconImageControls").hidden=designCategory!=="icon_image";$("designTemplateField").hidden=designCategory==="icon_image";
+ $("designCanvasLabel").textContent=designCategory==="background"?"背景プレビュー · 16:9":designCategory==="icon_image"?"アイコン画像プレビュー · 円形切り抜き":"アイコン枠プレビュー · 1:1";
+ $("designCanvas").classList.toggle("is-square",designCategory!=="background");
+ $("designTitle").textContent=designCategory==="background"?"プロフィール背景エディター":designCategory==="icon_image"?"アイコン画像エディター":"アイコンフレームエディター";
+ designApplyFields();designRender();designUpdateHistoryButtons();designScheduleSave();
+}
+function designCanvasContext(){
+ const canvas=$("designCanvas"),ctx=canvas.getContext("2d");
+ return {canvas,ctx};
+}
+function designGetImage(url){
+ if(!url)return Promise.resolve(null);
+ if(designImageCache[url])return Promise.resolve(designImageCache[url]);
+ return new Promise(resolve=>{
+  const img=new Image();img.crossOrigin="anonymous";
+  img.onload=()=>{designImageCache[url]=img;resolve(img);};
+  img.onerror=()=>resolve(null);
+  img.src=safeAssetUrl(url);
+ });
+}
+
+function designImageLayers(){
+ if(!Array.isArray(designData.imageLayers))designData.imageLayers=[];
+ return designData.imageLayers;
+}
+function designSelectedImageLayer(){
+ return designImageLayers().find(layer=>layer.id===selectedImageLayerId)||null;
+}
+function designLayerControlIds(){
+ return ["imageLayerFit","imageLayerTarget","imageLayerOverflow","imageLayerX","imageLayerY","imageLayerWidth","imageLayerHeight","imageLayerWidthNumber","imageLayerHeightNumber","imageLayerRotation","imageLayerOpacity","imageLayerBrightness","imageLayerContrast","imageLayerSaturation","imageLayerBlur","imageLayerGrayscale","imageLayerFlipX","imageLayerFlipY"];
+}
+function designUpdateLayerControls(){
+ const layers=designImageLayers(),selected=designSelectedImageLayer();
+ $("imageLayerSelect").innerHTML=layers.length
+  ?layers.map((layer,index)=>'<option value="'+html(layer.id)+'">'+html(layer.name||("画像 "+(index+1)))+'</option>').join("")
+  :'<option value="">画像はまだありません</option>';
+ $("imageLayerSelect").value=selected?selected.id:"";
+ const ids=designLayerControlIds();
+ ids.forEach(id=>$(id).disabled=!selected);
+  $("frameImageTargetField").hidden=designCategory!=="frame";
+ $("imageLayerOverflowField").hidden=designCategory!=="frame"||!selected||!["rim","avatar"].includes(selected.target||"rim");
+ ["duplicateImageLayer","deleteImageLayer","imageLayerUp","imageLayerDown"].forEach(id=>$(id).disabled=!selected);
+ if(!selected){
+  $("imageLayerSelect").disabled=true;
+  return;
+ }
+ $("imageLayerSelect").disabled=false;
+ const pairs={
+  imageLayerFit:selected.fit||"contain",imageLayerTarget:selected.target||(designData.showBaseFrame===false?"free":"rim"),imageLayerX:selected.x??50,imageLayerY:selected.y??50,
+  imageLayerWidth:selected.width??35,imageLayerHeight:selected.height??35,imageLayerWidthNumber:selected.width??35,imageLayerHeightNumber:selected.height??35,
+  imageLayerRotation:selected.rotation??0,imageLayerOpacity:selected.opacity??100,
+  imageLayerBrightness:selected.brightness??100,imageLayerContrast:selected.contrast??100,
+  imageLayerSaturation:selected.saturation??100,imageLayerBlur:selected.blur??0,
+  imageLayerGrayscale:selected.grayscale??0
+ };
+ Object.entries(pairs).forEach(([id,value])=>$(id).value=value);
+ $("imageLayerFlipX").checked=selected.flipX===true;
+ $("imageLayerFlipY").checked=selected.flipY===true;
+ $("imageLayerOverflow").checked=selected.allowOverflow!==false;
+ designUpdateLayerOutputs();
+}
+function designUpdateLayerOutputs(){
+ const selected=designSelectedImageLayer();
+ const values={
+  imageLayerX:(selected?.x??50)+"%",imageLayerY:(selected?.y??50)+"%",
+  imageLayerWidth:(selected?.width??35)+"%",imageLayerHeight:(selected?.height??35)+"%",
+  imageLayerRotation:(selected?.rotation??0)+"°",imageLayerOpacity:(selected?.opacity??100)+"%",
+  imageLayerBrightness:(selected?.brightness??100)+"%",imageLayerContrast:(selected?.contrast??100)+"%",
+  imageLayerSaturation:(selected?.saturation??100)+"%",imageLayerBlur:(selected?.blur??0)+"px",
+  imageLayerGrayscale:(selected?.grayscale??0)+"%"
+ };
+ Object.entries(values).forEach(([id,value])=>$(id+"Value").textContent=value);
+}
+function designChangeSelectedLayer(key,value){
+ const selected=designSelectedImageLayer();if(!selected)return;
+ if((key==="width"||key==="height")&&Number.isFinite(Number(value)))value=Math.max(2,Math.min(300,Number(value)));
+ selected[key]=value;
+ if(key==="target")$("imageLayerOverflowField").hidden=designCategory!=="frame"||!["rim","avatar"].includes(value);
+ if(key==="width"){$("imageLayerWidth").value=value;$("imageLayerWidthNumber").value=value;}
+ if(key==="height"){$("imageLayerHeight").value=value;$("imageLayerHeightNumber").value=value;}
+ designUpdateLayerOutputs();designRender();designScheduleSave();
+}
+async function designDrawImageLayers(ctx,width,height,showSelection=true){
+ const layers=designImageLayers();
+ for(const layer of layers){
+  const img=await designGetImage(layer.imageUrl);if(!img)continue;
+  const w=width*Math.max(.02,Math.min(3,Number(layer.width||35)/100));
+  const h=height*Math.max(.02,Math.min(3,Number(layer.height||35)/100));
+  const cx=width*Math.max(0,Math.min(100,Number(layer.x??50)))/100;
+  const cy=height*Math.max(0,Math.min(100,Number(layer.y??50)))/100;
+  ctx.save();
+  if(designCategory==="frame"){
+   // Image artwork can be clipped to the rim or the circular avatar area.
+   const scale=Math.max(.6,Math.min(1.05,Number(designData.frameSize??100)/100));
+   const radius=340*scale,thick=Math.max(12,Math.min(68,Number(designData.thickness)||42));
+   if(layer.target==="avatar"&&layer.allowOverflow===false){
+    const avatarRadius=Math.max(0,radius-thick/2-5);
+    ctx.beginPath();ctx.arc(400,400,avatarRadius,0,Math.PI*2);ctx.clip();
+   }else if(layer.target==="rim"&&layer.allowOverflow===false){
+    const outer=Math.min(397,radius+thick/2+12),inner=Math.max(0,radius-thick/2-8);
+    ctx.beginPath();ctx.arc(400,400,outer,0,Math.PI*2);ctx.arc(400,400,inner,0,Math.PI*2,true);ctx.clip("evenodd");
+   }
+  }
+  ctx.translate(cx,cy);ctx.rotate((Number(layer.rotation)||0)*Math.PI/180);
+  ctx.scale(layer.flipX===true?-1:1,layer.flipY===true?-1:1);
+  ctx.globalAlpha=Math.max(0,Math.min(100,Number(layer.opacity??100)))/100;
+  const brightness=Math.max(0,Math.min(200,Number(layer.brightness??100)));
+  const contrast=Math.max(0,Math.min(200,Number(layer.contrast??100)));
+  const saturation=Math.max(0,Math.min(200,Number(layer.saturation??100)));
+  const grayscale=Math.max(0,Math.min(100,Number(layer.grayscale??0)));
+  const blur=Math.max(0,Math.min(20,Number(layer.blur)||0));
+  if("filter" in ctx)ctx.filter="brightness("+brightness+"%) contrast("+contrast+"%) saturate("+saturation+"%) grayscale("+grayscale+"%) blur("+blur+"px)";
+  const fit=layer.fit||"contain";
+  if(fit==="cover"){
+   const sourceRatio=img.width/img.height,targetRatio=w/h;
+   let sx=0,sy=0,sw=img.width,sh=img.height;
+   if(sourceRatio>targetRatio){sw=img.height*targetRatio;sx=(img.width-sw)/2;}
+   else{sh=img.width/targetRatio;sy=(img.height-sh)/2;}
+   ctx.drawImage(img,sx,sy,sw,sh,-w/2,-h/2,w,h);
+  }else if(fit==="contain"){
+   const scale=Math.min(w/img.width,h/img.height),dw=img.width*scale,dh=img.height*scale;
+   ctx.drawImage(img,-dw/2,-dh/2,dw,dh);
+  }else ctx.drawImage(img,-w/2,-h/2,w,h);
+  if(showSelection&&layer.id===selectedImageLayerId){
+   if("filter" in ctx)ctx.filter="none";
+   ctx.globalAlpha=1;ctx.lineWidth=Math.max(2,width/480);ctx.strokeStyle="#ffffff";ctx.setLineDash([8,5]);ctx.strokeRect(-w/2,-h/2,w,h);ctx.setLineDash([]);
+   const handle=Math.max(24,width/28);ctx.fillStyle="#ffffff";ctx.strokeStyle="#7c3aed";ctx.lineWidth=Math.max(2,width/400);
+   [[-w/2,-h/2],[w/2,-h/2],[-w/2,h/2],[w/2,h/2]].forEach(([x,y])=>{ctx.fillRect(x-handle/2,y-handle/2,handle,handle);ctx.strokeRect(x-handle/2,y-handle/2,handle,handle);});
+  }
+  ctx.restore();
+ }
+}
+function designCanvasPoint(event){
+ const canvas=$("designCanvas"),rect=canvas.getBoundingClientRect();
+ return {x:(event.clientX-rect.left)/rect.width*canvas.width,y:(event.clientY-rect.top)/rect.height*canvas.height};
+}
+function designLayerHit(layer,point,width,height){
+ const cx=width*Number(layer.x??50)/100,cy=height*Number(layer.y??50)/100;
+ let dx=point.x-cx,dy=point.y-cy;
+ const angle=-(Number(layer.rotation)||0)*Math.PI/180;
+ const rx=dx*Math.cos(angle)-dy*Math.sin(angle),ry=dx*Math.sin(angle)+dy*Math.cos(angle);
+ const w=width*Number(layer.width??35)/100,h=height*Number(layer.height??35)/100;
+ return Math.abs(rx)<=w/2&&Math.abs(ry)<=h/2;
+}
+function designLayerHandleHit(layer,point,width,height){
+ const cx=width*Number(layer.x??50)/100,cy=height*Number(layer.y??50)/100;
+ const dx=point.x-cx,dy=point.y-cy,angle=(Number(layer.rotation)||0)*Math.PI/180;
+ const localX=dx*Math.cos(angle)+dy*Math.sin(angle),localY=-dx*Math.sin(angle)+dy*Math.cos(angle);
+ const w=width*Math.max(.02,Math.min(3,Number(layer.width??35)/100));
+ const h=height*Math.max(.02,Math.min(3,Number(layer.height??35)/100));
+ const radius=Math.max(30,width/30);
+ for(const corner of [{sx:-1,sy:-1},{sx:1,sy:-1},{sx:-1,sy:1},{sx:1,sy:1}]){
+  if(Math.abs(localX-corner.sx*w/2)<=radius&&Math.abs(localY-corner.sy*h/2)<=radius)return corner;
+ }
+ return null;
+}
+function designBindLayerControls(){
+ $("imageLayerSelect").addEventListener("change",()=>{
+  selectedImageLayerId=$("imageLayerSelect").value||null;designUpdateLayerControls();designRender();
+ });
+ const rangeMap={
+  imageLayerX:["x",Number],imageLayerY:["y",Number],imageLayerWidth:["width",Number],imageLayerHeight:["height",Number],imageLayerWidthNumber:["width",Number],imageLayerHeightNumber:["height",Number],
+  imageLayerRotation:["rotation",Number],imageLayerOpacity:["opacity",Number],imageLayerBrightness:["brightness",Number],
+  imageLayerContrast:["contrast",Number],imageLayerSaturation:["saturation",Number],imageLayerBlur:["blur",Number],
+  imageLayerGrayscale:["grayscale",Number],imageLayerFit:["fit",String],imageLayerTarget:["target",String]
+ };
+ Object.entries(rangeMap).forEach(([id,[key,cast]])=>{
+  $(id).addEventListener("input",event=>designChangeSelectedLayer(key,cast(event.target.value)));
+  $(id).addEventListener("change",()=>{designPushHistory();designScheduleSave();});
+ });
+ $("imageLayerFlipX").addEventListener("change",event=>{designChangeSelectedLayer("flipX",event.target.checked);designPushHistory();});
+ $("imageLayerFlipY").addEventListener("change",event=>{designChangeSelectedLayer("flipY",event.target.checked);designPushHistory();});
+ $("imageLayerOverflow").addEventListener("change",event=>{designChangeSelectedLayer("allowOverflow",event.target.checked);designPushHistory();});
+ $("insertImageButton").addEventListener("click",()=>$("designInsertImage").click());
+ $("designInsertImage").addEventListener("change",async event=>{
+  const file=event.target.files&&event.target.files[0];event.target.value="";if(!file)return;
+  try{
+   designSetState("画像をアップロード中…");
+   const imageUrl=await uploadImage(file),target=designCategory==="frame"?(designData.showBaseFrame===false?"free":"rim"):"free",size=target==="free"?85:35,layer={id:crypto.randomUUID(),name:file.name.replace(/\.[^.]+$/,"").slice(0,40)||"画像",imageUrl,target,allowOverflow:true,x:50,y:50,width:size,height:size,rotation:0,opacity:100,brightness:100,contrast:100,saturation:100,blur:0,grayscale:0,flipX:false,flipY:false,fit:"contain"};
+   designImageLayers().push(layer);selectedImageLayerId=layer.id;designUpdateLayerControls();await designRender();designPushHistory();designScheduleSave();
+   designSetState("画像を追加しました");
+  }catch(error){designSetState("画像を追加できませんでした: "+error.message);}
+ });
+ $("duplicateImageLayer").addEventListener("click",()=>{
+  const layer=designSelectedImageLayer();if(!layer)return;
+  const copy={...layer,id:crypto.randomUUID(),name:(layer.name||"画像")+" コピー",x:Math.min(100,Number(layer.x??50)+3),y:Math.min(100,Number(layer.y??50)+3)};
+  const layers=designImageLayers(),index=layers.findIndex(item=>item.id===layer.id);layers.splice(index+1,0,copy);
+  selectedImageLayerId=copy.id;designUpdateLayerControls();designRender();designPushHistory();designScheduleSave();
+ });
+ $("deleteImageLayer").addEventListener("click",()=>{
+  const layer=designSelectedImageLayer();if(!layer)return;
+  designData.imageLayers=designImageLayers().filter(item=>item.id!==layer.id);selectedImageLayerId=designData.imageLayers.length?designData.imageLayers[designData.imageLayers.length-1].id:null;
+  designUpdateLayerControls();designRender();designPushHistory();designScheduleSave();
+ });
+ $("imageLayerUp").addEventListener("click",()=>{
+  const layers=designImageLayers(),index=layers.findIndex(item=>item.id===selectedImageLayerId);if(index<0||index===layers.length-1)return;
+  [layers[index],layers[index+1]]=[layers[index+1],layers[index]];designUpdateLayerControls();designRender();designPushHistory();designScheduleSave();
+ });
+ $("imageLayerDown").addEventListener("click",()=>{
+  const layers=designImageLayers(),index=layers.findIndex(item=>item.id===selectedImageLayerId);if(index<=0)return;
+  [layers[index],layers[index-1]]=[layers[index-1],layers[index]];designUpdateLayerControls();designRender();designPushHistory();designScheduleSave();
+ });
+ const canvas=$("designCanvas");
+ canvas.addEventListener("pointerdown",event=>{
+  if(designCategory==="icon_image"&&designData.sourceImageUrl){iconCropDrag={startX:event.clientX,startY:event.clientY,startXValue:Number(designData.imageX??50),startYValue:Number(designData.imageY??50),rect:canvas.getBoundingClientRect()};canvas.setPointerCapture(event.pointerId);event.preventDefault();return;}
+  const point=designCanvasPoint(event),layers=designImageLayers(),width=canvas.width,height=canvas.height;
+  const selected=designSelectedImageLayer();
+  const handle=selected?designLayerHandleHit(selected,point,width,height):null;
+  if(handle){
+   const startWidth=width*Math.max(.02,Math.min(3,Number(selected.width??35)/100));
+   const startHeight=height*Math.max(.02,Math.min(3,Number(selected.height??35)/100));
+   imageDrag={id:selected.id,mode:"resize",cx:width*Number(selected.x??50)/100,cy:height*Number(selected.y??50)/100,startWidth,startHeight,startWidthPct:Number(selected.width??35),startHeightPct:Number(selected.height??35),rotation:Number(selected.rotation)||0,sx:handle.sx,sy:handle.sy};
+   canvas.style.cursor=handle.sx===handle.sy?"nwse-resize":"nesw-resize";
+   canvas.setPointerCapture(event.pointerId);event.preventDefault();return;
+  }
+  let hit=null;
+  for(let i=layers.length-1;i>=0;i--){if(designLayerHit(layers[i],point,width,height)){hit=layers[i];break;}}
+  if(!hit){selectedImageLayerId=null;imageDrag=null;canvas.style.cursor="grab";designUpdateLayerControls();designRender();return;}
+  selectedImageLayerId=hit.id;
+  imageDrag={id:hit.id,mode:"move",offsetX:point.x-width*Number(hit.x??50)/100,offsetY:point.y-height*Number(hit.y??50)/100};
+  canvas.style.cursor="grabbing";
+  canvas.setPointerCapture(event.pointerId);designUpdateLayerControls();designRender();event.preventDefault();
+ });
+ canvas.addEventListener("pointermove",event=>{
+  if(iconCropDrag){const rect=iconCropDrag.rect;designData.imageX=Math.max(0,Math.min(100,iconCropDrag.startXValue+(event.clientX-iconCropDrag.startX)/Math.max(1,rect.width)*100));designData.imageY=Math.max(0,Math.min(100,iconCropDrag.startYValue+(event.clientY-iconCropDrag.startY)/Math.max(1,rect.height)*100));$("iconImageX").value=designData.imageX;$("iconImageY").value=designData.imageY;designUpdateOutputs();designRender();return;}
+  const point=designCanvasPoint(event),width=canvas.width,height=canvas.height;
+  if(!imageDrag){
+   const selected=designSelectedImageLayer(),handle=selected?designLayerHandleHit(selected,point,width,height):null;
+   canvas.style.cursor=handle?(handle.sx===handle.sy?"nwse-resize":"nesw-resize"):"grab";
+   return;
+  }
+  const layer=designSelectedImageLayer();if(!layer)return;
+  if(imageDrag.mode==="resize"){
+   const angle=imageDrag.rotation*Math.PI/180,dx=point.x-imageDrag.cx,dy=point.y-imageDrag.cy;
+   const localX=dx*Math.cos(angle)+dy*Math.sin(angle),localY=-dx*Math.sin(angle)+dy*Math.cos(angle);
+   const anchorX=-imageDrag.sx*imageDrag.startWidth/2,anchorY=-imageDrag.sy*imageDrag.startHeight/2;
+   const vx=localX-anchorX,vy=localY-anchorY;
+   const rawScale=(vx*(imageDrag.sx*imageDrag.startWidth)+vy*(imageDrag.sy*imageDrag.startHeight))/(imageDrag.startWidth*imageDrag.startWidth+imageDrag.startHeight*imageDrag.startHeight);
+   const minScale=Math.max(2/imageDrag.startWidthPct,2/imageDrag.startHeightPct);
+   const maxScale=Math.min(300/imageDrag.startWidthPct,300/imageDrag.startHeightPct);
+   const scale=Math.max(minScale,Math.min(maxScale,Number.isFinite(rawScale)?rawScale:minScale));
+   const nextWidth=imageDrag.startWidth*scale,nextHeight=imageDrag.startHeight*scale;
+   const shiftLocalX=imageDrag.sx*(nextWidth-imageDrag.startWidth)/2;
+   const shiftLocalY=imageDrag.sy*(nextHeight-imageDrag.startHeight)/2;
+   const shiftX=shiftLocalX*Math.cos(angle)-shiftLocalY*Math.sin(angle);
+   const shiftY=shiftLocalX*Math.sin(angle)+shiftLocalY*Math.cos(angle);
+   layer.width=Math.max(2,Math.min(300,imageDrag.startWidthPct*scale));
+   layer.height=Math.max(2,Math.min(300,imageDrag.startHeightPct*scale));
+   layer.x=Math.max(0,Math.min(100,(imageDrag.cx+shiftX)/width*100));
+   layer.y=Math.max(0,Math.min(100,(imageDrag.cy+shiftY)/height*100));
+   $("imageLayerWidth").value=layer.width;$("imageLayerWidthNumber").value=layer.width;
+   $("imageLayerHeight").value=layer.height;$("imageLayerHeightNumber").value=layer.height;
+   canvas.style.cursor=imageDrag.sx===imageDrag.sy?"nwse-resize":"nesw-resize";
+  }else{
+   layer.x=Math.max(-40,Math.min(140,(point.x-imageDrag.offsetX)/width*100));
+   layer.y=Math.max(-40,Math.min(140,(point.y-imageDrag.offsetY)/height*100));
+   canvas.style.cursor="grabbing";
+  }
+  designUpdateLayerOutputs();designRender();
+ });
+ const finishDrag=()=>{
+  if(iconCropDrag){iconCropDrag=null;canvas.style.cursor="grab";designPushHistory();designScheduleSave();return;}
+  if(!imageDrag)return;imageDrag=null;canvas.style.cursor="grab";designPushHistory();designScheduleSave();designUpdateLayerControls();
+ };
+ canvas.addEventListener("pointerup",finishDrag);canvas.addEventListener("pointercancel",finishDrag);
+ // A selected layer's corner handles resize it; dragging elsewhere moves it.
+}
+async function designRender(showSelection=true){
+ const {canvas,ctx}=designCanvasContext();
+ if(!ctx)return;
+ if(designCategory==="background"){
+  canvas.width=960;canvas.height=540;
+  const rad=Number(designData.angle||0)*Math.PI/180,dx=Math.cos(rad)*960,dy=Math.sin(rad)*540;
+  const grad=ctx.createLinearGradient(480-dx/2,270-dy/2,480+dx/2,270+dy/2);
+  grad.addColorStop(0,designData.color1||"#5b21b6");grad.addColorStop(1,designData.color2||"#0e7490");
+  ctx.fillStyle=grad;ctx.fillRect(0,0,960,540);
+  const img=await designGetImage(designData.sourceImageUrl);
+  if(img){const scale=Math.max(960/img.width,540/img.height)*Math.max(.5,Math.min(2.5,Number(designData.imageZoom||100)/100)),w=img.width*scale,h=img.height*scale,x=(960-w)*Math.max(0,Math.min(100,Number(designData.imageX??50)))/100,y=(540-h)*Math.max(0,Math.min(100,Number(designData.imageY??50)))/100;ctx.drawImage(img,x,y,w,h);}
+  const pattern=designData.pattern||"none";
+  ctx.save();ctx.strokeStyle="#ffffff";ctx.fillStyle="#ffffff";ctx.globalAlpha=.12;
+  if(pattern==="grid"){for(let x=0;x<=960;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,540);ctx.stroke();}for(let y=0;y<=540;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(960,y);ctx.stroke();}}
+  if(pattern==="dots"){for(let x=20;x<960;x+=34)for(let y=20;y<540;y+=34){ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill();}}
+  if(pattern==="diagonal"){for(let x=-540;x<1500;x+=42){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+540,540);ctx.stroke();}}
+  ctx.restore();
+  const overlay=Math.max(0,Math.min(70,Number(designData.overlay)||0))/100;
+  if(overlay){ctx.fillStyle="rgba(4,3,12,"+overlay+")";ctx.fillRect(0,0,960,540);}
+  await designDrawImageLayers(ctx,960,540,showSelection);
+  const title=String(designData.title||"").slice(0,28),align=designData.textAlign||"left";
+  ctx.save();ctx.fillStyle=designData.textColor||"#ffffff";ctx.textAlign=align;ctx.textBaseline="middle";ctx.font="900 "+Math.max(14,Math.min(84,Number(designData.textSize)||38))+"px system-ui,sans-serif";ctx.shadowColor="#0009";ctx.shadowBlur=13;
+  const tx=align==="left"?66:align==="right"?894:480,ty=540*Math.max(.1,Math.min(.95,Number(designData.textY||78)/100));
+  ctx.fillText(title,tx,ty,820);ctx.restore();
+ }else if(designCategory==="icon_image"){
+  canvas.width=800;canvas.height=800;ctx.clearRect(0,0,800,800);
+  const img=await designGetImage(designData.sourceImageUrl);
+  if(img){
+   const zoom=Math.max(100,Math.min(400,Number(designData.imageZoom)||100))/100;
+   const scale=Math.max(800/img.width,800/img.height)*zoom,w=img.width*scale,h=img.height*scale;
+   const x=(800-w)*Math.max(0,Math.min(100,Number(designData.imageX??50)))/100;
+   const y=(800-h)*Math.max(0,Math.min(100,Number(designData.imageY??50)))/100;
+   ctx.save();
+   if(designData.circleCrop!==false){ctx.beginPath();ctx.arc(400,400,399,0,Math.PI*2);ctx.clip();}
+   else{ctx.beginPath();ctx.rect(0,0,800,800);ctx.clip();}
+   ctx.drawImage(img,x,y,w,h);ctx.restore();
+  }
+  await designDrawImageLayers(ctx,800,800,showSelection);
+  if(showSelection&&designData.circleCrop!==false){ctx.save();ctx.beginPath();ctx.arc(400,400,398,0,Math.PI*2);ctx.lineWidth=3;ctx.strokeStyle="rgba(255,255,255,.9)";ctx.setLineDash([10,7]);ctx.stroke();ctx.restore();}
+ }else{
+  canvas.width=800;canvas.height=800;ctx.clearRect(0,0,800,800);
+  const drawSampleAvatar=()=>{
+   if(!showSelection)return;
+   const ringScale=Math.max(.6,Math.min(1.05,Number(designData.frameSize??100)/100));
+   const ringRadius=340*ringScale;
+   const ringThickness=Math.max(12,Math.min(68,Number(designData.thickness)||42));
+   const avatarRadius=designData.showBaseFrame===false?318:Math.max(120,ringRadius-ringThickness/2-5);
+   ctx.save();ctx.beginPath();ctx.arc(400,400,avatarRadius,0,Math.PI*2);ctx.clip();
+   const sample=ctx.createLinearGradient(150,120,650,680);sample.addColorStop(0,"#475569");sample.addColorStop(.55,"#293449");sample.addColorStop(1,"#111827");
+   ctx.fillStyle=sample;ctx.fillRect(0,0,800,800);
+   ctx.fillStyle="#dbeafe";ctx.beginPath();ctx.arc(400,400-avatarRadius*.28,avatarRadius*.26,0,Math.PI*2);ctx.fill();
+   ctx.beginPath();ctx.ellipse(400,400+avatarRadius*.8,avatarRadius*.56,avatarRadius*.53,0,Math.PI,Math.PI*2);ctx.fill();
+   ctx.restore();
+  };
+  const drawFrameArtwork=async(showHandles)=>{
+   if(designData.showBaseFrame!==false){
+    const style=designData.style||"gradient",c1=designData.color1||"#a78bfa",c2=designData.color2||"#22d3ee",thickness=Math.max(12,Math.min(68,Number(designData.thickness)||42));
+    const ringScale=Math.max(.6,Math.min(1.05,Number(designData.frameSize??100)/100));
+    const ringRadius=340*ringScale;
+    let edge=ctx.createLinearGradient(150,150,650,650);edge.addColorStop(0,c1);edge.addColorStop(1,c2);
+    if(style==="solid")edge=c1;
+    if(style==="gold"){edge=ctx.createLinearGradient(100,100,700,700);edge.addColorStop(0,"#fff1a8");edge.addColorStop(.45,c1);edge.addColorStop(1,"#78350f");}
+    ctx.save();ctx.lineWidth=thickness;ctx.strokeStyle=edge;ctx.shadowColor=designData.glow===false?"transparent":c1;ctx.shadowBlur=designData.glow===false?0:27;ctx.beginPath();ctx.arc(400,400,ringRadius,0,Math.PI*2);ctx.stroke();ctx.restore();
+    if(style==="neon"){ctx.save();ctx.globalAlpha=.65;ctx.strokeStyle=c2;ctx.lineWidth=Math.max(2,thickness/4);ctx.beginPath();ctx.arc(400,400,Math.min(388,ringRadius+thickness*.78),0,Math.PI*2);ctx.stroke();ctx.restore();}
+    const ornament=String(designData.ornament||"").slice(0,4);
+    if(ornament){ctx.save();ctx.font="bold 54px system-ui,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=c1;ctx.shadowColor=c1;ctx.shadowBlur=14;ctx.fillText(ornament,400,38);ctx.restore();}
+   }
+   await designDrawImageLayers(ctx,800,800,showHandles);
+  };
+  if(showSelection&&designData.frameLayerMode==="under"){await drawFrameArtwork(true);drawSampleAvatar();}
+  else{drawSampleAvatar();await drawFrameArtwork(true);}
+ }
+ designUpdateMiniPreview();
+}
+function designUpdateMiniPreview(){
+ const back=$("miniProfileBackdrop"),avatar=$("miniProfileAvatar");
+ avatar.style.backgroundImage="";avatar.style.backgroundSize="cover";avatar.style.backgroundPosition="center";avatar.style.borderRadius="50%";avatar.style.color="#fff";
+ if(designCategory==="background"){
+  const image=designData.sourceImageUrl?safeAssetUrl(designData.sourceImageUrl):"";
+  back.style.background=image?'linear-gradient(0deg,#08071055,#08071022),url("'+image.replace(/["\\]/g,"")+'") center/cover':"linear-gradient("+Number(designData.angle||135)+"deg,"+(designData.color1||"#5b21b6")+","+(designData.color2||"#0e7490")+")";
+  avatar.style.border="7px solid #b79bff";avatar.style.boxShadow="0 0 18px #a78bfa88";
+ }else if(designCategory==="icon_image"){
+  back.style.background="linear-gradient(135deg,#28213a,#111827)";
+  const image=designData.sourceImageUrl?safeAssetUrl(designData.sourceImageUrl):"";
+  avatar.style.border="0";avatar.style.boxShadow="none";avatar.style.backgroundImage=image?'url("'+image.replace(/["\\]/g,"")+'")':"";
+  avatar.style.borderRadius=designData.circleCrop!==false?"50%":"12px";avatar.textContent=image?"":"K";
+ }else{
+  back.style.background="linear-gradient(135deg,#28213a,#111827)";avatar.textContent="K";
+  const c1=designData.color1||"#a78bfa",c2=designData.color2||"#22d3ee",baseFrame=designData.showBaseFrame!==false;
+  avatar.style.border=baseFrame?Number(designData.thickness||42)/5+"px solid "+c1:"0 solid transparent";
+  avatar.style.transform="scale("+Math.max(.6,Math.min(1.05,Number(designData.frameSize??100)/100))+")";
+  avatar.style.boxShadow=!baseFrame||designData.glow===false?"none":"0 0 18px "+c1+"99,0 0 26px "+c2+"55";
+ }
+}
+function designScheduleSave(){
+ designSetState("変更あり · 保存待ち");designSaveDirty=true;
+ if(designSaveTimer)clearTimeout(designSaveTimer);
+ designSaveTimer=setTimeout(()=>designPersistDraft().catch(error=>designSetState("保存エラー: "+error.message)),800);
+}
+async function designPersistDraft(){
+ if(designSaveBusy){designSaveDirty=true;return;}
+ designSaveBusy=true;
+ try{
+  while(designSaveDirty){
+   designSaveDirty=false;
+   const session=designSession;
+   const payload={draftId:designDraftId||undefined,draftName:$("designDraftName").value.trim()||"新しいデザイン",category:designCategory,designData:designClone(designData)};
+   const result=await api("studio_save_draft",payload);
+   if(session===designSession){designDraftId=result.draft.id;designSetState("保存済み · "+new Date(result.draft.updated_at).toLocaleTimeString("ja-JP"));await designLoadDraftList(false);}
+  }
+ }finally{designSaveBusy=false;}
+}
+async function designLoadDraftList(refresh=true){
+ try{
+  const result=await api("studio_list_drafts"),rows=Array.isArray(result.drafts)?result.drafts:[];
+  const selected=designDraftId||"";
+  $("designDraftSelect").innerHTML='<option value="">保存した下書きを選択</option>'+rows.map(row=>'<option value="'+html(row.id)+'"'+(row.id===selected?" selected":"")+'>'+html(row.draft_name)+" · "+designCategoryLabel(row.category)+'</option>').join("");
+  if(refresh&&rows.length===0)$("designDraftSelect").innerHTML='<option value="">下書きはまだありません</option>';
+ }catch(error){$("designDraftSelect").innerHTML='<option value="">下書きを取得できませんでした</option>';designSetState(error.message);}
+}
+async function designStart(category){
+ if(designSaveTimer){clearTimeout(designSaveTimer);designSaveTimer=0;}
+ if(designSaveDirty)await designPersistDraft();
+ designSession++;designDraftId=null;selectedImageLayerId=null;designCategory=category;designData=designClone(DESIGN_DEFAULTS[category]);if(category==="frame")designData.showBaseFrame=false;$("designDraftName").value=designNewDraftName(category);
+ $("designOverlay").hidden=false;designSetCategory(category);designResetHistory();designSetState("未保存");designScheduleSave();
+}
+async function designLoadSelectedDraft(){
+ const id=$("designDraftSelect").value;if(!id)return;
+ if(designSaveTimer){clearTimeout(designSaveTimer);designSaveTimer=0;}
+ if(designSaveDirty)await designPersistDraft();
+ const result=await api("studio_list_drafts"),draft=(result.drafts||[]).find(row=>row.id===id);if(!draft)return;
+ designSession++;designDraftId=draft.id;designCategory=draft.category;selectedImageLayerId=null;designData={...DESIGN_DEFAULTS[designCategory],...(draft.design_data||{})};$("designDraftName").value=draft.draft_name;
+ $("designOverlay").hidden=false;designSetCategory(designCategory);designApplyFields();designRender();designResetHistory();designSetState("保存済み");$("designDraftSelect").value=draft.id;
+}
+async function designDeleteSelectedDraft(){
+ const id=$("designDraftSelect").value;if(!id)return;
+ if(!confirm("このデザイン下書きを削除しますか？"))return;
+ if(designSaveTimer){clearTimeout(designSaveTimer);designSaveTimer=0;}
+ if(designDraftId===id&&designSaveDirty){designSaveDirty=false;}else if(designSaveDirty){await designPersistDraft();}
+ await api("studio_delete_draft",{draftId:id});
+ if(id===designDraftId){designDraftId=null;designData=designClone(DESIGN_DEFAULTS[designCategory]);if(designCategory==="frame")designData.showBaseFrame=false;designApplyFields();designRender();designSetState("未保存");}
+ await designLoadDraftList();
+}
+async function designExportImage(){
+ await designPersistDraft();
+ const canvas=$("designCanvas");
+ await designRender(false);
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+ designRender();
+ if(!blob)throw new Error("画像を書き出せませんでした。");
+ const type=designCategory==="frame"?"frame":designCategory==="icon_image"?"icon_image":"background";
+ const file=new File([blob],"kuro-"+type+"-"+Date.now()+".png",{type:"image/png"});
+ return await uploadImage(file);
+}
+async function designCreateItem(){
+ const button=$("designMakeItem");button.disabled=true;button.textContent="画像を作成中…";
+ try{
+  await designPersistDraft();const imageUrl=await designExportImage();
+  $("designOverlay").hidden=true;openEditor(null);
+  currentImageUrl=imageUrl;$("itemCategory").value=designCategory;$("itemName").value=$("designDraftName").value.trim()||designNewDraftName(designCategory);
+  $("itemFrameLayerMode").value=designCategory==="frame"?(designData.frameLayerMode||"over"):"over";updateItemFrameLayerModeVisibility();
+  $("itemDescription").value=designCategory==="frame"?"アイコンの上または下に重ねて表示するオリジナルフレームです。":designCategory==="icon_image"?"丸く切り抜いて使えるオリジナルアイコン画像です。":"プロフィールを彩るオリジナル背景です。";
+  showPreview(imageUrl,"✦");formNote("デザイン画像をセットしました。価格・説明を確認して商品を保存してください。","success");
+ }catch(error){designSetState("書き出しエラー: "+error.message);}
+ finally{button.disabled=false;button.textContent="商品登録フォームへ";}
+}
+function designBindInput(id){
+ const node=$(id);if(!node)return;
+ node.addEventListener("input",()=>{
+  designReadFields();designUpdateOutputs();designRender();designScheduleSave();
+ });
+ node.addEventListener("change",()=>{
+  designReadFields();designUpdateOutputs();designRender();designPushHistory();designScheduleSave();
+ });
+}
+document.querySelectorAll("[data-design-category]").forEach(node=>node.addEventListener("click",async()=>{const next=node.dataset.designCategory,changed=next!==designCategory;if(changed){if(designSaveTimer){clearTimeout(designSaveTimer);designSaveTimer=0;}if(designSaveDirty)await designPersistDraft();}designSetCategory(next);if(changed){designResetHistory();designScheduleSave();}}));
+["bgColor1","bgColor2","bgAngle","bgPattern","bgOverlay","bgImageZoom","bgImageX","bgImageY","bgTitle","bgTextColor","bgTextSize","bgTextAlign","bgTextY","iconImageZoom","iconImageX","iconImageY","frameBaseEnabled","frameLayerMode","frameStyle","frameColor1","frameColor2","frameSize","frameThickness","frameGlow","frameOrnament"].forEach(designBindInput);
+$("iconImageCircle").addEventListener("change",()=>{designReadFields();designRender();designPushHistory();designScheduleSave();});
+$("iconImageFile").addEventListener("change",async()=>{const file=$("iconImageFile").files&&$("iconImageFile").files[0];$("iconImageFile").value="";if(!file)return;try{designSetState("アイコン画像をアップロード中…");const url=await uploadImage(file);designData.sourceImageUrl=url;designData.imageZoom=100;designData.imageX=50;designData.imageY=50;designApplyFields();await designRender();designPushHistory();designScheduleSave();designSetState("アイコン画像をセットしました");}catch(error){designSetState("画像エラー: "+error.message);}});
+$("resetIconImageCrop").addEventListener("click",()=>{designData.imageZoom=100;designData.imageX=50;designData.imageY=50;designApplyFields();designRender();designPushHistory();designScheduleSave();});
+$("designUndo").addEventListener("click",()=>designRestoreHistory(designHistoryIndex-1));
+$("designRedo").addEventListener("click",()=>designRestoreHistory(designHistoryIndex+1));
+$("designStudioButton").addEventListener("click",()=>designStart("background").catch(error=>designSetState("保存エラー: "+error.message)));
+$("closeDesign").addEventListener("click",()=>{$("designOverlay").hidden=true;if(designSaveDirty)designPersistDraft().catch(error=>designSetState("保存エラー: "+error.message));});
+$("designOverlay").addEventListener("click",event=>{if(event.target===$("designOverlay"))$("closeDesign").click();});
+$("designTemplate").addEventListener("change",()=>designLoadTemplate($("designTemplate").value));
+$("designDraftName").addEventListener("input",designScheduleSave);
+$("designSaveNow").addEventListener("click",async()=>{if(designSaveTimer)clearTimeout(designSaveTimer);designSaveDirty=true;try{await designPersistDraft();designSetState("下書きを保存しました");}catch(error){designSetState("保存エラー: "+error.message);}});
+$("loadDesignDraft").addEventListener("click",()=>designLoadSelectedDraft().catch(error=>designSetState(error.message)));
+$("deleteDesignDraft").addEventListener("click",()=>designDeleteSelectedDraft().catch(error=>designSetState(error.message)));
+$("newDesignDraft").addEventListener("click",()=>designStart(designCategory).catch(error=>designSetState("保存エラー: "+error.message)));
+$("designExport").addEventListener("click",async event=>{const button=event.currentTarget;button.disabled=true;try{await designPersistDraft();await designRender(false);const blob=await new Promise(resolve=>$("designCanvas").toBlob(resolve,"image/png"));designRender();if(!blob)throw new Error("画像を書き出せませんでした。");const link=document.createElement("a"),url=URL.createObjectURL(blob);link.href=url;link.download="kuro-"+designCategory+"-"+Date.now()+".png";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);designSetState("画像を書き出しました");}catch(error){designSetState("書き出しエラー: "+error.message);}finally{button.disabled=false;}});
+$("designMakeItem").addEventListener("click",designCreateItem);
+designBindLayerControls();
+$("bgImage").addEventListener("change",async()=>{
+ const file=$("bgImage").files&&$("bgImage").files[0];if(!file)return;
+ try{designSetState("背景画像をアップロード中…");const url=await uploadImage(file);designData.sourceImageUrl=url;designRender();designPushHistory();designScheduleSave();}catch(error){designSetState("画像エラー: "+error.message);}
+});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("designOverlay").hidden)$("closeDesign").click();});
+
+$("newItem").addEventListener("click",()=>openEditor());
+$("closeEditor").addEventListener("click",closeEditor);$("cancelEditor").addEventListener("click",closeEditor);
+$("editorOverlay").addEventListener("click",event=>{if(event.target===$("editorOverlay"))closeEditor();});
+$("itemCategory").addEventListener("change",updateItemFrameLayerModeVisibility);
+$("itemIcon").addEventListener("input",()=>{if(!$("itemImage").files?.[0]&&!currentImageUrl)showPreview(null,$("itemIcon").value);});
+$("itemImage").addEventListener("change",()=>{
+ const file=$("itemImage").files?.[0];if(!file)return;
+ if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);
+ previewObjectUrl=URL.createObjectURL(file);showPreview(previewObjectUrl,$("itemIcon").value);$("removeImage").checked=false;
+});
+$("removeImage").addEventListener("change",()=>{if($("removeImage").checked){currentImageUrl=null;showPreview(null,$("itemIcon").value);}});
+$("itemForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=$("saveItem");button.disabled=true;button.textContent="保存中…";formNote("商品情報を保存しています…");
+ try{
+  const file=$("itemImage").files?.[0];let imageUrl=currentImageUrl;
+  if($("removeImage").checked)imageUrl=null;
+  if(file){formNote("商品画像をアップロードしています…");imageUrl=await uploadImage(file);}
+  const payload={
+   itemId:$("itemId").value||undefined,itemKey:$("itemKey").value||undefined,
+   name:$("itemName").value.trim(),description:$("itemDescription").value.trim(),
+   category:$("itemCategory").value,frameLayerMode:$("itemFrameLayerMode").value,priceKC:Number($("itemPrice").value),
+   rarity:$("itemRarity").value,icon:$("itemIcon").value.trim()||"✦",
+   sortOrder:Number($("itemSort").value),imageUrl
+  };
+  await api("studio_save_item",payload);closeEditor();await refresh();note("商品を保存しました。ショップに反映されます。","success");
+ }catch(error){formNote(error.message||"保存に失敗しました。","error");}
+ finally{button.disabled=false;button.textContent="保存する";}
+});
+$("itemsBody").addEventListener("click",async event=>{
+ const edit=event.target.closest("[data-edit]"),toggle=event.target.closest("[data-toggle]"),remove=event.target.closest("[data-delete]"),restore=event.target.closest("[data-restore]");
+ if(edit){const item=items.find(row=>row.id===edit.dataset.edit);if(item&&!item.deleted_at)openEditor(item);return;}
+ if(toggle){
+  toggle.disabled=true;
+  try{await api("studio_set_status",{itemId:toggle.dataset.toggle,isActive:toggle.dataset.active==="true"});await refresh();note(toggle.dataset.active==="true"?"商品を再公開しました。":"商品を非公開にしました。","success");}
+  catch(error){note(error.message||"状態を変更できませんでした。","error");toggle.disabled=false;}
+  return;
+ }
+ if(remove){
+  const name=remove.dataset.name||"この商品";
+  if(!confirm("「"+name+"」を削除しますか？\nショップでの販売・表示を終了します。購入済みユーザーの所持アイテムと購入履歴は残ります。"))return;
+  remove.disabled=true;
+  try{await api("studio_delete_item",{itemId:remove.dataset.delete});await refresh();note("商品を削除しました。購入済みアイテムと履歴は保持されています。","success");}
+  catch(error){note(error.message||"商品を削除できませんでした。","error");remove.disabled=false;}
+  return;
+ }
+ if(restore){
+  if(!confirm("この商品を復元しますか？\n復元後は非公開状態になり、再公開するまでショップには表示されません。"))return;
+  restore.disabled=true;
+  try{await api("studio_restore_item",{itemId:restore.dataset.restore});$("statusFilter").value="inactive";await refresh();note("商品を復元しました。現在は非公開です。","success");}
+  catch(error){note(error.message||"商品を復元できませんでした。","error");restore.disabled=false;}
+ }
+});
+
+$("memberForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=$("addMember");button.disabled=true;button.textContent="保存中…";
+ try{
+  const kuroId=$("memberKuroId").value.trim().toUpperCase();
+  await api("studio_set_member",{kuroId,role:$("memberRole").value,isActive:true});
+  $("memberKuroId").value="";await refresh();note(kuroId+" にShop Studio権限を付与しました。","success");
+ }catch(error){note(error.message||"メンバーを追加できませんでした。","error");}
+ finally{button.disabled=false;button.textContent="メンバーを追加・更新";}
+});
+$("membersBody").addEventListener("click",async event=>{
+ const save=event.target.closest("[data-save-member]"),toggle=event.target.closest("[data-toggle-member]");
+ if(save){
+  save.disabled=true;
+  try{
+   const userId=save.dataset.saveMember,role=$("membersBody").querySelector('[data-role-for="'+CSS.escape(userId)+'"]')?.value||"editor";
+   await api("studio_set_member",{kuroId:save.dataset.kuroId,role,isActive:save.dataset.active==="true"});
+   await refresh();note("メンバー権限を更新しました。","success");
+  }catch(error){note(error.message||"権限を更新できませんでした。","error");save.disabled=false;}
+  return;
+ }
+ if(toggle){
+  toggle.disabled=true;
+  try{
+   const active=toggle.dataset.active!=="true";
+   const role=toggle.dataset.role||"editor";
+   await api("studio_set_member",{kuroId:toggle.dataset.kuroId,role,isActive:active});
+   await refresh();note(active?"メンバーを再開しました。":"メンバーを停止しました。","success");
+  }catch(error){note(error.message||"メンバー状態を変更できませんでした。","error");toggle.disabled=false;}
+ }
+});
+$("searchItems").addEventListener("input",render);$("statusFilter").addEventListener("change",render);
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("editorOverlay").hidden)closeEditor();});
+start();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "kuro-games",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "test:online": "node --test tests/kurog-online-*.test.mjs tests/online-room-worker.test.mjs tests/native-games-d1-routing.test.mjs"
+  }
+}

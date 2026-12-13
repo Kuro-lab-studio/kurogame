@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UNON | カードゲーム</title>
+
+<meta name="kuro-game-frame" content="700x600"><meta name="kuro-game-scale" content="100"><style>
+:root{--bg:#092a24;--gold:#ffd65a}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 30%,#23614e,#092a24 72%);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px}h1{margin:0;font-size:25px;letter-spacing:2px}h1 b{color:#ffd65a}button{font:inherit;cursor:pointer}
+#restart{background:#ffffff14;border:1px solid #ffffff55;color:white;padding:9px 14px;border-radius:12px}
+main{max-width:1050px;margin:auto;padding:5px 14px 24px}
+#players{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;min-height:88px}.player{min-width:125px;padding:9px 13px;background:#ffffff12;border:1px solid #ffffff25;border-radius:15px;text-align:center}.player.active{border:2px solid var(--gold);box-shadow:0 0 18px #ffd65a44}.player .nm{font-weight:750}.player .count{font-size:13px;opacity:.8}.backstack{display:flex;justify-content:center;margin-top:4px}.back{width:17px;height:25px;background:linear-gradient(140deg,#394c83,#101a37);border:1px solid #fff;border-radius:4px;margin-left:-4px}
+#center{display:flex;justify-content:center;align-items:center;gap:26px;min-height:205px;margin:14px auto}.card{width:104px;height:154px;border:5px solid #fff;border-radius:16px;box-shadow:0 7px 18px #0006, inset 0 0 0 1px #0002;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;font-weight:950;user-select:none;text-shadow:none}
+.card .face{position:absolute;z-index:1;display:flex;align-items:center;justify-content:center;width:82%;height:68%;background:#fff;border-radius:50%;transform:rotate(-34deg);box-shadow:0 1px 2px #0002;color:#111;font-size:44px;font-weight:1000;line-height:1}
+.card .corner{position:absolute;color:#fff;font-weight:1000;font-size:17px;line-height:1;text-shadow:0 1px 2px #0007;z-index:2}
+.card .corner.tl{top:7px;left:7px}.card .corner.br{bottom:7px;right:7px;transform:rotate(180deg)}
+.card.red{background:#ed2939}.card.blue{background:#1675d1}.card.yellow{background:#f5c400}.card.green{background:#168b48}
+.card.yellow .corner{color:#19202a;text-shadow:none}
+.card.wild{background:conic-gradient(#ed2939 0 25%,#1675d1 25% 50%,#f5c400 50% 75%,#168b48 75% 100%)}
+.card.wild .face{background:#fff;color:#171717}
+.card .face.action{font-size:39px}
+.pile{width:104px;height:154px;border-radius:15px;border:4px solid white;box-shadow:0 6px 16px #0005;background:linear-gradient(140deg,#243b78,#10192f);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;font-size:23px;font-weight:900}.pile:before{content:"";position:absolute;inset:7px;border:2px solid white;border-radius:10px}.pile span{z-index:1}.pile small{font-size:12px;display:block}
+#status{text-align:center;color:#ffedb0;font-weight:750;min-height:45px;padding:8px;font-size:16px}
+#colorChoice{display:none;justify-content:center;gap:10px;margin:4px auto 12px}#colorChoice button{width:48px;height:48px;border-radius:50%;border:3px solid white}
+.controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:6px}.controls button{border-radius:12px;padding:10px 18px;font-weight:850}.draw{background:#fff;color:#12372e}.uno{background:var(--gold);color:#222;font-size:20px}.controls button:disabled{opacity:.45;cursor:default}
+#handArea{text-align:center;margin-top:9px;font-weight:800}#hand{display:flex;justify-content:center;align-items:flex-end;flex-wrap:wrap;gap:7px;min-height:165px;padding:10px 3px 15px}.handcard{width:79px;height:116px;border-width:3px;cursor:pointer;font-size:30px;transition:transform .16s,filter .16s}.handcard:hover{transform:translateY(-10px)}.handcard.disabled{opacity:.48;filter:grayscale(.3);cursor:default}.handcard.disabled:hover{transform:none}
+#toast{color:#cde8db;font-size:13px;text-align:center;min-height:18px}
+#overlay{display:none;position:fixed;inset:0;background:#0009;z-index:20;align-items:center;justify-content:center;padding:18px}.modal{background:#153e32;border:1px solid #ffffff35;border-radius:22px;padding:26px;text-align:center;width:min(420px,95%);box-shadow:0 18px 50px #0008}.modal h2{font-size:34px;margin:0 0 8px}.modal button{background:var(--gold);padding:12px 22px;border-radius:12px;font-weight:850}
+@media(max-width:600px){header{padding:12px}h1{font-size:20px}main{padding:4px 8px}#center{min-height:175px;gap:18px}.card,.pile{width:82px;height:122px}.card .face{font-size:32px}.pile{font-size:19px}.handcard{width:61px;height:92px;font-size:24px}#hand{gap:5px}.player{min-width:105px;padding:7px 10px}.status{font-size:14px}}
+
+#setup{position:fixed;inset:0;background:radial-gradient(ellipse at center,#24634e,#092a24 75%);z-index:30;display:flex;align-items:center;justify-content:center;padding:18px}
+.setupbox{width:min(520px,96%);border:1px solid #ffffff35;background:#123b30;border-radius:24px;padding:26px;box-shadow:0 20px 60px #0007;text-align:center}
+.setupbox h2{font-size:36px;margin:0 0 4px}.setupbox p{color:#c8e2d7;margin:8px 0 22px}
+.setupgroup{margin:18px 0}.setupgroup strong{display:block;margin-bottom:10px}
+.choices{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}.choices button{padding:10px 16px;border:1px solid #ffffff45;border-radius:12px;background:#ffffff12;color:white;font-weight:750}.choices button.selected{background:#ffd65a;color:#18231d;border-color:#ffd65a}
+#startGame{margin-top:12px;background:#ffd65a;color:#18231d;border-radius:14px;padding:13px 30px;font-weight:900;font-size:18px}
+#dealLayer{position:fixed;inset:0;z-index:28;pointer-events:none;overflow:hidden}
+.deal-hidden{opacity:0!important}
+.handcard,.back{transition:opacity .18s ease}
+.deal-flight{position:fixed;left:0;top:0;width:56px;height:82px;border:3px solid #fff;border-radius:10px;background:linear-gradient(145deg,#4059a1,#111b3d 72%);box-shadow:0 8px 22px #0008;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:1000;font-size:14px;letter-spacing:-1px;text-shadow:0 2px 4px #0008;will-change:left,top,transform,opacity}
+.deal-flight:before{content:"";position:absolute;inset:5px;border:1.5px solid #ffffffd9;border-radius:6px;transform:rotate(-9deg)}
+.deal-flight:after{content:"UNON";position:relative;z-index:1;background:#df3345;border:2px solid white;border-radius:50%;padding:4px 3px;transform:rotate(-17deg);box-shadow:0 2px 4px #0006}
+.deal-flight.cpu-flight{width:34px;height:50px;border-width:2px;border-radius:7px;font-size:9px}
+.deal-flight.cpu-flight:before{inset:3px;border-radius:4px}
+@media(max-width:600px){.deal-flight{width:43px;height:63px;border-width:2px;border-radius:8px}.deal-flight.cpu-flight{width:28px;height:41px}}
+@media(max-width:600px){.setupbox{padding:20px}.setupbox h2{font-size:30px}}
+#setup .rules-group .rule-description{margin:8px auto 0;max-width:380px;color:#fff;font-size:13px;line-height:1.5;text-shadow:0 1px 3px #0008}
+
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 12% 18%,#ed293940 0,transparent 30%),radial-gradient(circle at 88% 22%,#1675d140 0,transparent 30%),radial-gradient(circle at 15% 88%,#f5c40040 0,transparent 30%),radial-gradient(circle at 86% 82%,#25c26a40 0,transparent 30%);animation:drift 10s ease-in-out infinite alternate}
+@keyframes drift{to{transform:scale(1.18) rotate(4deg)}}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+@keyframes pulse{50%{box-shadow:0 0 30px #ffd65add}}
+@keyframes bob{50%{translate:0 -5px}}
+@keyframes unopulse{50%{transform:scale(1.18);box-shadow:0 0 26px #ffd65a}}
+@keyframes hue{to{filter:hue-rotate(360deg)}}
+h1{font-size:32px;font-weight:1000;text-shadow:0 3px 0 #0006}h1 b{display:inline-block;animation:hue 3s linear infinite}
+.setupbox,.modal{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+.player{border-radius:18px;backdrop-filter:blur(4px);transition:transform .3s}.player .av{font-size:28px;line-height:1.1}
+.player.active{transform:translateY(-4px) scale(1.06);animation:pulse 1s ease-in-out infinite;background:#ffd65a22}
+.card:after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,#fff6 0,#fff0 42%);pointer-events:none;z-index:3}
+.card.red .face{color:#ed2939}.card.blue .face{color:#1675d1}.card.yellow .face{color:#d29a00}.card.green .face{color:#168b48}
+#center{position:relative}#topCard{position:relative;width:104px;height:154px;isolation:isolate}
+#topCard:before{content:"";position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px;border-radius:50%;background:radial-gradient(circle,var(--ac,#fff) 0,transparent 66%);opacity:.45;z-index:-1}
+.pile{box-shadow:3px 3px 0 #1a2a5a,6px 6px 0 #101a37,0 12px 22px #0006;transition:transform .2s}.pile:hover{transform:rotate(-4deg) translateY(-5px)}
+#dir{position:absolute;left:50%;top:-6px;transform:translateX(-50%);font-size:30px;color:var(--gold);white-space:nowrap}#dir:after{content:" 進行方向";font-size:12px;opacity:.8}
+#fx{position:absolute;left:50%;top:45%;pointer-events:none;z-index:15}
+.fxt{position:absolute;white-space:nowrap;font-size:54px;font-weight:1000;letter-spacing:2px;-webkit-text-stroke:2px #fff;paint-order:stroke fill;text-shadow:0 5px 0 #0008,0 0 24px currentColor}
+#status{display:table;margin:0 auto;background:#0004;border-radius:999px;padding:9px 24px;min-height:0}
+#colorChoice button{width:58px;height:58px;box-shadow:0 4px 10px #0006;transition:transform .15s;animation:pop .3s backwards}#colorChoice button:hover{transform:scale(1.22)}
+#colorChoice .red{background:#ed2939}#colorChoice .blue{background:#1675d1}#colorChoice .yellow{background:#f5c400}#colorChoice .green{background:#168b48}
+.controls button{box-shadow:0 4px 0 #0004;transition:transform .15s}.controls button:not(:disabled):hover{transform:translateY(-3px) scale(1.05)}.controls button:not(:disabled):active{transform:translateY(2px)}
+.uno{font-size:22px}.uno:not(:disabled){animation:unopulse .6s ease-in-out infinite}
+.handcard,.handcard.disabled{transform:rotate(var(--r,0deg));transition:transform .22s cubic-bezier(.3,1.6,.5,1),opacity .18s,filter .2s,box-shadow .2s}
+.handcard:hover{transform:translateY(-24px) rotate(0) scale(1.15);z-index:9}
+.handcard.playable{box-shadow:0 0 0 2px #ffd65a,0 0 18px #ffd65add,0 7px 18px #0006;animation:bob 1.6s ease-in-out infinite}
+.handcard.disabled{transform:rotate(var(--r,0deg)) scale(.93);opacity:.55;filter:grayscale(.5) brightness(.8)}.handcard.disabled:hover{transform:rotate(var(--r,0deg)) scale(.93)}
+.cf{position:fixed;top:0;width:10px;height:14px;z-index:40;pointer-events:none;border-radius:2px}
+@media(max-width:600px){#topCard{width:82px;height:122px}.fxt{font-size:38px}h1{font-size:24px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+body{background:linear-gradient(180deg,#f4f9ff,#cfe4fb 70%,#b9d7f7);color:#12305a}
+body:before{background:radial-gradient(circle at 12% 18%,#ed293914 0,transparent 30%),radial-gradient(circle at 88% 22%,#1675d122 0,transparent 30%),radial-gradient(circle at 15% 88%,#f5c40026 0,transparent 30%),radial-gradient(circle at 86% 82%,#25c26a1e 0,transparent 30%)}
+h1{text-shadow:0 2px 0 #fff}h1 b{color:#f0a000}
+#restart{background:#fff;border-color:#12305a44;color:#12305a;box-shadow:0 2px 0 #12305a22}
+.player{background:#ffffffe0;border-color:#12305a22;box-shadow:0 3px 10px #12305a18}.player.active{background:#fff6cf;border-color:#f0a000}
+.back{box-shadow:0 0 0 1px #12305a66}
+#status{background:#fff;color:#12305a;box-shadow:0 2px 8px #12305a22}#toast{color:#4a6a96}
+.card{box-shadow:0 0 0 1px #12305a33,0 7px 16px #12305a44}
+#dir{color:#e08a00}.fxt{-webkit-text-stroke:2px #12305a}
+#setup{background:linear-gradient(180deg,#f4f9ff,#bcd9f8)}.setupbox,.modal{background:#fff;color:#12305a;border-color:#12305a22}.setupbox p{color:#4a6a96}
+.choices button{background:#eef5ff;color:#12305a;border-color:#12305a33}.choices button.selected{background:#ffd65a;color:#18231d;border-color:#e0b020}
+#overlay{background:#12305a88}.draw{border:1px solid #12305a33}
+#onlineBtn{margin:12px 0 0 8px;padding:13px 18px;border-radius:14px;border:2px dashed #12305a55;background:transparent;color:#12305a99;font-weight:800}
+#onlineBtn:not(:disabled){border:2px solid #1675d1;color:#fff;background:#1675d1;cursor:pointer}#onlineBtn:disabled{cursor:default}
+.controls #playBtn{background:#1675d1;color:#fff;font-size:18px;animation:unopulse .8s ease-in-out infinite}
+.handcard.sel{transform:translateY(-28px) rotate(0) scale(1.12);box-shadow:0 0 0 3px #12305a,0 0 22px #ffd65a;animation:none;z-index:8}
+
+#setup{background:radial-gradient(circle at 50% 38%,#4a9bff,#1749a8 78%);overflow:hidden}
+#setup:before{content:"";position:absolute;inset:-60%;background:repeating-conic-gradient(#ffffff14 0 8deg,transparent 8deg 16deg);animation:rays 50s linear infinite}
+@keyframes rays{to{transform:rotate(360deg)}}@keyframes hop{50%{translate:0 -14px}}@keyframes floaty{50%{translate:0 -18px;rotate:6deg}}
+#setup .setupbox{position:relative;z-index:2;background:none;border:0;box-shadow:none;color:#fff;padding:10px}
+.logo{display:flex;justify-content:center;gap:10px;margin:0 0 10px}
+.logo span{display:flex;align-items:center;justify-content:center;width:76px;height:108px;border:6px solid #fff;border-radius:16px;font-size:62px;font-weight:1000;color:#fff;box-shadow:0 8px 0 #0004,0 14px 24px #0004;transform:rotate(var(--r));animation:hop 1.8s ease-in-out infinite}
+.logo .r{background:#ed2939;--r:-8deg}.logo .b{background:#1675d1;--r:4deg;animation-delay:.15s}.logo .y{background:#f5c400;color:#19202a;--r:-4deg;animation-delay:.3s}.logo .g{background:#168b48;--r:7deg;animation-delay:.45s}
+#setup .tag{color:#fff;font-weight:800;font-size:17px;text-shadow:0 2px 0 #0005;margin:6px 0 20px}
+#setup .setupgroup{margin:14px 0}#setup .setupgroup strong{color:#fff;text-shadow:0 2px 0 #0005;font-size:15px}
+#setup .choices button{background:#ffffff26;color:#fff;border:2px solid #ffffff88;border-radius:999px;padding:10px 22px;font-size:17px;transition:transform .15s}
+#setup .choices button:hover{transform:scale(1.08)}#setup .choices button.selected{background:#ffd65a;color:#18231d;border-color:#fff;transform:scale(1.1);box-shadow:0 4px 0 #c98f00}
+#setup #startGame{margin-top:18px;padding:16px 58px;font-size:30px;border-radius:999px;background:#ffd65a;color:#18231d;box-shadow:0 8px 0 #c98f00,0 14px 26px #0005;transition:transform .12s,box-shadow .12s;animation:unopulse 1.2s ease-in-out infinite}
+#setup #startGame:hover{transform:translateY(-3px)}#setup #startGame:active{transform:translateY(6px);box-shadow:0 2px 0 #c98f00}
+#setup #onlineBtn{margin-top:18px;border:2px dashed #ffffff99;background:transparent;color:#ffffffcc;border-radius:999px}#setup #onlineBtn:not(:disabled){border:2px solid #fff;background:#fff;color:#1749a8}
+.fc{position:absolute;left:var(--x);top:var(--y);z-index:1;width:72px;height:106px;border:4px solid #fff;border-radius:12px;background:var(--c);transform:rotate(var(--r));display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-weight:1000;font-size:30px;box-shadow:0 8px 16px #0005;animation:floaty 5s ease-in-out infinite;animation-delay:var(--d)}
+@media(max-width:600px){.logo span{width:56px;height:80px;font-size:44px}.fc{width:50px;height:74px;font-size:22px;opacity:.6}.fc:nth-child(n+7){display:none}#setup #startGame{font-size:26px;padding:14px 44px}}
+
+.card{box-shadow:0 0 0 2px #12305a,0 8px 16px #12305a55}
+.card.red{--cc:#a50f1c}.card.blue{--cc:#0d4a94}.card.yellow{--cc:#b58500}.card.green{--cc:#0c5a2c}
+.card .face{box-shadow:inset 0 0 0 3px var(--cc,#12192b),0 2px 4px #0004;text-shadow:0 2px 0 #0002}
+.card .corner{font-size:19px;-webkit-text-stroke:3px #000a;paint-order:stroke fill;text-shadow:none}
+.handcard .corner{font-size:15px;-webkit-text-stroke:2.5px #000a}
+.card.yellow .corner{color:#19202a;-webkit-text-stroke:3px #fff}
+.card.wild .face{background:#12192b;color:#fff;box-shadow:inset 0 0 0 3px #ffd65a,0 2px 4px #0004;text-shadow:0 2px 0 #000}
+.pile{box-shadow:0 0 0 2px #12305a,3px 3px 0 #1a2a5a,6px 6px 0 #101a37,0 12px 22px #0006}
+.deal-flight{box-shadow:0 0 0 2px #12305a,0 8px 22px #0008}
+.handcard.playable{box-shadow:0 0 0 2px #12305a,0 0 0 5px #ffd65a,0 0 18px #ffd65add}
+
+#setup #rankBtn{margin:18px 0 0 8px;padding:13px 18px;border-radius:999px;border:2px solid #fff;background:#fff;color:#1749a8;font-weight:800;cursor:pointer}
+#rankList{list-style:none;padding:0;margin:10px 0}#rankList li{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:10px;background:#eef5ff;margin:5px 0;font-weight:750;text-align:left}#rankList li b{min-width:34px;text-align:center}#rankList li span{flex:1}#rankList li em{font-style:normal;color:#1675d1}/* UNON setup: compact vertical spacing without resizing option buttons */
+#setup .setupgroup{margin:7px 0}
+#setup .setupgroup strong{margin-bottom:5px}
+#setup .rules-group{margin:7px 0 8px}
+#setup .rules-group .rule-description{margin:3px auto 0;font-size:12px;line-height:1.25;max-width:380px}
+
+/* UNON play screen: compact vertical layout */
+header{padding:8px 16px}
+main{padding:2px 12px 10px}
+#players{min-height:64px;gap:8px}
+.player{padding:6px 10px}
+.player .av{font-size:24px}
+.player .count{font-size:12px}
+#center{min-height:164px;margin:4px auto;gap:22px}
+#status{padding:6px 18px}
+#colorChoice{margin:2px auto 6px}
+#colorChoice button{width:50px;height:50px}
+.controls{gap:8px;margin:4px}
+.controls button{padding:8px 15px}
+#handArea{margin-top:5px}
+#hand{min-height:112px;padding:5px 2px 7px;gap:5px}
+.handcard{width:68px;height:100px;font-size:26px}
+#toast{min-height:14px}
+@media(max-width:600px){
+ header{padding:7px 10px}
+ main{padding:2px 6px 8px}
+ #players{min-height:0;gap:6px}
+ .player{padding:5px 7px;min-width:100px}
+ #center{min-height:132px;margin:2px auto;gap:14px}
+ #status{font-size:14px;padding:5px 12px}
+ #colorChoice{margin:2px auto 5px}
+ #colorChoice button{width:44px;height:44px}
+ .controls{gap:6px;margin:3px}
+ .controls button{padding:7px 11px;font-size:14px}
+ #handArea{margin-top:4px}
+ #hand{min-height:104px;padding:4px 2px 5px;gap:4px}
+ .handcard{width:61px;height:92px;font-size:24px}
+ #toast{min-height:12px}
+}
+/* End compact play screen */
+
+ .finish-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}.finish-actions button{min-width:140px}
+@media(max-width:600px){.finish-actions button{min-width:120px;padding:10px 14px}}
+
+/* Online panel retains the current KURO GAMES matchmaking and ranking UI. */
+#hub{position:fixed;z-index:45;inset:0;width:min(580px,calc(100% - 28px));max-height:calc(100dvh - 28px);overflow:auto;margin:auto;padding:22px;background:linear-gradient(145deg,#1749a8f7,#092a24f7);border:1px solid #ffffff66;border-radius:22px;box-shadow:0 22px 65px #0009;color:#fff}
+#hub h2{margin:0 0 14px;text-align:center;font-size:25px}
+#hubTabs{display:flex;gap:8px;margin:0 0 16px}
+#hubTabs .tab{flex:1;min-width:0;border:1px solid #ffffff77;border-radius:999px;background:#ffffff22;color:#fff;font-weight:850}
+#hubTabs .tab[aria-selected=true]{background:var(--gold);color:#18231d;border-color:#fff}
+#hub [id^="pane-"]{padding:5px 0}
+#hub [id^="pane-"] p{color:#e2edff;font-size:13px;line-height:1.55}
+#hub .choice-row{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0 13px}
+#hub .choice-row button{flex:1 1 90px;padding:9px 12px;border:1px solid #ffffff66;border-radius:12px;background:#ffffff20;color:#fff;font-weight:800}
+#hub .choice-row button.selected{background:var(--gold);color:#18231d;border-color:#fff}
+#hub .field{display:block;width:100%;min-height:46px;margin-top:12px;padding:9px 12px;border:1px solid #ffffff66;border-radius:12px;background:#092a2488;color:#fff;font-size:16px}
+#hub [hidden]{display:none!important}
+#hub #hubhome{width:100%;margin-top:12px;padding:11px 14px;border:1px solid #ffffff77;border-radius:12px;background:#fff;color:#1749a8;font-weight:900}
+#hub #rcode{display:block;padding:10px;text-align:center;font-size:24px;letter-spacing:4px;color:var(--gold)}
+#hub #rkl{padding-left:24px;color:#fff}
+@media(max-width:600px){#hub{padding:16px;border-radius:18px}#hub h2{font-size:21px}}
+
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap"><style id="unon-seven-online-theme">
+/* Seven Narabe-inspired theme: online lobby only. Keep UNON title and play board untouched. */
+#hub,#hub *{box-sizing:border-box}
+#hub{
+  position:fixed;z-index:45;inset:0;width:min(700px,calc(100% - 24px));
+  max-height:calc(100dvh - 24px);overflow:auto;margin:auto;
+  padding:16px;background:#2347c8;color:#fff6e0;
+  border:0;border-radius:0;box-shadow:none;
+  font-family:'M PLUS Rounded 1c','Hiragino Maru Gothic ProN','Yu Gothic',system-ui,sans-serif;
+}
+#hub h2{
+  margin:0 0 12px;text-align:left;padding:0 2px 5px;
+  color:#ffcc33;font-family:'Dela Gothic One','Hiragino Maru Gothic ProN',system-ui,sans-serif;
+  font-weight:400;font-size:1.25rem;letter-spacing:.06em;
+  text-shadow:3px 0 0 #131325,-3px 0 0 #131325,0 3px 0 #131325,0 -3px 0 #131325,0 5px 0 #131325;
+}
+#hubTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}
+#hubTabs .tab{
+  min-width:0;padding:8px 4px;border:2.5px solid #131325;border-radius:8px;
+  background:#fff6e0;color:#131325;font-family:'Dela Gothic One',system-ui,sans-serif;
+  font-size:.82rem;font-weight:400;box-shadow:0 3px 0 #131325;
+}
+#hubTabs .tab[aria-selected=true]{
+  background:#ffcc33;color:#131325;transform:translateY(3px);box-shadow:none;
+}
+#hub [id^="pane-"]{
+  padding:12px;background:#fff6e0;color:#131325;
+  border:2.5px solid #131325;border-radius:12px;box-shadow:0 4px 0 #131325;
+}
+#hub [id^="pane-"] p{color:#454560;font-size:.84rem;line-height:1.5;font-weight:750}
+#hub [id^="pane-"] .desc{color:#454560}
+#hub .choice-row{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}
+#hub .choice-row button{
+  flex:1 1 90px;min-width:0;padding:8px 10px;min-height:40px;
+  border:2.5px solid #131325;border-radius:8px;background:#fffbea;color:#131325;
+  font-size:.86rem;font-weight:900;box-shadow:0 3px 0 #131325;
+}
+#hub .choice-row button.selected,#hub .choice-row button[aria-pressed=true]{
+  background:#ffcc33;color:#131325;
+}
+#hub .choice-row button:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
+#hub #mfind,#hub #rmake,#hub #rjbtn{background:#e2371f;color:#fff}
+#hub #mready,#hub #rready{background:#3ddc97;color:#131325}
+#hub #mgo,#hub #rgo{background:#ffcc33;color:#131325}
+#hub #mcancel,#hub #mleave,#hub #rleave{background:#e8ecff;color:#131325}
+#hub #mslots,#hub #rslots{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0;
+}
+#hub .slot{
+  min-width:0;min-height:82px;padding:7px 3px;border:2px dashed #9aa3c7;
+  border-radius:9px;background:#fffbea;color:#131325;box-shadow:none;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  gap:4px;text-align:center;font-size:.7rem;font-weight:850;
+}
+#hub .slot.on{border:2.5px solid #131325;background:#fffbea;box-shadow:0 3px 0 #131325}
+#hub .slot .room-avatar{width:42px;height:42px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#e6edff;border:2px solid #b7c9f5;flex-shrink:0}
+#hub .slot .room-avatar-img{width:100%;height:100%;object-fit:cover}#hub .slot .room-avatar-fallback{font-size:1.1rem;font-weight:900;color:#2354a6}
+#hub .slot .room-player-name{max-width:100%;font-size:.7rem;color:#131325}
+#hub .slot .room-status{font-size:.58rem}
+#hub #mstat,#hub #rmsg{
+  margin:8px 0 2px;padding:8px 10px;min-height:36px;border:2px solid #c5cbe3;
+  border-radius:8px;background:#fffbea;color:#131325;font-size:.78rem;font-weight:850;
+}
+#hub .field{
+  width:100%;min-height:44px;padding:8px 12px;margin:8px 0 0;
+  border:2.5px solid #131325;border-radius:8px;background:#fff;color:#131325;
+  font:900 1rem 'M PLUS Rounded 1c',system-ui,sans-serif;letter-spacing:.18em;text-align:center;
+}
+#hub #rmade{margin-top:10px;padding:10px;background:#fffbea;border:2px solid #c5cbe3;border-radius:9px}
+#hub #rcode{
+  display:block;padding:8px 5px;text-align:center;border:2px solid #131325;
+  border-radius:8px;background:#1a339a;color:#ffcc33;
+  font-family:'Dela Gothic One',system-ui,sans-serif;font-size:1.6rem;letter-spacing:.2em;
+  box-shadow:0 3px 0 #131325;
+}
+#hub #rcopy{background:#fff6e0;color:#131325}
+#hub #rkl{padding-left:25px;margin:8px 0;color:#131325}
+#hub #rkl li{padding:6px 8px;margin:4px 0;border-radius:6px;background:#fffbea;color:#131325;font-weight:850}
+#hub #rkme{padding:8px;background:#fffbea;border-radius:7px;color:#454560}
+#hub #hubhome{
+  width:100%;margin-top:10px;padding:10px 14px;border:2.5px solid #131325;
+  border-radius:8px;background:#fff6e0;color:#131325;font-weight:900;
+  box-shadow:0 3px 0 #131325;
+}
+#hub [hidden]{display:none!important}
+@media(max-width:600px){
+  #hub{width:calc(100% - 14px);max-height:calc(100dvh - 14px);padding:10px}
+  #hub [id^="pane-"]{padding:9px}
+  #hub .choice-row{gap:5px}
+  #hub .choice-row button{flex:1 1 calc(50% - 5px);padding:7px 6px;font-size:.78rem}
+  #hub #mslots,#hub #rslots{gap:4px}
+  #hub .slot{min-height:72px;padding:5px 2px}
+}
+/* Live online match only — Seven Narabe palette and panel treatment */
+body.unon-online-match{
+  background:#2347c8!important;color:#fff6e0!important;
+  font-family:'M PLUS Rounded 1c','Hiragino Maru Gothic ProN','Yu Gothic',system-ui,sans-serif!important;
+}
+body.unon-online-match:before{
+  inset:-56px 0 0 -56px!important;z-index:0!important;pointer-events:none!important;
+  background-image:linear-gradient(45deg,rgba(255,255,255,.06) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.06) 50%,rgba(255,255,255,.06) 75%,transparent 75%)!important;
+  background-size:56px 56px!important;animation:unonSevenStripe 6s linear infinite!important;
+}
+body.unon-online-match>header,body.unon-online-match>main{position:relative;z-index:1}
+body.unon-online-match>header{
+  max-width:700px;margin:0 auto;padding:8px 14px;color:#fff6e0;
+}
+body.unon-online-match>header h1{
+  color:#ffcc33;font-family:'Dela Gothic One','Hiragino Maru Gothic ProN',system-ui,sans-serif;
+  font-size:1.25rem;letter-spacing:.06em;text-shadow:3px 0 0 #131325,-3px 0 0 #131325,0 3px 0 #131325,0 -3px 0 #131325,0 5px 0 #131325;
+}
+body.unon-online-match>header h1 b{color:#ffcc33;animation:none}
+body.unon-online-match #restart{
+  background:#fff6e0;color:#131325;border:2.5px solid #131325;
+  border-radius:8px;box-shadow:0 3px 0 #131325;font-weight:900;
+}
+body.unon-online-match>main{
+  max-width:700px;margin:0 auto;padding:4px 12px 12px;
+  display:flex;flex-direction:column;gap:8px;
+}
+body.unon-online-match #players{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;min-height:0;align-items:stretch;
+}
+body.unon-online-match #players .player{
+  min-width:0;padding:6px 5px;background:#fff6e0;color:#131325;
+  border:2.5px solid #131325;border-radius:9px;box-shadow:0 3px 0 #131325;
+  text-align:center;backdrop-filter:none;
+}
+body.unon-online-match #players .player.active{
+  background:#ffcc33;border:2.5px solid #131325;box-shadow:0 3px 0 #131325;
+  transform:translateY(-2px);animation:unonSevenHop .7s ease-in-out infinite;
+}
+body.unon-online-match #players .player .nm{font-weight:900;color:#131325}
+body.unon-online-match #players .player .count{font-size:.7rem;color:#454560;opacity:1;font-weight:800}
+body.unon-online-match #players .back{border:2px solid #131325;background:linear-gradient(140deg,#365bd0,#172d89)}
+body.unon-online-match #center{
+  min-height:154px;margin:0 auto;width:100%;gap:16px;padding:9px 8px;
+  background:#1a339a;border:2.5px solid #131325;border-radius:11px;
+  box-shadow:0 4px 0 #131325;
+}
+body.unon-online-match #center .pile{
+  border:2.5px solid #131325;border-radius:8px;
+  background:linear-gradient(140deg,#365bd0,#142a80);
+  box-shadow:0 3px 0 #131325,inset 0 0 0 2px #ffffff66;
+}
+body.unon-online-match #center .card{
+  border:4px solid #131325;border-radius:8px;
+  box-shadow:0 3px 0 #131325,0 0 0 2px #fff6e0;
+}
+body.unon-online-match #status{
+  display:flex;align-items:center;justify-content:center;width:max-content;
+  max-width:100%;margin:0 auto;min-height:38px;padding:6px 12px;
+  background:#fff6e0;color:#131325;border:2.5px solid #131325;
+  border-radius:9px;box-shadow:0 3px 0 #131325;font-size:.86rem;font-weight:900;
+}
+body.unon-online-match #toast{color:#dbe3ff;font-weight:800}
+body.unon-online-match .controls button{
+  border:2.5px solid #131325;border-radius:8px;
+  box-shadow:0 3px 0 #131325;font-weight:900;
+}
+body.unon-online-match .controls .draw{background:#fff6e0;color:#131325}
+body.unon-online-match .controls .uno{background:#ffcc33;color:#131325}
+body.unon-online-match .controls #playBtn{background:#e2371f;color:#fff}
+body.unon-online-match #handArea{
+  margin-top:0;padding:8px 8px 5px;background:#fff6e0;color:#131325;
+  border:2.5px solid #131325;border-radius:11px;box-shadow:0 4px 0 #131325;
+  font-family:'Dela Gothic One','Hiragino Maru Gothic ProN',system-ui,sans-serif;
+}
+body.unon-online-match #hand{min-height:100px;padding:7px 2px 5px;gap:5px}
+body.unon-online-match #hand .handcard{
+  border:3px solid #131325;border-radius:7px;box-shadow:0 3px 0 #131325;
+}
+body.unon-online-match #hand .handcard.playable{box-shadow:0 0 0 3px #ffcc33,0 3px 0 #131325}
+body.unon-online-match #overlay{background:rgba(19,19,37,.66)}
+body.unon-online-match #overlay .modal{
+  background:#fff6e0;color:#131325;border:2.5px solid #131325;
+  border-radius:12px;box-shadow:0 5px 0 #131325;
+}
+body.unon-online-match #overlay .modal h2{
+  font-family:'Dela Gothic One',system-ui,sans-serif;color:#e2371f;font-size:1.4rem;
+}
+body.unon-online-match #overlay .modal button{
+  border:2.5px solid #131325;border-radius:8px;background:#ffcc33;color:#131325;
+  box-shadow:0 3px 0 #131325;font-weight:900;
+}
+@media(max-width:600px){
+  body.unon-online-match>header{padding:7px 9px}
+  body.unon-online-match>main{padding:3px 7px 9px;gap:6px}
+  body.unon-online-match #players{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  body.unon-online-match #center{min-height:126px;padding:7px 5px;gap:12px}
+  body.unon-online-match #center .card,body.unon-online-match #center .pile{width:82px;height:122px}
+  body.unon-online-match #topCard{width:82px;height:122px}
+  body.unon-online-match #status{font-size:.8rem;padding:5px 9px}
+  body.unon-online-match .controls{gap:5px;margin:3px}
+  body.unon-online-match .controls button{padding:7px 9px;font-size:.8rem}
+  body.unon-online-match #handArea{padding:7px 6px 4px}
+  body.unon-online-match #hand{min-height:91px;gap:4px;padding:6px 1px 4px}
+  body.unon-online-match #hand .handcard{width:clamp(42px,12vw,60px);height:auto;aspect-ratio:5/7}
+}
+@media(prefers-reduced-motion:reduce){body.unon-online-match:before,body.unon-online-match #players .player.active{animation:none!important}}
+head>
+
+/* Live online match only — Seven Narabe palette and panel treatment */
+body.unon-online-match{background:#2347c8!important;color:#fff6e0!important;font-family:'M PLUS Rounded 1c','Hiragino Maru Gothic ProN','Yu Gothic',system-ui,sans-serif!important}
+body.unon-online-match:before{inset:-56px 0 0 -56px!important;z-index:0!important;pointer-events:none!important;background-image:linear-gradient(45deg,rgba(255,255,255,.06) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.06) 50%,rgba(255,255,255,.06) 75%,transparent 75%)!important;background-size:56px 56px!important;animation:unonSevenStripe 6s linear infinite!important}
+body.unon-online-match>header,body.unon-online-match>main{position:relative;z-index:1}
+body.unon-online-match>header{max-width:700px;margin:0 auto;padding:8px 14px;color:#fff6e0}
+body.unon-online-match>header h1{color:#ffcc33;font-family:'Dela Gothic One','Hiragino Maru Gothic ProN',system-ui,sans-serif;font-size:1.25rem;letter-spacing:.06em;text-shadow:3px 0 0 #131325,-3px 0 0 #131325,0 3px 0 #131325,0 -3px 0 #131325,0 5px 0 #131325}
+body.unon-online-match>header h1 b{color:#ffcc33;animation:none}
+body.unon-online-match #restart{background:#fff6e0;color:#131325;border:2.5px solid #131325;border-radius:8px;box-shadow:0 3px 0 #131325;font-weight:900}
+body.unon-online-match>main{max-width:700px;margin:0 auto;padding:4px 12px 12px;display:flex;flex-direction:column;gap:8px}
+body.unon-online-match #players{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;min-height:0;align-items:stretch}
+body.unon-online-match #players .player{min-width:0;padding:6px 5px;background:#fff6e0;color:#131325;border:2.5px solid #131325;border-radius:9px;box-shadow:0 3px 0 #131325;text-align:center;backdrop-filter:none}
+body.unon-online-match #players .player.active{background:#ffcc33;border:2.5px solid #131325;box-shadow:0 3px 0 #131325;transform:translateY(-2px);animation:unonSevenHop .7s ease-in-out infinite}
+body.unon-online-match #players .player .nm{font-weight:900;color:#131325}
+body.unon-online-match #players .player .count{font-size:.7rem;color:#454560;opacity:1;font-weight:800}
+body.unon-online-match #players .back{border:2px solid #131325;background:linear-gradient(140deg,#365bd0,#172d89)}
+body.unon-online-match #center{min-height:154px;margin:0 auto;width:100%;gap:16px;padding:9px 8px;background:#1a339a;border:2.5px solid #131325;border-radius:11px;box-shadow:0 4px 0 #131325}
+body.unon-online-match #center .pile{border:2.5px solid #131325;border-radius:8px;background:linear-gradient(140deg,#365bd0,#142a80);box-shadow:0 3px 0 #131325,inset 0 0 0 2px #ffffff66}
+body.unon-online-match #center .card{border:4px solid #131325;border-radius:8px;box-shadow:0 3px 0 #131325,0 0 0 2px #fff6e0}
+body.unon-online-match #status{display:flex;align-items:center;justify-content:center;width:max-content;max-width:100%;margin:0 auto;min-height:38px;padding:6px 12px;background:#fff6e0;color:#131325;border:2.5px solid #131325;border-radius:9px;box-shadow:0 3px 0 #131325;font-size:.86rem;font-weight:900}
+body.unon-online-match #toast{color:#dbe3ff;font-weight:800}
+body.unon-online-match .controls button{border:2.5px solid #131325;border-radius:8px;box-shadow:0 3px 0 #131325;font-weight:900}
+body.unon-online-match .controls .draw{background:#fff6e0;color:#131325}
+body.unon-online-match .controls .uno{background:#ffcc33;color:#131325}
+body.unon-online-match .controls #playBtn{background:#e2371f;color:#fff}
+body.unon-online-match #handArea{margin-top:0;padding:8px 8px 5px;background:#fff6e0;color:#131325;border:2.5px solid #131325;border-radius:11px;box-shadow:0 4px 0 #131325;font-family:'Dela Gothic One','Hiragino Maru Gothic ProN',system-ui,sans-serif}
+body.unon-online-match #hand{min-height:100px;padding:7px 2px 5px;gap:5px}
+body.unon-online-match #hand .handcard{border:3px solid #131325;border-radius:7px;box-shadow:0 3px 0 #131325}
+body.unon-online-match #hand .handcard.playable{box-shadow:0 0 0 3px #ffcc33,0 3px 0 #131325}
+body.unon-online-match #overlay{background:rgba(19,19,37,.66)}
+body.unon-online-match #overlay .modal{background:#fff6e0;color:#131325;border:2.5px solid #131325;border-radius:12px;box-shadow:0 5px 0 #131325}
+body.unon-online-match #overlay .modal h2{font-family:'Dela Gothic One',system-ui,sans-serif;color:#e2371f;font-size:1.4rem}
+body.unon-online-match #overlay .modal button{border:2.5px solid #131325;border-radius:8px;background:#ffcc33;color:#131325;box-shadow:0 3px 0 #131325;font-weight:900}
+@media(max-width:600px){
+body.unon-online-match>header{padding:7px 9px}
+body.unon-online-match>main{padding:3px 7px 9px;gap:6px}
+body.unon-online-match #players{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+body.unon-online-match #center{min-height:126px;padding:7px 5px;gap:12px}
+body.unon-online-match #center .card,body.unon-online-match #center .pile{width:82px;height:122px}
+body.unon-online-match #topCard{width:82px;height:122px}
+body.unon-online-match #status{font-size:.8rem;padding:5px 9px}
+body.unon-online-match .controls{gap:5px;margin:3px}
+body.unon-online-match .controls button{padding:7px 9px;font-size:.8rem}
+body.unon-online-match #handArea{padding:7px 6px 4px}
+body.unon-online-match #hand{min-height:91px;gap:4px;padding:6px 1px 4px}
+body.unon-online-match #hand .handcard{width:clamp(42px,12vw,60px);height:auto;aspect-ratio:5/7}
+}
+@media(prefers-reduced-motion:reduce){body.unon-online-match:before,body.unon-online-match #players .player.active{animation:none!important}}
+</style><style id="unon-uno-color-theme">$uno_css$
+/* UNON-inspired colorful card-table skin — keep layout and Seven Narabe avatars */
+body.unon-online-match{
+  background:
+    radial-gradient(circle at 12% 12%,rgba(237,41,57,.20),transparent 28%),
+    radial-gradient(circle at 88% 14%,rgba(22,117,209,.22),transparent 28%),
+    radial-gradient(circle at 14% 88%,rgba(245,196,0,.16),transparent 30%),
+    radial-gradient(circle at 88% 86%,rgba(22,139,72,.19),transparent 30%),
+    linear-gradient(145deg,#17213a,#0b1224 76%)!important;
+  color:#f7f8fc!important;
+}
+body.unon-online-match:before{
+  background:
+    radial-gradient(circle at 12% 18%,#ed293930 0,transparent 30%),
+    radial-gradient(circle at 88% 22%,#1675d130 0,transparent 30%),
+    radial-gradient(circle at 15% 88%,#f5c40025 0,transparent 30%),
+    radial-gradient(circle at 86% 82%,#168b4830 0,transparent 30%)!important;
+  background-size:cover!important;
+  animation:unonUnoGlow 12s ease-in-out infinite alternate!important;
+}
+@keyframes unonUnoGlow{to{transform:scale(1.07) rotate(2deg)}}
+body.unon-online-match>header h1{
+  color:#fff!important;
+  text-shadow:0 2px 0 #0008,0 0 16px #2389e866!important;
+  letter-spacing:.08em;
+}
+body.unon-online-match>header h1 b{
+  display:inline-block;color:#ffd43b!important;
+  text-shadow:0 0 0 transparent!important;
+}
+body.unon-online-match #restart{
+  background:#fff!important;color:#17213a!important;
+  border:2px solid #fff!important;border-radius:999px!important;
+  box-shadow:0 3px 0 #050b18!important;
+}
+body.unon-online-match #players .player{
+  background:linear-gradient(160deg,#fff,#e9edf5)!important;
+  border:2px solid #fff!important;border-radius:14px!important;
+  box-shadow:0 4px 0 #050b18,0 7px 16px #0004!important;
+}
+body.unon-online-match #players .player:nth-child(4n+1){border-bottom:5px solid #ed2939!important}
+body.unon-online-match #players .player:nth-child(4n+2){border-bottom:5px solid #1675d1!important}
+body.unon-online-match #players .player:nth-child(4n+3){border-bottom:5px solid #f5c400!important}
+body.unon-online-match #players .player:nth-child(4n){border-bottom:5px solid #168b48!important}
+body.unon-online-match #players .player.active{
+  background:#fff6d6!important;border-color:#ffd43b!important;
+  box-shadow:0 4px 0 #050b18,0 0 0 3px #ffd43b66,0 0 22px #ffd43b55!important;
+}
+body.unon-online-match #center{
+  background:
+    radial-gradient(ellipse at 50% 45%,#2b4166,#14213b 74%)!important;
+  border:3px solid #f7f8fc!important;border-radius:22px!important;
+  box-shadow:0 5px 0 #050b18,0 12px 28px #0006!important;
+}
+body.unon-online-match #center .pile{
+  background:linear-gradient(145deg,#e92b3c,#9d152a)!important;
+  border:4px solid #fff!important;border-radius:14px!important;
+  color:#fff!important;text-shadow:0 2px 0 #5b1020!important;
+  box-shadow:0 4px 0 #050b18,inset 0 0 0 2px #ffffff66!important;
+}
+body.unon-online-match #center .pile:before{
+  border:2px solid #ffffffb8!important;border-radius:9px!important;
+}
+body.unon-online-match #center .card{
+  border:4px solid #fff!important;border-radius:15px!important;
+  box-shadow:0 5px 0 #050b18,0 0 0 2px #10182b!important;
+}
+body.unon-online-match #status{
+  background:#fff!important;color:#17213a!important;
+  border:2px solid #fff!important;border-radius:999px!important;
+  box-shadow:0 3px 0 #050b18,0 0 14px #ffffff22!important;
+}
+body.unon-online-match #handArea{
+  background:linear-gradient(180deg,#fff,#edf1f8)!important;
+  color:#17213a!important;border:2px solid #fff!important;
+  border-radius:17px!important;box-shadow:0 5px 0 #050b18,0 10px 25px #0004!important;
+}
+body.unon-online-match #hand .handcard{
+  border:3px solid #fff!important;border-radius:10px!important;
+  box-shadow:0 4px 0 #11182a,0 5px 12px #0004!important;
+}
+body.unon-online-match #hand .handcard.playable{
+  box-shadow:0 0 0 3px #ffd43b,0 4px 0 #11182a,0 0 18px #ffd43b88!important;
+}
+body.unon-online-match .controls button{
+  border:2px solid #fff!important;border-radius:999px!important;
+  box-shadow:0 4px 0 #050b18!important;font-weight:950!important;
+}
+body.unon-online-match .controls .draw{
+  background:#1675d1!important;color:#fff!important;
+}
+body.unon-online-match .controls .uno{
+  background:#ed2939!important;color:#fff!important;
+  font-size:1.08rem!important;letter-spacing:.04em;
+}
+body.unon-online-match .controls #playBtn{
+  background:#168b48!important;color:#fff!important;
+}
+body.unon-online-match #colorChoice button{
+  border:3px solid #fff!important;box-shadow:0 3px 0 #050b18,0 5px 12px #0005!important;
+}
+body.unon-online-match #overlay .modal{
+  background:linear-gradient(150deg,#fff,#e9edf5)!important;
+  color:#17213a!important;border:3px solid #fff!important;border-radius:20px!important;
+  box-shadow:0 7px 0 #050b18,0 18px 42px #0007!important;
+}
+body.unon-online-match #overlay .modal h2{color:#ed2939!important}
+body.unon-online-match #overlay .modal button{
+  border:2px solid #fff!important;border-radius:999px!important;
+  box-shadow:0 4px 0 #050b18!important;
+}
+body.unon-online-match #overlay .modal #again{background:#ed2939!important;color:#fff!important}
+body.unon-online-match #overlay .modal #homeBtn{background:#1675d1!important;color:#fff!important}
+/* Online lobby: navy felt background with classic four-color controls */
+#hub{
+  background:
+    radial-gradient(circle at 8% 8%,rgba(237,41,57,.20),transparent 30%),
+    radial-gradient(circle at 92% 12%,rgba(22,117,209,.22),transparent 30%),
+    radial-gradient(circle at 12% 92%,rgba(245,196,0,.17),transparent 30%),
+    radial-gradient(circle at 90% 88%,rgba(22,139,72,.20),transparent 30%),
+    linear-gradient(145deg,#17213a,#0b1224 78%)!important;
+  color:#fff!important;border:2px solid #fff!important;border-radius:22px!important;
+  box-shadow:0 7px 0 #050b18,0 22px 60px #0009!important;
+}
+#hub h2{
+  color:#fff!important;
+  text-shadow:0 2px 0 #0008,0 0 14px #2389e866!important;
+}
+#hubTabs .tab{color:#fff!important;border:2px solid #fff!important;border-radius:999px!important;box-shadow:0 3px 0 #050b18!important}
+#hubTabs #tab-match{background:#ed2939!important}
+#hubTabs #tab-room{background:#1675d1!important}
+#hubTabs #tab-rank{background:#168b48!important}
+#hubTabs .tab[aria-selected=true]{
+  background:#f5c400!important;color:#17213a!important;border-color:#fff!important;
+  box-shadow:0 0 0 #050b18!important;
+}
+#hub [id^="pane-"]{
+  background:linear-gradient(160deg,#fff,#e9edf5)!important;
+  color:#17213a!important;border:2px solid #fff!important;
+  border-radius:17px!important;box-shadow:0 5px 0 #050b18!important;
+}
+#hub [id^="pane-"] p,#hub [id^="pane-"] .desc{color:#526079!important}
+#hub .choice-row button{
+  border:2px solid #fff!important;border-radius:999px!important;
+  box-shadow:0 3px 0 #17213a!important;
+}
+#hub #mfind,#hub #rmake,#hub #rjbtn{background:#ed2939!important;color:#fff!important}
+#hub #mready,#hub #rready{background:#168b48!important;color:#fff!important}
+#hub #mgo,#hub #rgo{background:#f5c400!important;color:#17213a!important}
+#hub #mcancel,#hub #mleave,#hub #rleave{background:#1675d1!important;color:#fff!important}
+#hub #mstat,#hub #rmsg{background:#f5f7fb!important;border:1px solid #cad2e2!important;color:#24324b!important}
+#hub #rmade{background:#f5f7fb!important;border:1px solid #cad2e2!important}
+#hub #rcode{background:#17213a!important;color:#ffd43b!important;border:2px solid #fff!important;border-radius:12px!important}
+#hub #hubhome{background:#1675d1!important;color:#fff!important;border:2px solid #fff!important;border-radius:999px!important}
+#hub #rkl li{background:#f5f7fb!important;border-left:5px solid #1675d1!important}
+@media(max-width:600px){
+  #hub{border-radius:17px!important}
+  body.unon-online-match #center{border-radius:16px!important}
+  body.unon-online-match #handArea{border-radius:13px!important}
+}
+$uno_css$</style></head><body>
+<header><h1>UNON <b>●</b></h1><button id="restart">↻ リスタート</button></header>
+<div id="setup"><div class="fan" aria-hidden="true">
+<i class="fc" style="--x:6%;--y:62%;--r:-18deg;--c:#ed2939;--d:0s">7</i><i class="fc" style="--x:16%;--y:14%;--r:12deg;--c:#1675d1;--d:.6s">+2</i><i class="fc" style="--x:78%;--y:12%;--r:-10deg;--c:#f5c400;--d:1.1s">⦸</i><i class="fc" style="--x:86%;--y:58%;--r:16deg;--c:#168b48;--d:.3s">5</i><i class="fc" style="--x:3%;--y:36%;--r:8deg;--c:#168b48;--d:1.4s">↻</i><i class="fc" style="--x:91%;--y:34%;--r:-14deg;--c:#ed2939;--d:.9s">9</i><i class="fc" style="--x:22%;--y:76%;--r:10deg;--c:#f5c400;--d:.2s">3</i><i class="fc" style="--x:72%;--y:74%;--r:-8deg;--c:#1675d1;--d:1.7s">+4</i></div>
+<div class="setupbox"><div class="logo"><span class="r">U</span><span class="b">N</span><span class="y">O</span><span class="g">N</span></div><p class="tag">手札を出し切って一番乗りを目指せ！</p><p id="stats" class="tag" style="font-size:15px;margin:-10px 0 14px"></p>
+<div class="setupgroup"><strong>人数</strong><div class="choices" id="playerChoices"><button data-players="2">2人</button><button data-players="3">3人</button><button data-players="4" class="selected">4人</button></div></div>
+<div class="setupgroup"><strong>CPUの強さ</strong><div class="choices" id="difficultyChoices"><button data-difficulty="easy">よわい</button><button data-difficulty="normal" class="selected">ふつう</button><button data-difficulty="hard">つよい</button></div></div>
+<div class="setupgroup rules-group"><strong>ルールを選択</strong><div class="choices" id="ruleChoices"><button type="button" class="selected" data-rule="official">公式ルール</button><button type="button" data-rule="local">ローカルルール</button></div><p id="ruleDescription" class="rule-description">公式ルール：1枚ずつ出し、＋2・＋4の重ね出しはできません。</p></div>
+<button id="startGame">▶ あそぶ</button><br><button id="onlineBtn">🌐 オンライン対戦</button><button id="rankBtn">🏆 ランキング</button></div></div>
+<div id="rankOv" style="display:none;position:fixed;inset:0;z-index:50;background:#12305a99;align-items:center;justify-content:center"><div class="modal"><h2>🏆 ランキング</h2><div class="choices" id="rankTabs"><button data-mode="default" class="selected">ひとり用</button><button data-mode="online">オンライン</button></div><ul id="rankList"></ul><small style="opacity:.6">※スコアは自己申告の参考記録です</small><br><button id="rankClose" style="margin-top:8px;padding:10px 24px;border:0;border-radius:12px;background:#1675d1;color:#fff;font-weight:800;cursor:pointer">閉じる</button></div></div>
+<div id="dealLayer" aria-hidden="true"></div>
+<main>
+<div id="players"></div>
+<div id="center">
+<button class="pile" id="drawPile" aria-label="山札から引く"><span>UNON<small>山札</small></span></button>
+<div id="topCard"></div><div id="dir"></div><div id="fx"></div>
+</div>
+<div id="status" role="status">準備中…</div>
+<div id="colorChoice"><button class="red" data-color="red" aria-label="赤"></button><button class="blue" data-color="blue" aria-label="青"></button><button class="yellow" data-color="yellow" aria-label="黄"></button><button class="green" data-color="green" aria-label="緑"></button></div>
+<div class="controls"><button class="draw" id="drawBtn">山札から引く</button><button class="draw" id="passBtn" disabled>ターンを終了</button><button id="playBtn" style="display:none">出す</button><button class="uno" id="unoBtn" disabled>UNO!</button></div>
+<div id="handArea">あなたの手札<div id="hand"></div></div><div id="toast"></div>
+</main>
+<section id="hub" hidden>
+<h2>オンライン</h2>
+<div id="hubTabs"><button id="tab-match" class="tab" data-tab="match" aria-selected="true" type="button">マッチング</button><button id="tab-room" class="tab" data-tab="room" aria-selected="false" type="button">ルーム</button><button id="tab-rank" class="tab" data-tab="rank" aria-selected="false" type="button">ランキング</button></div>
+<div id="pane-match"><p>同じゲームで遊ぶ相手を探します。</p><div id="onlineRuleChoices" class="choice-row"><button type="button" data-online-rule="official" class="selected">公式</button><button type="button" data-online-rule="local">ローカル</button></div><p id="onlineRuleDescription" class="desc"></p><div id="mslots"></div><p id="mstat"></p><div class="choice-row"><button id="mfind" type="button">相手をさがす</button><button id="mcancel" type="button">キャンセル</button><button id="mready" type="button">準備OK</button><button id="mgo" type="button">開始</button><button id="mleave" type="button">退出</button></div></div>
+<div id="pane-room" hidden><p>ルームコードで友達と対戦できます。</p><div id="roomRuleChoices" class="choice-row"><button type="button" data-online-rule="official" class="selected" aria-pressed="true">公式ルール</button><button type="button" data-online-rule="local" aria-pressed="false">ローカルルール</button></div><p id="roomRuleDescription" class="desc">公式ルール：1枚ずつ出し、＋2・＋4の重ね出しはできません。</p><div class="choice-row"><button id="rmake" type="button">ルームを作成</button><button id="rcopy" type="button">コピー</button></div><div id="rmade" hidden><b id="rcode"></b><div id="rslots"></div><div class="choice-row"><button id="rready" type="button">準備OK</button><button id="rgo" type="button">開始</button><button id="rleave" type="button">退出</button></div></div><input id="rjoin" class="field" maxlength="6" placeholder="6文字のルームコード"><button id="rjbtn" type="button" style="width:100%;margin-top:7px">参加</button><p id="rmsg"></p></div>
+<div id="pane-rank" hidden><div class="choice-row"><button data-rk="online" type="button">オンライン</button><button data-rk="solo" type="button">ひとり</button></div><ol id="rkl"></ol><p id="rkme"></p></div>
+<button id="hubhome" type="button" style="width:100%">ゲームへ戻る</button>
+</section>
+<div id="overlay"><div class="modal"><h2 id="headline"></h2><p id="message"></p><div class="finish-actions"><button id="again">もう一度遊ぶ</button><button id="homeBtn">ホームへ</button></div></div></div>
+<script src="/game-studio/kurog-online.js"></script>
+<!-- JavaScriptをgame.jsへ分離 -->
+<!-- JavaScriptをgame.jsへ分離 -->
+<!-- JavaScriptをgame.jsへ分離 --><!-- JavaScriptをgame.jsへ分離 --></body></html>

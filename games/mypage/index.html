@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f6f8fc">
 <meta name="description" content="KURO GAMESで保存された自分のゲーム最高記録を確認できます。">
-<link rel="icon" type="image/png" sizes="48x48" href="/assets/brand/logo/kurolab_icon_maru_48.png?v=20261122marufavicon2"><link rel="stylesheet" href="/kuro-profile.css?v=20261126framelayer1">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/brand/logo/kurolab_icon_maru_48.png?v=20261122marufavicon2"><link rel="stylesheet" href="/kuro-profile.css?v=20261206externalaccounts1">
 <title>マイページ・ゲーム記録｜KURO GAMES</title>
 <style>
 :root{--ink:#17243c;--muted:#718098;--line:#e5eaf2;--blue:#2878ee;--bg:#f6f8fc}
@@ -161,7 +161,7 @@ async function kuroRelayFetch(input,init){
  var bytes=new Uint8Array(await req.arrayBuffer()),binary="";
  for(var i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode.apply(null,bytes.subarray(i,Math.min(i+0x8000,bytes.length)));
  var headers={};req.headers.forEach(function(v,k){headers[k]=v;});
- var relayUrl=url.pathname.startsWith("/storage/v1/")?"https://kurolab.cc.cd/api/kuro-storage-relay":"https://kurolab.cc.cd/api/cloudflare-relay";
+ var relayUrl=url.pathname.startsWith("/storage/v1/")?"/api/kuro-storage-relay":"/api/cloudflare-relay";
  var proxy=await fetch(relayUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path:url.pathname+url.search,method:req.method,headers:headers,bodyBase64:bytes.length?btoa(binary):"",clientId:"game-studio"})});
  var result;try{result=await proxy.json();}catch(e){throw new Error("Cloudflare中継サーバーの応答を読み取れませんでした");}
  if(!proxy.ok||!result||typeof result.status!=="number")throw new Error(result&&result.error||"Cloudflare中継通信に失敗しました");
@@ -385,24 +385,27 @@ async function loadForUser(user){
  var fresh=await db.auth.getUser();
  if(fresh.error||!fresh.data||!fresh.data.user||fresh.data.user.id!==user.id)throw new Error("ログイン状態を確認できません。再ログインしてください。");
  var uid=fresh.data.user.id;
+ var currentSession=await db.auth.getSession();
+ var accessToken=currentSession.data&&currentSession.data.session&&currentSession.data.session.access_token;
+ if(currentSession.error||!accessToken)throw new Error("ログインセッションを取得できませんでした。再ログインしてください。");
  var results=await Promise.all([
   db.from("profiles").select("username,kuro_id,avatar_url,bio").eq("id",uid).maybeSingle(),
-  db.from("kuro_game_user_stats").select("game_id,mode,plays,wins,losses,draws,best_score,best_time_ms,best_time_us,last_played_at,metadata,updated_at").eq("user_id",uid).order("updated_at",{ascending:false}).limit(250),
+  fetch("/api/kuro-d1/player-game-stats?userId="+encodeURIComponent(uid),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json",Authorization:"Bearer "+accessToken}}).then(async function(response){
+   var payload=await response.json().catch(function(){return {};});
+   return response.ok?{data:Array.isArray(payload.stats)?payload.stats:[],error:null}:{data:null,error:new Error(payload.error||"ゲーム記録を取得できませんでした。")};
+  }).catch(function(error){return {data:null,error:error};}),
   window.kuroLoadPublicStoreCosmetics(uid).then(data=>({data,error:null}),error=>({data:{},error}))
  ]);
  if(token!==loadToken)return;
  if(results[0].error)console.warn("profile read failed:",results[0].error);
  if(results[1].error)throw results[1].error;
- var profile=results[0].data||null,stats=(results[1].data||[]).filter(function(row){return !(row.metadata&&row.metadata.internalRankingMode===true);});
- var ids=Array.from(new Set(stats.map(function(row){return String(row.game_id||"");}).filter(Boolean)));
- var games=[];
- if(ids.length){
-  var gameResult=await db.from("game_studio_games").select("id,title,icon").in("id",ids);
-  if(gameResult.error)console.warn("published game icon lookup failed:",gameResult.error);
-  else games=gameResult.data||[];
- }
- if(token!==loadToken)return;
- var gameMap=new Map(games.map(function(game){return [String(game.id),{title:String(game.title||"KURO GAMES"),icon:game.icon||""}];}));
+ var profile=results[0].data||null,stats=results[1].data||[];
+ var gameMap=new Map();
+ stats.forEach(function(row){
+  var gameId=String(row.game_id||"");
+  if(!gameId||gameMap.has(gameId))return;
+  gameMap.set(gameId,{title:String(row.game_title||"KURO GAMES"),icon:row.game_icon||""});
+ });
  if(token!==loadToken)return;
  addProfile(profile,fresh.data.user,results[2]&&!results[2].error?results[2].data:{});
  addGameStats(stats,gameMap);
@@ -433,6 +436,6 @@ $("myPageRetry").addEventListener("click",function(){boot().catch(showError);});
 boot().catch(showError);
 })();
 </script>
-<script defer src="/kuro-profile.js?v=20261126avataroverride1"></script>
+<script defer src="/kuro-profile.js?v=20261211profile-resilience1"></script>
 </body>
 </html>
