@@ -1,5 +1,7 @@
 name = "kuro-online-room"
 main = "online-room-worker.js"
+account_id = "ab9753767d2a55a5c12c7fe726f63473"
+workers_dev = false
 compatibility_date = "2026-11-20"
 
 [[durable_objects.bindings]]
