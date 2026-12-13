@@ -39,13 +39,13 @@ jobs:
         id: cloudflare
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_ACCOUNT_ID: ab9753767d2a55a5c12c7fe726f63473
         run: |
           if [ -n "$CF_API_TOKEN" ] && [ -n "$CF_ACCOUNT_ID" ]; then
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Cloudflare source sync skipped. Configure CF_API_TOKEN and CF_ACCOUNT_ID as repository Actions secrets to enable D1-to-GitHub backups."
+            echo "::notice::Cloudflare source sync skipped. Configure CF_API_TOKEN as a repository Actions secret using a token with D1 read access to the kurogame account."
           fi
 
       - name: Fetch published games from Cloudflare D1
@@ -53,7 +53,7 @@ jobs:
         run: node scripts/sync-published-games-to-github.mjs
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ab9753767d2a55a5c12c7fe726f63473
 
       - name: Validate the published 3D World runtime
         if: steps.cloudflare.outputs.configured == 'true'
@@ -66,7 +66,7 @@ jobs:
         run: node scripts/sync-studio-projects-to-github.mjs
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ab9753767d2a55a5c12c7fe726f63473
 
       - name: Commit changed game sources
         if: steps.cloudflare.outputs.configured == 'true'
