@@ -8,12 +8,12 @@ This repository is the independent source for KURO Games.
 - Game online, rankings, activity, AI matchmaking, and D1/Supabase modules: root game modules, `kuro-ai/`, `supabase/`, `migrations/`
 - Shared KURO account/profile UI is retained for compatibility with KURO Lab.
 
-The KURO Lab account and shared API gateway remain the current identity/API origin during the staged migration. No production database or Supabase migration is executed by this repository sync.
+The KURO Lab account remains the shared identity provider during the staged migration. Game D1 APIs are routed to `https://api.kurogame.cc.cd`, and the Durable Object realtime endpoint is `https://realtime.kurogame.cc.cd`. Non-game `/api/*` routes remain on the legacy KURO Lab gateway until its secret bindings and service dependencies have been provisioned in the `kurogame` account.
 
 
 ## Cloudflare source backup setup
 
-The scheduled Game Studio/D1 source backup workflow uses the repository Actions secrets `CF_API_TOKEN` and `CF_ACCOUNT_ID`. If either is missing, the workflow reports a notice and skips the D1 backup steps rather than failing. Add both secrets in the repository's Settings → Secrets and variables → Actions to enable automated D1-to-GitHub backups. The currently deployed Pages site continues to proxy authenticated game API requests to the existing KURO Lab API gateway; no production database migration is run by this repository workflow.
+The scheduled Game Studio/D1 source backup workflow uses the repository Actions secret `CF_API_TOKEN`. The target account ID and D1 database IDs are pinned to the `kurogame` Cloudflare account in the workflow and sync scripts. The `CF_API_TOKEN` value must be a Cloudflare API token with D1 read access to that account; update it in repository Settings → Secrets and variables → Actions. The GitHub connector cannot read or replace Actions secret values. The current Pages middleware sends game D1 API calls to the new account and keeps other `/api/*` routes on the legacy KURO Lab gateway until their dependencies are migrated.
 
 ## Deployment
 
