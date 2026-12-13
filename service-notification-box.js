@@ -518,7 +518,7 @@
           key: "level:" + row.id, kind: "level", id: row.id, type: row.type,
           title: "🎉 レベルアップ！",
           body: "おめでとうございます！レベルが Lv." + fromLevel.toLocaleString("ja-JP") + " から Lv." + toLevel.toLocaleString("ja-JP") + " に上がりました。",
-          created_at: row.created_at, read: !!row.read_at, serviceLabel: "KURO GAMES", href: "/games/"
+          created_at: row.created_at, read: !!row.read_at, serviceLabel: "KURO GAMES", href: "/"
         });
       });
       social.filter((row) => row.type !== "coin_reward" && row.type !== "level_up").forEach((row) => {
