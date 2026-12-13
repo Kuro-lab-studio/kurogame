@@ -400,7 +400,7 @@ async function claimItem(itemId,button){
 }
 
 async function purchaseItem(itemId,button){
- if(!isLoggedIn){location.href="/games/?account=1";return;}
+ if(!isLoggedIn){location.href="/?account=1";return;}
  const item=storeItems.find(row=>row.id===itemId);
  if(!item)return;
  const price=Number(item.price_kc||0);
