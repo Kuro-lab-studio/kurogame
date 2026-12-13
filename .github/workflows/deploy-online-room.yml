@@ -51,7 +51,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_DEPLOY_TOKEN }}
         run: |
           if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
-            echo "::error::Add CF_WORKERS_DEPLOY_TOKEN with Workers Scripts:Edit permission for the kurogame Cloudflare account."
+            echo "::error::Add CF_WORKERS_DEPLOY_TOKEN with Workers Scripts Write permission for the kurogame Cloudflare account."
             exit 1
           fi
 
