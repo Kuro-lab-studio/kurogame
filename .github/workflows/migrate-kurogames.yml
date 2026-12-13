@@ -6,6 +6,10 @@ on:
       - migration/kurogames-2026-12-13
     paths:
       - .migrate-kurogames-trigger
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize]
   workflow_dispatch:
 
 permissions:
@@ -13,7 +17,7 @@ permissions:
 
 jobs:
   migrate:
-    if: github.ref == 'refs/heads/migration/kurogames-2026-12-13' && github.actor != 'github-actions[bot]'
+    if: ((github.event_name == 'push' && github.ref == 'refs/heads/migration/kurogames-2026-12-13') || (github.event_name == 'pull_request' && github.head_ref == 'migration/kurogames-2026-12-13')) && github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout migration branch
