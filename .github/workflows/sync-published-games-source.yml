@@ -9,7 +9,7 @@ on:
       - "scripts/sync-studio-projects-to-github.mjs"
       - ".github/workflows/sync-published-games-source.yml"
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "15 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -35,24 +35,41 @@ jobs:
       - name: Validate sync scripts
         run: node --check scripts/sync-published-games-to-github.mjs && node --check scripts/sync-studio-projects-to-github.mjs
 
+      - name: Check Cloudflare sync credentials
+        id: cloudflare
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CF_API_TOKEN" ] && [ -n "$CF_ACCOUNT_ID" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Cloudflare source sync skipped. Configure CF_API_TOKEN and CF_ACCOUNT_ID as repository Actions secrets to enable D1-to-GitHub backups."
+          fi
+
       - name: Fetch published games from Cloudflare D1
+        if: steps.cloudflare.outputs.configured == 'true'
         run: node scripts/sync-published-games-to-github.mjs
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
 
       - name: Validate the published 3D World runtime
+        if: steps.cloudflare.outputs.configured == 'true'
         run: |
           node --check game-source/published/kuro-game-mwxhis3b--d5cb7d40-5c7e-4b41-a2a6-f0db55a87b7d/shared.js
           node --check game-source/published/kuro-game-mwxhis3b--d5cb7d40-5c7e-4b41-a2a6-f0db55a87b7d/extra.js
 
       - name: Fetch encrypted Studio projects from Cloudflare D1
+        if: steps.cloudflare.outputs.configured == 'true'
         run: node scripts/sync-studio-projects-to-github.mjs
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
 
       - name: Commit changed game sources
+        if: steps.cloudflare.outputs.configured == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
