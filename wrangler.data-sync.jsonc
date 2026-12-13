@@ -6,11 +6,6 @@
   "compatibility_date": "2026-11-28",
   "d1_databases": [
     {
-      "binding": "KURO_APP_DB",
-      "database_name": "kuro-app-data-mirror",
-      "database_id": "52564336-4321-4c33-8fc8-caaa23ef8505"
-    },
-    {
       "binding": "KURO_ADMIN_DB",
       "database_name": "kuro-admin-data",
       "database_id": "73088654-3ee1-4599-8b63-dc5ef6b5451a"
