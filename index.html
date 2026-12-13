@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="ja"><head><link rel="icon" type="image/png" sizes="48x48" href="/assets/brand/logo/kurolab_icon_maru_48.png?v=20261122marufavicon2"><link rel="shortcut icon" href="/assets/brand/logo/kurolab_icon_maru_48.png?v=20261122marufavicon2"><link rel="apple-touch-icon" sizes="160x160" href="/assets/brand/logo/kurolab_icon_maru_160.png?v=20261122marufavicon2">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f8fc">
-<meta name="description" content="KURO GAMESはKURO Labの無料ブラウザゲーム一覧です。KURO STUDIOで公開されたオリジナルゲームをブラウザですぐに遊べます。">
+<meta name="description" content="KURO GAMESは独立した無料ブラウザゲームプラットフォームです。オリジナルゲームをインストール不要でブラウザから楽しめます。">
 <link rel="canonical" href="https://kurogame.cc.cd/">
 <meta name="robots" content="index,follow">
-<meta name="author" content="KURO Lab">
+<meta name="author" content="KURO GAMES">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="KURO Lab">
+<meta property="og:site_name" content="KURO GAMES">
 <meta property="og:title" content="KURO GAMES｜無料ブラウザゲーム一覧">
 <meta property="og:description" content="KURO STUDIOで公開されたオリジナルゲームを、インストール不要でブラウザから楽しめます。">
 <meta property="og:url" content="https://kurogame.cc.cd/">
@@ -1496,7 +1496,7 @@ header .lab{padding-left:10px!important;padding-right:10px!important}
 </head>
 <body>
 <header><div class="wrap nav">
-<a class="brand" href="/games/"><img class="mark" src="/assets/brand/logo/kurolab_icon_toumei_160.png?v=20261121logosfix" width="38" height="38" alt=""><span>KURO <em>GAMES</em></span></a>
+<a class="brand" href="/"><img class="mark" src="/assets/brand/logo/kurolab_icon_toumei_160.png?v=20261121logosfix" width="38" height="38" alt=""><span>KURO <em>GAMES</em></span></a>
 <div class="spacer"></div>
 <label class="search"><span>⌕</span><input id="gameSearch" type="search" placeholder="ゲームを検索..." autocomplete="off"></label>
 
@@ -1519,7 +1519,7 @@ header .lab{padding-left:10px!important;padding-right:10px!important}
   <div class="kuro-coin-popover-head"><span class="kuro-coin-popover-title">🪙 KURO COIN 残高</span><button class="kuro-coin-popover-close" id="kuroGamesCoinPopoverClose" type="button" aria-label="閉じる">×</button></div>
   <strong class="kuro-coin-popover-balance" id="kuroGamesCoinPopoverValue">—P</strong>
   <p class="kuro-coin-popover-note">KURO共通アカウントのポイントです。公開プロフィールにも残高が表示されます。</p>
-  <a class="kuro-coin-popover-link" href="/account/points/">履歴・詳細を見る</a>
+  <a class="kuro-coin-popover-link" href="https://kurolab.cc.cd/account/points/">履歴・詳細を見る</a>
  </section>
 </div>
 <button class="kuro-games-top-profile" id="kuroGamesTopProfile" type="button" data-kuro-profile-self hidden aria-label="自分の共通プロフィールを開く" title="自分のプロフィール"><span class="kuro-games-top-profile-avatar" id="kuroGamesTopProfileAvatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.2"></circle><path d="M5.2 20c.6-3.2 3-5.2 6.8-5.2s6.2 2 6.8 5.2"></path></svg></span><span class="kuro-games-top-profile-name" id="kuroGamesTopProfileName">@ユーザー</span></button>
@@ -1805,7 +1805,7 @@ window.kuroGamesAvatarDisplayUrl=kuroGamesAvatarDisplayUrl;
  }
  let temporarySuspensionCheckUserId=null;
  async function checkTemporarySuspension(user){
-  if(!user||location.pathname.startsWith("/account/suspension/"))return;
+  if(!user)return;
   try{
    const {data:sessionData,error:sessionError}=await window.kuroGamesDB.auth.getSession();
    if(sessionError)throw sessionError;
@@ -1814,7 +1814,7 @@ window.kuroGamesAvatarDisplayUrl=kuroGamesAvatarDisplayUrl;
    const response=await fetch("/api/kuro-d1/admin-activity",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({action:"suspension-check"})});
    const result=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(result?.error||"停止状態を確認できませんでした。");
-   if(result?.suspended===true)location.replace("/account/suspension/");
+   if(result?.suspended===true)location.replace("https://kurolab.cc.cd/account/suspension/");
   }catch(error){console.warn("KURO temporary suspension check failed:",error);temporarySuspensionCheckUserId=null;}
  }
  function render(user){
@@ -1900,7 +1900,7 @@ window.kuroGamesAvatarDisplayUrl=kuroGamesAvatarDisplayUrl;
   if(!window.kuroGamesDB){status.textContent="認証システムを読み込めませんでした。ページを再読み込みしてください。";return;}
   button.disabled=true;status.textContent=label+"認証ページへ移動しています…";
   try{
-   const {error}=await window.kuroGamesDB.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+"/games/"}});
+   const {error}=await window.kuroGamesDB.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+"/"}});
    if(error)throw error;
   }catch(error){
    const message=String(error?.message||"");
