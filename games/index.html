@@ -1519,7 +1519,7 @@ header .lab{padding-left:10px!important;padding-right:10px!important}
   <div class="kuro-coin-popover-head"><span class="kuro-coin-popover-title">🪙 KURO COIN 残高</span><button class="kuro-coin-popover-close" id="kuroGamesCoinPopoverClose" type="button" aria-label="閉じる">×</button></div>
   <strong class="kuro-coin-popover-balance" id="kuroGamesCoinPopoverValue">—P</strong>
   <p class="kuro-coin-popover-note">KURO共通アカウントのポイントです。公開プロフィールにも残高が表示されます。</p>
-  <a class="kuro-coin-popover-link" href="/account/points/">履歴・詳細を見る</a>
+  <a class="kuro-coin-popover-link" href="https://kurolab.cc.cd/account/points/">履歴・詳細を見る</a>
  </section>
 </div>
 <button class="kuro-games-top-profile" id="kuroGamesTopProfile" type="button" data-kuro-profile-self hidden aria-label="自分の共通プロフィールを開く" title="自分のプロフィール"><span class="kuro-games-top-profile-avatar" id="kuroGamesTopProfileAvatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.2"></circle><path d="M5.2 20c.6-3.2 3-5.2 6.8-5.2s6.2 2 6.8 5.2"></path></svg></span><span class="kuro-games-top-profile-name" id="kuroGamesTopProfileName">@ユーザー</span></button>
@@ -1548,7 +1548,7 @@ header .lab{padding-left:10px!important;padding-right:10px!important}
 <div class="rank-filters">
  <label id="kuroRankCpuWrap" hidden>CPU難易度<select id="kuroRankCpu"><option value="">すべて</option></select></label>
  <label id="kuroRankLevelWrap" hidden>レベル<select id="kuroRankLevel"><option value="">すべて</option></select></label>
-</div><div class="rank-list" id="kuroRankList"><div class="rank-message">ランキングを読み込み中…</div></div><div class="rank-foot"><a id="kuroRankGameLink" href="/games/">ゲームを遊ぶ ↗</a><div class="rank-controls"><button id="kuroRankPrev" type="button" aria-label="前のランキング">‹</button><span id="kuroRankDots"></span><button id="kuroRankNext" type="button" aria-label="次のランキング">›</button></div></div></aside></div>
+</div><div class="rank-list" id="kuroRankList"><div class="rank-message">ランキングを読み込み中…</div></div><div class="rank-foot"><a id="kuroRankGameLink" href="/">ゲームを遊ぶ ↗</a><div class="rank-controls"><button id="kuroRankPrev" type="button" aria-label="前のランキング">‹</button><span id="kuroRankDots"></span><button id="kuroRankNext" type="button" aria-label="次のランキング">›</button></div></div></aside></div>
 <section class="kuro-level-ranking" id="kuroLevelRanking" aria-labelledby="kuroLevelRankingTitle">
   <div class="kuro-level-ranking-head">
     <div>
@@ -1814,7 +1814,7 @@ window.kuroGamesAvatarDisplayUrl=kuroGamesAvatarDisplayUrl;
    const response=await fetch("/api/kuro-d1/admin-activity",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({action:"suspension-check"})});
    const result=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(result?.error||"停止状態を確認できませんでした。");
-   if(result?.suspended===true)location.replace("/account/suspension/");
+   if(result?.suspended===true)location.replace("https://kurolab.cc.cd/account/suspension/");
   }catch(error){console.warn("KURO temporary suspension check failed:",error);temporarySuspensionCheckUserId=null;}
  }
  function render(user){
