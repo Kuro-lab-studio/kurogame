@@ -17,4 +17,4 @@ The scheduled Game Studio/D1 source backup workflow uses the repository Actions 
 
 ## Deployment
 
-The production site is deployed from the `main` branch through Cloudflare Pages in the `kurogame` account. Custom domains: `kurogame.cc.cd` and `www.kurogame.cc.cd`.
+The production site is deployed from the `main` branch through Cloudflare Pages in the `kurogame` account. Custom domains: `kurogame.cc.cd` and `www.kurogame.cc.cd`. The canonical homepage is `https://kurogame.cc.cd/`; the old `/games/` homepage path redirects to `/`.
