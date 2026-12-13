@@ -4,7 +4,7 @@ import path from "node:path";
 
 const ACCOUNT_ID = String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
 const API_TOKEN = String(process.env.CLOUDFLARE_API_TOKEN || "").trim();
-const GAME_CODE_DATABASE_ID = "ed3d70d7-8533-4977-b831-dc0c0475e38e";
+const GAME_CODE_DATABASE_ID = "acf08218-823a-45b4-a973-afc1445f861d";
 const OUTPUT_ROOT = path.join("game-source", "studio-projects");
 const API_BASE = "https://api.cloudflare.com/client/v4";
 const MAX_PROJECTS = 5000;
