@@ -1,3 +1,4 @@
+// KURO Games realtime Worker — production target: kurogame Cloudflare account.
 const encoder = new TextEncoder();
 const SUPABASE_FUNCTION = "kurogames-online";
 import { adaptUnoSnapshot, chooseUnoAction, createSeededRandom } from "./kuro-ai/index.mjs";
