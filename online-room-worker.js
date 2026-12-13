@@ -128,7 +128,7 @@ async function verifyRoomMembership(env, accessToken, gameId, roomId, userId) {
 
   if (!nativeGames.has(gameId)) {
     try {
-      const d1Response = await fetch("https://kurolab.cc.cd/api/kuro-d1/online-room", {
+      const d1Response = await fetch("https://api.kurogame.cc.cd/api/kuro-d1/online-room", {
         method: "POST",
         headers: {
           "content-type": "application/json",
