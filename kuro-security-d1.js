@@ -1,4 +1,5 @@
 import { parseKuroIpNetwork } from "./kuro-ip-utils.js";
+import { readOwnAccountSuspension, readSupabaseProfile } from "./kuro-account-authority.js";
 const SUPABASE_URL = "https://cprvpphlfpmiegjiutjn.supabase.co";
 const SUPABASE_KEY = "sb_publishable_BYPUfB0lrh26jV8_6ZQnpQ_wfAKOVyn";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -118,7 +119,6 @@ export async function handleKuroD1AdminActivity(request, env) {
   const auth = await authenticate(request);
   if (auth.error) return auth.error;
   const db = env?.KURO_ADMIN_DB;
-  if (!db) return json({ error: "Cloudflare D1に接続できません。" }, 503, origin);
 
   try {
     const raw = await request.text();
@@ -143,6 +143,17 @@ export async function handleKuroD1AdminActivity(request, env) {
         source: "supabase"
       }, 410, origin);
     }
+    if (action === "suspension-check") {
+      try {
+        const suspension = await readOwnAccountSuspension(auth.token, auth.user.id);
+        return json({ suspension, suspended: Boolean(suspension), source: "supabase" }, 200, origin);
+      } catch (error) {
+        return json({ error: error?.message || "アカウントの利用状態を確認できません。", code: error?.code || "SUSPENSION_CHECK_UNAVAILABLE" }, Number(error?.status) || 503, origin);
+      }
+    }
+
+    if (!db) return json({ error: "Cloudflare D1に接続できません。" }, 503, origin);
+
     const publicAccountActions = new Set(["suspension-check", "support-overview", "support-create-appeal", "support-reply", "report-create"]);
     const permission = await getToolRole(db, "admin", auth.user.id, env);
     const permissionLevel = ADMIN_ROLE_LEVEL[String(permission?.role || "").toLowerCase()] || 0;
@@ -154,24 +165,20 @@ export async function handleKuroD1AdminActivity(request, env) {
     if (permission && permissionLevel < minimumLevel) return json({ error: "この操作に必要な管理階級がありません。" }, 403, origin);
     if (!permission && !publicAccountActions.has(action)) return json({ error: "Administrator access required" }, 403, origin);
 
-    if (action === "suspension-check") {
-      const now = new Date().toISOString();
-      const suspension = await db.prepare("SELECT id,user_id,starts_at,ends_at,reason,revoked_at FROM account_suspensions WHERE user_id = ? AND revoked_at IS NULL AND starts_at <= ? AND ends_at > ? ORDER BY starts_at DESC LIMIT 1")
-        .bind(auth.user.id, now, now).first();
-      return json({ suspension: suspension || null, suspended: Boolean(suspension), source: "cloudflare-d1" }, 200, origin);
-    }
-
     if (action === "support-overview") {
-      const suspension = await db.prepare("SELECT id,user_id,starts_at,ends_at,reason,revoked_at FROM account_suspensions WHERE user_id = ? ORDER BY starts_at DESC,created_at DESC LIMIT 1")
-        .bind(auth.user.id).first();
-      if (!suspension) return json({ suspension: null, appeal: null, messages: [], source: "cloudflare-d1" }, 200, origin);
+      let suspension;
+      try { suspension = await readOwnAccountSuspension(auth.token, auth.user.id, { includeHistory: true }); }
+      catch (error) {
+        return json({ error: error?.message || "アカウントの利用状態を確認できません。", code: error?.code || "SUSPENSION_CHECK_UNAVAILABLE" }, Number(error?.status) || 503, origin);
+      }
+      if (!suspension) return json({ suspension: null, appeal: null, messages: [], suspension_source: "supabase", support_source: "cloudflare-d1" }, 200, origin);
       const appeal = await db.prepare("SELECT id,user_id,suspension_id,subject,status,created_at,updated_at FROM account_suspension_appeals WHERE user_id = ? AND suspension_id = ? LIMIT 1")
         .bind(auth.user.id, suspension.id).first();
       const messageResult = appeal
         ? await db.prepare("SELECT id,appeal_id,sender_id,sender_role,message,created_at FROM account_suspension_appeal_messages WHERE appeal_id = ? ORDER BY created_at ASC LIMIT 200")
           .bind(appeal.id).all()
         : { results: [] };
-      return json({ suspension, appeal: appeal || null, messages: messageResult?.results || [], source: "cloudflare-d1" }, 200, origin);
+      return json({ suspension, appeal: appeal || null, messages: messageResult?.results || [], suspension_source: "supabase", support_source: "cloudflare-d1" }, 200, origin);
     }
 
     if (action === "support-create-appeal") {
@@ -228,10 +235,17 @@ export async function handleKuroD1AdminActivity(request, env) {
         return json({ error: "通報内容を確認してください。" }, 400, origin);
       }
       const now = new Date().toISOString();
-      const blocked = await db.prepare("SELECT id FROM account_suspensions WHERE user_id = ? AND revoked_at IS NULL AND starts_at <= ? AND ends_at > ? LIMIT 1")
-        .bind(auth.user.id, now, now).first();
+      let blocked;
+      try { blocked = await readOwnAccountSuspension(auth.token, auth.user.id); }
+      catch (error) {
+        return json({ error: error?.message || "アカウントの利用状態を確認できません。", code: error?.code || "SUSPENSION_CHECK_UNAVAILABLE" }, Number(error?.status) || 503, origin);
+      }
       if (blocked) return json({ error: "一時停止中は通報を送信できません。" }, 403, origin);
-      const target = await db.prepare("SELECT username FROM profiles WHERE id = ? LIMIT 1").bind(targetUserId).first();
+      let target;
+      try { target = await readSupabaseProfile(auth.token, targetUserId); }
+      catch (error) {
+        return json({ error: error?.message || "通報対象のプロフィールを確認できません。", code: error?.code || "PROFILE_READ_UNAVAILABLE" }, Number(error?.status) || 503, origin);
+      }
       if (!target) return json({ error: "通報対象のユーザーが見つかりません。" }, 404, origin);
       const duplicate = await db.prepare("SELECT id FROM sns_user_reports WHERE reporter_id = ? AND target_user_id = ? AND status IN ('open','reviewing') LIMIT 1")
         .bind(auth.user.id, targetUserId).first();

@@ -1,0 +1,70 @@
+name: Deploy KURO Game API Worker to kurogame Cloudflare
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "worker.js"
+      - "kuro-account-authority.js"
+      - "kuro-security-d1.js"
+      - "kuro-game-activity-d1.js"
+      - "kuro-economy-d1.js"
+      - "kuro-studio-d1.js"
+      - "kuro-store-studio-d1.js"
+      - "kuro-*-d1.js"
+      - "wrangler.kuro-game-api.jsonc"
+      - ".github/workflows/deploy-kuro-game-api.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kurogame-game-api-production
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Test KURO Games before API deployment
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run KURO Games test suite
+        run: npm test
+      - name: Verify production Worker target
+        run: |
+          grep -F '"name": "kuro-game-api"' wrangler.kuro-game-api.jsonc
+          grep -F '"account_id": "ab9753767d2a55a5c12c7fe726f63473"' wrangler.kuro-game-api.jsonc
+          grep -F '"database_id": "fee77c27-b7fd-47e2-ace8-421ec0a430aa"' wrangler.kuro-game-api.jsonc
+          grep -F '"database_id": "da1c452e-93e2-4507-9864-2c6a60223b84"' wrangler.kuro-game-api.jsonc
+
+  deploy:
+    name: Deploy API Worker to kurogame
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify kurogame deployment credential
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_DEPLOY_TOKEN }}
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "::error::Add CF_WORKERS_DEPLOY_TOKEN with Workers Scripts Write permission for the kurogame Cloudflare account."
+            exit 1
+          fi
+      - name: Deploy KURO Game API Worker
+        run: npx --yes wrangler@4 deploy --config wrangler.kuro-game-api.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "ab9753767d2a55a5c12c7fe726f63473"

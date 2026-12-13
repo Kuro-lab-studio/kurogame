@@ -1,0 +1,62 @@
+name: Deploy KURO Game Profile Sync to kurogame Cloudflare
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "kuro-game-profile-sync.js"
+      - "wrangler.kuro-game-profile-sync.jsonc"
+      - ".github/workflows/deploy-kuro-game-profile-sync.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kurogame-profile-sync-production
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Test KURO Games before profile sync deployment
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run KURO Games tests
+        run: npm test
+      - name: Verify profile sync target
+        run: |
+          grep -F '"name": "kuro-game-profile-sync"' wrangler.kuro-game-profile-sync.jsonc
+          grep -F '"account_id": "ab9753767d2a55a5c12c7fe726f63473"' wrangler.kuro-game-profile-sync.jsonc
+          grep -F '"database_id": "52564336-4321-4c33-8fc8-caaa23ef8505"' wrangler.kuro-game-profile-sync.jsonc
+
+  deploy:
+    name: Deploy canonical profile mirror
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify kurogame deployment credential
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_DEPLOY_TOKEN }}
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "::error::Add CF_WORKERS_DEPLOY_TOKEN with Workers Scripts Write permission for the kurogame Cloudflare account."
+            exit 1
+          fi
+      - name: Deploy profile mirror Worker
+        run: npx --yes wrangler@4 deploy --config wrangler.kuro-game-profile-sync.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "ab9753767d2a55a5c12c7fe726f63473"

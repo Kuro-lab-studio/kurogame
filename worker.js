@@ -1,3 +1,4 @@
+import { readOwnAccountSuspension } from "./kuro-account-authority.js";
 import { handleKuroEconomyRequest, handleKuroSnsNotificationBridge } from "./kuro-economy-d1.js";
 import { handleKuroSnsApiProxy, KURO_SNS_API_PROXY_PREFIX } from "./kuro-sns-proxy.js";
 import { handleKuroD1Push } from "./kuro-push-d1.js";
@@ -500,7 +501,7 @@ const PROTECTED_CLIENT_TOOLS = new Map([
 
 const suspensionStatusCache = new Map();
 
-async function checkActiveSuspension(headers, adminDb) {
+async function checkActiveSuspension(headers) {
   const authorization = headers.get("authorization") || "";
   const bearer = authorization.match(/^Bearer\\s+(.+)$/i);
   if (!bearer) return null;
@@ -536,12 +537,7 @@ async function checkActiveSuspension(headers, adminDb) {
   const userId = typeof user?.id === "string" ? user.id : "";
   if (!userId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId) ||
       claims?.sub !== userId || claims?.is_anonymous || user?.is_anonymous) return null;
-  if (!adminDb) throw Object.assign(new Error("Cloudflare D1で利用状態を確認できません。"), { status: 503 });
-
-  const now = new Date().toISOString();
-  const suspension = await adminDb.prepare(
-    "SELECT id,ends_at FROM account_suspensions WHERE user_id = ? AND revoked_at IS NULL AND starts_at <= ? AND ends_at > ? ORDER BY starts_at DESC LIMIT 1"
-  ).bind(userId, now, now).first();
+  const suspension = await readOwnAccountSuspension(token, userId);
   if (suspensionStatusCache.size > 500) suspensionStatusCache.clear();
   suspensionStatusCache.set(cacheKey, { value: suspension || null, expiresAt: Date.now() + 4000 });
   return suspension || null;
@@ -630,7 +626,7 @@ async function proxy(payload, clientIp = null, env = null, clientRequest = null)
     (target.pathname.startsWith("/rest/v1/") || target.pathname.startsWith("/functions/v1/")) &&
     !isSuspensionAllowedRequest(target.pathname, method)
   ) {
-    const suspension = await checkActiveSuspension(requestHeaders, adminDb);
+    const suspension = await checkActiveSuspension(requestHeaders);
     if (suspension) {
       return {
         status: 403,
@@ -1917,15 +1913,10 @@ async function handleKuroD1OnlineRoom(request, env) {
   const adminDb = env?.KURO_ADMIN_DB;
   const gameDb = env?.KURO_GAME_DATA_DB;
   const onlineDb = env?.KURO_GAME_ONLINE_DB;
-  if (!adminDb || !gameDb || !onlineDb) return json({ error: "d1_unavailable" }, 503);
+  if (!gameDb || !onlineDb) return json({ error: "d1_unavailable" }, 503);
 
-  const now = new Date().toISOString();
   try {
-    const suspension = await adminDb.prepare(
-      "SELECT id FROM account_suspensions WHERE user_id=? AND revoked_at IS NULL " +
-      "AND datetime(starts_at)<=datetime(?) AND datetime(ends_at)>datetime(?) LIMIT 1"
-    ).bind(userId, now, now).first();
-    if (suspension) return json({ error: "account_suspended" }, 403);
+    if (await readOwnAccountSuspension(token, userId)) return json({ error: "account_suspended" }, 403);
 
     const game = await gameDb.prepare(
       "SELECT id,status FROM game_studio_games WHERE id=? LIMIT 1"
@@ -3597,20 +3588,10 @@ async function handleKuroD1GameSave(request, env) {
   const adminDb = env?.KURO_ADMIN_DB;
   const gameDb = env?.KURO_GAME_DATA_DB;
   const onlineDb = env?.KURO_GAME_ONLINE_DB;
-  if (!adminDb || !gameDb || !onlineDb) return json({ error: "d1_unavailable" }, 503);
+  if (!gameDb || !onlineDb) return json({ error: "d1_unavailable" }, 503);
 
-  const now = new Date().toISOString();
   try {
-    const suspension = await adminDb.prepare(`
-      SELECT id
-      FROM account_suspensions
-      WHERE user_id = ?
-        AND revoked_at IS NULL
-        AND datetime(starts_at) <= datetime(?)
-        AND datetime(ends_at) > datetime(?)
-      LIMIT 1
-    `).bind(userId, now, now).first();
-    if (suspension) return json({ error: "account_suspended" }, 403);
+    if (await readOwnAccountSuspension(token, userId)) return json({ error: "account_suspended" }, 403);
 
     const gameId = String(body.gameId || "");
     if (!validKuroPublicUserId(gameId)) return json({ error: "invalid_game_id" }, 400);
@@ -3737,6 +3718,7 @@ async function handleKuroD1CoinSummary(request, env) {
   if (!database) return json({ error: "Cloudflare D1 is unavailable." }, 503);
 
   try {
+    if (await readOwnAccountSuspension(token, userId)) return json({ error: "account_suspended" }, 403);
     // Do not serve partial historical data while the initial snapshot is still
     // moving through the outbox. The marker is enqueued after every snapshot row.
     const mirrorReady = await database.prepare(
@@ -3745,19 +3727,6 @@ async function handleKuroD1CoinSummary(request, env) {
     if (Number(mirrorReady?.snapshot_ready) !== 1) {
       return json({ error: "economy_mirror_initializing" }, 503);
     }
-
-    // Suspension state is mirrored privately for this read gate. The existing
-    // Supabase Edge Function remains the fallback while the mirror catches up.
-    const suspension = await database.prepare(`
-      SELECT id
-      FROM account_suspensions
-      WHERE user_id = ?
-        AND revoked_at IS NULL
-        AND datetime(starts_at) <= datetime('now')
-        AND datetime(ends_at) > datetime('now')
-      LIMIT 1
-    `).bind(userId).first();
-    if (suspension) return json({ error: "account_suspended" }, 403);
 
     const [balance, ledger] = await Promise.all([
       database.prepare(
@@ -4890,15 +4859,9 @@ async function handleKuroD1RecentScoreCount(request, env) {
   if (!validKuroPublicUserId(userId) || authUser?.is_anonymous === true) return json({ error: "unauthorized" }, 401);
 
   const gameDb = env?.KURO_GAME_DATA_DB;
-  const adminDb = env?.KURO_ADMIN_DB;
-  if (!gameDb || !adminDb) return json({ error: "d1_unavailable" }, 503);
-  const now = new Date().toISOString();
+  if (!gameDb) return json({ error: "d1_unavailable" }, 503);
   try {
-    const suspension = await adminDb.prepare(
-      "SELECT id FROM account_suspensions WHERE user_id=? AND revoked_at IS NULL " +
-      "AND datetime(starts_at)<=datetime(?) AND datetime(ends_at)>datetime(?) LIMIT 1"
-    ).bind(userId, now, now).first();
-    if (suspension) return json({ error: "account_suspended" }, 403);
+    if (await readOwnAccountSuspension(token, userId)) return json({ error: "account_suspended" }, 403);
 
     const game = await gameDb.prepare(
       "SELECT id FROM game_studio_games WHERE id=? AND status='published' LIMIT 1"
@@ -4943,16 +4906,8 @@ async function handleKuroD1PlayerGameStats(request, env) {
 
   const database = env?.KURO_GAME_DATA_DB;
   if (!database) return json({ error: "Cloudflare D1 is unavailable." }, 503);
-  const adminDb = env?.KURO_ADMIN_DB;
-  if (!adminDb) return json({ error: "Cloudflare account status database is unavailable." }, 503);
-
   try {
-    const now = new Date().toISOString();
-    const suspension = await adminDb.prepare(
-      "SELECT id FROM account_suspensions WHERE user_id=? AND revoked_at IS NULL " +
-      "AND datetime(starts_at)<=datetime(?) AND datetime(ends_at)>datetime(?) LIMIT 1"
-    ).bind(userId, now, now).first();
-    if (suspension) return json({ error: "account_suspended" }, 403);
+    if (await readOwnAccountSuspension(token, userId)) return json({ error: "account_suspended" }, 403);
 
     const result = await database.prepare(`
       SELECT

@@ -27,6 +27,16 @@ test("D1 API UUID validation is defined and accepts canonical identifiers", () =
   assert.match(worker, /handleKuroD1GameCatalogItem[\s\S]*?UUID_RE\.test\(gameId\)/);
 });
 
+test("game Worker suspension gates use Supabase while game service data stays in D1", () => {
+  assert.match(worker, /readOwnAccountSuspension/);
+  assert.match(worker, /checkActiveSuspension\(headers\)/);
+  assert.match(worker, /game_scores/);
+  assert.doesNotMatch(worker, /FROM account_suspensions/);
+  const authority = read("../kuro-account-authority.js");
+  assert.match(authority, /rest\/v1\/account_suspensions/);
+  assert.match(authority, /Authorization.*Bearer/);
+});
+
 test("Worker routes Daifugo game actions to the dedicated D1 engine", () => {
   assert.match(worker, /runKuroD1DaifugoGameAction/);
   for (const action of ["daifugo_ready_set", "daifugo_ready_state", "daifugo_start", "daifugo_state", "daifugo_action"]) {
