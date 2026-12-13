@@ -3,8 +3,8 @@ import path from "node:path";
 
 const ACCOUNT_ID = String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
 const API_TOKEN = String(process.env.CLOUDFLARE_API_TOKEN || "").trim();
-const GAME_DATA_DATABASE_ID = "6fbc5d53-90b7-4961-af95-98a31bb11b6e";
-const GAME_CODE_DATABASE_ID = "ed3d70d7-8533-4977-b831-dc0c0475e38e";
+const GAME_DATA_DATABASE_ID = "fee77c27-b7fd-47e2-ace8-421ec0a430aa";
+const GAME_CODE_DATABASE_ID = "acf08218-823a-45b4-a973-afc1445f861d";
 const OUTPUT_ROOT = path.join("game-source", "published");
 const MAX_FILE_BYTES = 1_200_000;
 const MAX_PUBLISHED_GAMES = 5_000;
