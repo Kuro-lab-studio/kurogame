@@ -163,7 +163,7 @@ footer{background:#fff!important;border-top:1px solid #e5e7eb!important;color:#6
   <div class="store-tryon-foot"><button type="button" data-tryon-close>閉じる</button></div>
  </section>
 </div>
-<footer><div class="wrap foot"><span>© 2026 KURO GAMES</span><a href="/games/">ゲーム一覧へ戻る</a></div></footer>
+<footer><div class="wrap foot"><span>© 2026 KURO GAMES</span><a href="/>ゲーム一覧へ戻る</a></div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const STORE_SUPABASE_URL="https://cprvpphlfpmiegjiutjn.supabase.co";
@@ -390,7 +390,7 @@ async function refreshStore(){
  }
 }
 async function claimItem(itemId,button){
- if(!isLoggedIn){location.href="/games/?account=1";return;}
+ if(!isLoggedIn){location.href="/?account=1";return;}
  button.disabled=true;button.textContent="取得中…";
  try{
   const data=await invokeStore({action:"claim_free",itemId});
