@@ -13,6 +13,8 @@ on:
       - "kuro-studio-d1.js"
       - "kuro-store-studio-d1.js"
       - "kuro-*-d1.js"
+      - "kuro-*.js"
+      - "market-*.js"
       - "wrangler.kuro-game-api.jsonc"
       - ".github/workflows/deploy-kuro-game-api.yml"
   workflow_dispatch:
