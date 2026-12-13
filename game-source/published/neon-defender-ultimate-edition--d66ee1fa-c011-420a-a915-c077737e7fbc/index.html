@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NEON DEFENDER ULTIMATE EDITION</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Press+Start+2P&family=Rajdhani:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- CSSをstyle.cssへ分離 -->
+<meta name="kuro-game-frame" content="960x540"><style>* {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: #030308;
+            color: #fff;
+            overflow: hidden;
+            touch-action: none;
+            margin: 0;
+            padding: 0;
+        }
+        .font-arcade { font-family: 'Press Start 2P', monospace; }
+        .font-mono-code { font-family: 'Fira Code', monospace; }
+
+        /* CRT Scanline Overlay */
+        .scanlines {
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.3) 50%
+            ), linear-gradient(
+                90deg,
+                rgba(255, 0, 0, 0.03),
+                rgba(0, 255, 0, 0.01),
+                rgba(0, 0, 255, 0.03)
+            );
+            background-size: 100% 3px, 6px 100%;
+            pointer-events: none;
+        }
+
+        #damage-flash {
+            pointer-events: none;
+            transition: opacity 0.08s ease-out;
+        }
+
+        #low-health-vignette {
+            pointer-events: none;
+            background: radial-gradient(circle, transparent 50%, rgba(239, 68, 68, 0.5) 100%);
+            animation: pulse-vignette 1s infinite alternate ease-in-out;
+        }
+
+        @keyframes pulse-vignette {
+            0% { opacity: 0.2; }
+            100% { opacity: 0.9; }
+        }
+
+        .glitch-active {
+            animation: glitch 0.15s infinite;
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(0); filter: hue-rotate(0deg); }
+            20% { transform: translate(-4px, 2px); filter: hue-rotate(90deg); }
+            40% { transform: translate(4px, -2px); filter: hue-rotate(180deg); }
+            60% { transform: translate(-3px, -1px); filter: hue-rotate(270deg); }
+            80% { transform: translate(2px, 2px); }
+            100% { transform: translate(0); filter: hue-rotate(0deg); }
+        }
+
+        .neon-btn {
+            background: rgba(0, 243, 255, 0.12);
+            border: 1px solid #00f3ff;
+            color: #00f3ff;
+            text-shadow: 0 0 8px #00f3ff;
+            box-shadow: 0 0 12px rgba(0, 243, 255, 0.25);
+            transition: all 0.15s ease;
+        }
+        .neon-btn:hover, .neon-btn:active {
+            background: #00f3ff;
+            color: #000;
+            box-shadow: 0 0 25px #00f3ff;
+            text-shadow: none;
+        }
+
+        .neon-btn-danger {
+            background: rgba(244, 63, 94, 0.15);
+            border: 1px solid #f43f5e;
+            color: #f43f5e;
+            text-shadow: 0 0 8px #f43f5e;
+            box-shadow: 0 0 12px rgba(244, 63, 94, 0.25);
+        }
+        .neon-btn-danger:hover {
+            background: #f43f5e;
+            color: #000;
+            box-shadow: 0 0 25px #f43f5e;
+            text-shadow: none;
+        }
+
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.8); }
+        ::-webkit-scrollbar-thumb { background: #00f3ff; border-radius: 3px; }</style></head>
+<body class="flex flex-col items-center justify-center min-h-screen bg-slate-950 text-white">
+
+    <!-- Container -->
+    <div id="game-container" class="relative w-full max-w-5xl h-screen max-h-[920px] flex flex-col items-center justify-center overflow-hidden md:rounded-2xl border-0 md:border-2 border-cyan-500/40 shadow-[0_0_80px_rgba(0,243,255,0.2)]">
+        
+        <!-- Game Canvas -->
+        <canvas id="gameCanvas" class="w-full h-full block"></canvas>
+        <div id="scanline-layer" class="scanlines absolute inset-0 z-10 pointer-events-none"></div>
+        
+        <!-- Visual Damage Overlays -->
+        <div id="damage-flash" class="absolute inset-0 z-15 bg-red-600/50 opacity-0 pointer-events-none mix-blend-overlay"></div>
+        <div id="low-health-vignette" class="hidden absolute inset-0 z-14 pointer-events-none"></div>
+
+        <!-- Gameplay HUD -->
+        <div id="hud" class="absolute top-0 left-0 right-0 p-4 flex justify-between items-start pointer-events-none font-arcade text-xs z-20">
+            <!-- Left Stats -->
+            <div class="flex flex-col gap-1.5">
+                <div>SCORE: <span id="hud-score" class="text-cyan-400 font-bold">0</span></div>
+                <div>HIGH: <span id="hud-high" class="text-pink-500">0</span></div>
+                <div class="text-[10px] text-amber-400">MULT: <span id="hud-combo">x1.0</span></div>
+            </div>
+
+            <!-- Boss Health Bar -->
+            <div id="boss-hud" class="hidden flex-1 max-w-sm mx-4 flex flex-col items-center">
+                <div class="text-[10px] text-red-500 mb-1 animate-pulse">WARNING: DREADNOUGHT BOSS</div>
+                <div class="w-full bg-slate-900/90 border border-red-500 h-3 rounded-full overflow-hidden p-0.5 shadow-[0_0_15px_rgba(239,68,68,0.5)]">
+                    <div id="boss-hp-bar" class="bg-gradient-to-r from-red-600 via-pink-500 to-amber-400 h-full w-full rounded-full transition-all duration-100"></div>
+                </div>
+            </div>
+
+            <!-- Right Player Stats & Bars -->
+            <div class="flex flex-col items-end gap-1.5">
+                <div class="text-yellow-400">WAVE <span id="hud-wave" class="text-white">1</span></div>
+                
+                <div class="w-36 flex flex-col gap-1">
+                    <div class="flex justify-between text-[9px] text-cyan-400"><span>SHIELD</span><span id="shield-val">100%</span></div>
+                    <div class="w-full bg-slate-900 border border-cyan-500/50 h-2.5 rounded-full overflow-hidden p-0.5">
+                        <div id="shield-bar" class="bg-gradient-to-r from-cyan-500 to-blue-400 h-full w-full rounded-full transition-all duration-150"></div>
+                    </div>
+                    <div class="flex justify-between text-[9px] text-red-400"><span>HULL</span><span id="hull-val">100%</span></div>
+                    <div class="w-full bg-slate-900 border border-red-500/50 h-2.5 rounded-full overflow-hidden p-0.5">
+                        <div id="hull-bar" class="bg-gradient-to-r from-red-600 to-amber-500 h-full w-full rounded-full transition-all duration-150"></div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 mt-1">
+                    <span class="text-[9px] text-amber-400">BOMBS:</span>
+                    <div id="hud-bombs" class="flex gap-1"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Debug Toggle Button -->
+        <button id="toggle-debug-btn" class="absolute top-3 left-1/2 -translate-x-1/2 z-40 neon-btn font-mono-code text-[11px] px-3 py-1 rounded-full flex items-center gap-1.5 opacity-80 hover:opacity-100 pointer-events-auto">
+            <span class="inline-block w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+            <span>DEBUG CONSOLE [D]</span>
+        </button>
+
+        <!-- Debug Console Overlay -->
+        <div id="debug-overlay" class="hidden absolute inset-0 z-30 bg-slate-950/90 backdrop-blur-md p-4 flex flex-col text-xs font-mono-code text-cyan-300 border-2 border-cyan-500/40 pointer-events-auto overflow-hidden">
+            <div class="flex justify-between items-center pb-2 border-b border-cyan-500/30 mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-pink-500 font-bold text-sm">🛠 DEBUG CONSOLE & INSPECTOR</span>
+                    <span class="bg-cyan-950 text-cyan-400 text-[10px] px-2 py-0.5 rounded border border-cyan-500/40">NEON ENGINE ULTIMATE</span>
+                </div>
+                <button id="close-debug-btn" class="text-gray-400 hover:text-white text-base font-bold px-2">✕</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 flex-1 overflow-y-auto pr-1">
+                <!-- Inspector -->
+                <div class="bg-slate-900/80 p-3 rounded-lg border border-slate-700/60 flex flex-col gap-2">
+                    <div class="text-amber-400 font-bold pb-1 border-b border-slate-800 flex justify-between">
+                        <span>📡 LIVE ENTITY INSPECTOR</span>
+                        <span id="dbg-entity-count" class="text-cyan-400 text-[10px]">0 Entities</span>
+                    </div>
+
+                    <div class="space-y-1.5 text-[11px] text-gray-300">
+                        <div class="flex justify-between"><span class="text-gray-400">Player Pos:</span><span id="dbg-player-pos" class="text-white">X: 0, Y: 0</span></div>
+                        <div class="flex justify-between"><span class="text-gray-400">Player Shield:</span><span id="dbg-player-shield" class="text-cyan-400">100 / 100</span></div>
+                        <div class="flex justify-between"><span class="text-gray-400">Player Hull:</span><span id="dbg-player-hull" class="text-red-400">100 / 100</span></div>
+                        <div class="flex justify-between"><span class="text-gray-400">Weapon Mode:</span><span id="dbg-player-weapon" class="text-purple-400">NORMAL</span></div>
+                        <div class="flex justify-between"><span class="text-gray-400">Active Bullets:</span><span id="dbg-bullets-count" class="text-white">0</span></div>
+                        <div class="flex justify-between"><span class="text-gray-400">Active Enemies:</span><span id="dbg-enemies-count" class="text-white">0</span></div>
+                        <div class="flex justify-between"><span class="text-gray-400">Active Particles:</span><span id="dbg-particles-count" class="text-white">0</span></div>
+                    </div>
+
+                    <div class="mt-3">
+                        <div class="text-[10px] text-gray-400 mb-1 flex justify-between">
+                            <span>FPS & FRAME TIME GRAPH</span>
+                            <span id="dbg-fps-val" class="text-green-400 font-bold">60 FPS</span>
+                        </div>
+                        <canvas id="fpsCanvas" class="w-full h-16 bg-slate-950 border border-slate-800 rounded"></canvas>
+                    </div>
+                </div>
+
+                <!-- Cheats -->
+                <div class="bg-slate-900/80 p-3 rounded-lg border border-slate-700/60 flex flex-col gap-3">
+                    <div class="text-amber-400 font-bold pb-1 border-b border-slate-800">
+                        ⚙️ ENGINE CHEATS & MODS
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="flex items-center justify-between cursor-pointer bg-slate-950 p-2 rounded border border-slate-800 hover:border-cyan-500/50">
+                            <span class="text-white">God Mode / Invincible</span>
+                            <input type="checkbox" id="dbg-godmode" class="accent-cyan-400 w-4 h-4 cursor-pointer">
+                        </label>
+                        <label class="flex items-center justify-between cursor-pointer bg-slate-950 p-2 rounded border border-slate-800 hover:border-cyan-500/50">
+                            <span class="text-white">Infinite Bombs</span>
+                            <input type="checkbox" id="dbg-infbombs" class="accent-pink-500 w-4 h-4 cursor-pointer">
+                        </label>
+                    </div>
+
+                    <div class="space-y-2 text-[11px]">
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-gray-300">Damage Multiplier:</span>
+                                <span id="dbg-dmg-val" class="text-cyan-400">x1.0</span>
+                            </div>
+                            <input type="range" id="dbg-dmg-slider" min="0.5" max="10.0" step="0.5" value="1.0" class="w-full accent-cyan-400 cursor-pointer">
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="text-gray-300 text-[10px] mb-1.5">WEAPON TYPE SWITCH:</div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button id="dbg-beam-normal" class="neon-btn py-1 text-[10px]">SEAMLESS LASER</button>
+                            <button id="dbg-beam-dual" class="neon-btn py-1 text-[10px]">DUAL BEAM</button>
+                            <button id="dbg-beam-spread" class="neon-btn py-1 text-[10px]">SPREAD CANNON</button>
+                            <button id="dbg-beam-railgun" class="neon-btn py-1 text-[10px]">PLASMA STREAM</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Event Injection -->
+                <div class="bg-slate-900/80 p-3 rounded-lg border border-slate-700/60 flex flex-col gap-2.5">
+                    <div class="text-amber-400 font-bold pb-1 border-b border-slate-800">
+                        🧪 VISUAL & EVENT TESTS
+                    </div>
+
+                    <div class="space-y-2">
+                        <button id="dbg-test-damage" class="w-full neon-btn-danger py-2 rounded font-bold text-xs flex items-center justify-center gap-1">
+                            <span>⚡ TEST DAMAGE EFFECT (-25 HP)</span>
+                        </button>
+
+                        <button id="dbg-spawn-boss" class="w-full neon-btn py-1.5 rounded text-xs">
+                            👾 FORCE SPAWN BOSS
+                        </button>
+
+                        <button id="dbg-spawn-powerup" class="w-full neon-btn py-1.5 rounded text-xs">
+                            💎 SPAWN POWERUP ITEM
+                        </button>
+
+                        <button id="dbg-clear-enemies" class="w-full bg-slate-800 hover:bg-slate-700 text-gray-200 border border-slate-600 py-1.5 rounded text-xs">
+                            🧹 CLEAR ALL ENEMIES
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Start Menu Screen Overlay -->
+        <div id="menu-overlay" class="absolute inset-0 bg-black/85 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-30">
+            <h1 id="menu-title" class="text-3xl md:text-5xl font-extrabold font-arcade text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-pink-500 to-yellow-400 mb-2 tracking-wider">
+                NEON DEFENDER<br><span class="text-xl md:text-2xl text-cyan-300">ULTIMATE EDITION</span>
+            </h1>
+            <p id="menu-subtitle" class="text-gray-300 font-sans text-xs md:text-sm mb-6 max-w-md">
+                移動時もシームレスに繋がる極小発射間隔のビーム、鮮明な被弾視覚演出、リアルタイムデバッグコンソールを搭載
+            </p>
+
+            <div id="score-summary" class="hidden mb-6 font-arcade text-left bg-slate-900/90 p-4 rounded-xl border border-cyan-500/50 w-72 space-y-2 text-xs">
+                <div class="text-gray-400">FINAL SCORE</div>
+                <div id="final-score" class="text-2xl text-cyan-400 font-bold">0</div>
+                <div class="flex justify-between pt-2 border-t border-slate-800">
+                    <span class="text-gray-400">WAVE:</span>
+                    <span id="final-wave" class="text-yellow-400">1</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-400">MAX COMBO:</span>
+                    <span id="final-combo" class="text-pink-400">x1.0</span>
+                </div>
+            </div>
+
+            <!-- Audio Toggles -->
+            <div class="flex gap-4 mb-6 text-xs font-sans">
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" id="toggle-sfx" checked class="accent-cyan-400">
+                    <span class="text-cyan-300">SOUND FX</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" id="toggle-bgm" checked class="accent-pink-500">
+                    <span class="text-pink-300">SYNTH BGM</span>
+                </label>
+            </div>
+
+            <button id="start-btn" class="neon-btn font-arcade py-4 px-8 rounded-xl text-base md:text-lg tracking-wider uppercase cursor-pointer">
+                START MISSION
+            </button>
+
+            <div class="mt-8 text-[11px] text-gray-400 space-y-1 font-sans">
+                <p><span class="text-cyan-400 font-bold">PC:</span> [A/D] or [←/→] 移動 | [SPACE] 連射ビーム | [B] ボム | [D] デバッグ</p>
+                <p><span class="text-pink-400 font-bold">SP:</span> 画面下部のタッチコントロールで操作</p>
+            </div>
+        </div>
+
+        <!-- Pause Overlay -->
+        <div id="pause-overlay" class="hidden absolute inset-0 bg-black/75 backdrop-blur-sm flex flex-col items-center justify-center z-30 font-arcade">
+            <div class="text-2xl text-cyan-400 mb-4 animate-pulse">PAUSED</div>
+            <p class="text-xs text-gray-400 mb-6 font-sans">P キーで再開</p>
+            <button id="resume-btn" class="neon-btn text-xs py-2 px-6 rounded-lg">RESUME</button>
+        </div>
+
+        <!-- Mobile Touch Controls -->
+        <div id="touch-controls" class="absolute bottom-4 left-0 right-0 px-6 flex justify-between items-end pointer-events-auto md:hidden z-20">
+            <div class="flex gap-2">
+                <button id="btn-left" class="w-14 h-14 bg-cyan-950/60 border border-cyan-400/80 rounded-full text-cyan-300 active:bg-cyan-400 active:text-black text-xl flex items-center justify-center font-bold">◄</button>
+                <button id="btn-right" class="w-14 h-14 bg-cyan-950/60 border border-cyan-400/80 rounded-full text-cyan-300 active:bg-cyan-400 active:text-black text-xl flex items-center justify-center font-bold">►</button>
+            </div>
+            <div class="flex gap-2">
+                <button id="btn-bomb" class="w-12 h-12 bg-amber-950/60 border border-amber-400/80 rounded-full text-amber-300 active:bg-amber-400 active:text-black text-[10px] font-arcade flex items-center justify-center">BOMB</button>
+                <button id="btn-shoot" class="w-16 h-16 bg-pink-950/60 border border-pink-500/80 rounded-full text-pink-300 active:bg-pink-500 active:text-black text-xs font-arcade flex items-center justify-center">BEAM</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JavaScriptをgame.jsへ分離 -->
+<script>(function(){function fit(){try{var meta=document.querySelector('meta[name=\"kuro-game-frame\"]'),m=meta&&meta.content.match(/(\d+)x(\d+)/),tw=m?+m[1]:960,th=m?+m[2]:540,b=document.body,d=document.documentElement;if(!b)return;b.style.transform='none';b.style.width='auto';b.style.height='auto';var cw=Math.max(tw,b.scrollWidth,d.scrollWidth),ch=Math.max(th,b.scrollHeight,d.scrollHeight),scale=Math.min(1,tw/Math.max(1,cw),th/Math.max(1,ch));if(scale<.999){b.style.width=cw+'px';b.style.height=ch+'px';b.style.transformOrigin='top left';b.style.transform='scale('+scale+')';d.style.overflow='hidden';b.dataset.kuroAutoFit='1';}else{b.style.transform='';b.style.width='';b.style.height='';d.style.overflow='';delete b.dataset.kuroAutoFit;}}catch(e){console.warn('KURO auto-fit:',e);}}if(document.readyState==='complete')setTimeout(fit,60);else window.addEventListener('load',function(){setTimeout(fit,60)});window.addEventListener('resize',function(){setTimeout(fit,80)});})();</script></body>
+</html>

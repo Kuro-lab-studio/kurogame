@@ -62,7 +62,7 @@ function requestParentSession() {
 const D1_ROOM_ACTIONS = new Set([
   "room_list", "room_create", "room_join", "room_disband", "room_leave",
   "room_heartbeat", "room_send", "room_poll", "room_state_get", "room_state_update",
-  "ai_join", "ai_status", "daifugo_matchmaking_cancel",
+  "ai_join", "ai_status", "unon_room_set_started", "daifugo_matchmaking_cancel",
   "world_list", "world_create", "world_delete", "world_join", "world_blocks_get", "world_blocks_save"
 ]);
 
@@ -240,11 +240,12 @@ async function connectRoomPolling(roomData, members, session) {
     async getState() {
       return invoke("room_state_get", { roomId: roomData.id });
     },
-    async updateState(state, expectedUpdatedAt) {
+    async updateState(state, expectedUpdatedAt, options) {
       const result = await invoke("room_state_update", {
         roomId: roomData.id,
         state: state,
         expectedUpdatedAt: expectedUpdatedAt || null,
+        hostOnly: !!(options && options.hostOnly),
       });
       if (!result.conflict) {
         const noticeData = { state: state, updatedAt: result.updatedAt || null };
@@ -586,11 +587,12 @@ async function connectRoomDurable(roomData, members, session, endpoint) {
     async getState() {
       return invoke("room_state_get", { roomId: roomData.id });
     },
-    async updateState(state, expectedUpdatedAt) {
+    async updateState(state, expectedUpdatedAt, options) {
       const result = await invoke("room_state_update", {
         roomId: roomData.id,
         state: state,
         expectedUpdatedAt: expectedUpdatedAt || null,
+        hostOnly: !!(options && options.hostOnly),
       });
       if (!result.conflict) {
         const noticeData = { state: state, updatedAt: result.updatedAt || null };
@@ -622,6 +624,7 @@ async function connectRoomDurable(roomData, members, session, endpoint) {
       const result = await sendRequest("host-state-update", {
         state: state,
         expectedUpdatedAt: expectedUpdatedAt || null,
+        hostOnly: !!(options && options.hostOnly),
       });
       if (result.forbidden) throw new Error("ゲーム状態を更新できるのはルームホストだけです。");
       if (result.invalid) throw new Error("ゲーム状態の形式が正しくありません。");
@@ -1089,11 +1092,10 @@ async function maybeUseKuroAiAutomaticMatch(kind, rawResult, ruleMode) {
   if (rawResult.status !== "waiting") return { status: "waiting" };
   const state = KURO_AI_MATCH_SEARCH[kind];
   if (!state) return { status: "waiting" };
-  if (!state.startedAt) state.startedAt = Date.now();
-  if (state.enabled === false || state.blocked || state.pending || Date.now() - state.startedAt < state.waitMs) {
-    return { status: "waiting" };
-  }
-  return await tryKuroAiAutomaticMatch(kind, ruleMode);
+  // AI fallback matchmaking is intentionally disabled; keep the human queue active.
+  state.enabled = false;
+  state.blocked = true;
+  return { status: "waiting", autoAiUnavailable: true };
 }
 
 async function connectMatchedMatchmakingResult(result) {

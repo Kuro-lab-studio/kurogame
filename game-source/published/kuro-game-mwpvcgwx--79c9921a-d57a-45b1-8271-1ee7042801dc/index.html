@@ -1,0 +1,45 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111827"><title>素因数分解ゲーム</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0f172a;color:#f8fafc;font-family:system-ui,"Noto Sans JP",sans-serif}body{min-height:100dvh;padding:10px 10px calc(12px + env(safe-area-inset-bottom))}button{font:inherit;touch-action:manipulation;cursor:pointer}.hidden{display:none!important}
+.shell{width:min(100%,560px);margin:0 auto}.panel{padding:15px;border:1px solid #34445d;border-radius:18px;background:#172337;box-shadow:0 12px 28px #0003;margin-bottom:12px}h1{margin:4px 0 8px;font-size:24px;text-align:center}h2{margin:2px 0 12px;font-size:16px}.sub{font-size:11px;line-height:1.6;color:#aab8cc;text-align:center}
+.label{margin:13px 0 7px;color:#a9c3e4;font-size:11px;font-weight:900}
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.choices button{min-height:44px;padding:7px 4px;border:1px solid #405574;border-radius:11px;background:#20334b;color:#edf5ff;font-size:11px;font-weight:850}
+.choices button.active,.choices button[aria-pressed=true]{border-color:#a8c8ff;background:#315783;color:#fff}
+.primary{width:100%;min-height:50px;margin-top:14px;border:0;border-radius:12px;background:linear-gradient(110deg,#3d83d0,#5d5bc1);color:white;font-weight:950}
+#primeStartError,#feedbackText,#scoreSaveStatus{min-height:18px;font-size:11px;line-height:1.5;color:#f8be82;text-align:center}
+#gameScreen{display:flex;flex-direction:column;gap:9px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.stat{padding:9px 4px;border:1px solid #344b67;border-radius:11px;background:#1b3049;text-align:center}.stat b{display:block;font-size:18px}.stat small{font-size:9px;color:#a9bdd6}
+#timeBar{height:8px;border-radius:99px;background:#2b3d53;overflow:hidden}#timeBar::before{content:"";display:block;width:var(--bar,100%);height:100%;background:#6ec3a3}
+.target{padding:15px 10px;border:1px solid #48678d;border-radius:15px;background:linear-gradient(120deg,#1d3857,#252d56);text-align:center}.target small{display:block;color:#b5c8e4;font-size:10px}.target strong{display:block;font-size:clamp(36px,12vw,58px);line-height:1.2;font-weight:1000;font-variant-numeric:tabular-nums}
+#formulaDisplay{min-height:46px;display:grid;place-items:center;padding:8px;border-radius:11px;background:#0b1625;border:1px solid #324860;color:#bfe1ff;font-size:19px;font-weight:900;overflow-wrap:anywhere}
+#numpadGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#numpadGrid button{min-height:58px;padding:6px;border:1px solid #435b78;border-radius:12px;background:#20364e;color:#f4f8ff;font-size:20px;font-weight:950;box-shadow:0 3px 8px #0003}
+#numpadGrid button[data-key="ENTER"]{grid-column:span 2;background:#2878c4}#numpadGrid button[data-key="C"]{background:#68414d}#numpadGrid button[data-key="BS"],#numpadGrid button[data-key="*"]{background:#354c6b}
+.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.actions button{min-height:44px;border:1px solid #465f7d;border-radius:11px;background:#213950;color:white;font-size:11px;font-weight:850}
+#rankingList{display:grid;gap:6px}#rankingList>*{padding:9px;border-radius:9px;background:#20344d;font-size:11px}
+#rankingScreen,#resultScreen{padding-bottom:20px}
+@media(min-width:650px){body{padding:20px}.panel{padding:20px}#numpadGrid button{min-height:64px}}
+</style><style id="kuro-mobile-layout-patch">
+#timeBar{height:8px;width:100%;border-radius:99px;background:linear-gradient(90deg,#55cda7,#75aaf1);overflow:hidden;transition:width .15s linear}
+#timeBar::before{display:none}
+</style></head><body><main class="shell">
+<section id="startScreen" class="panel"><h1>素因数分解ゲーム</h1><p class="sub">数字を素数の積に分けよう。数字キーは画面から入力できます。</p>
+<div class="label">難易度</div><div id="difficultySelector" class="choices"><button data-diff="easy" type="button" class="active">初級</button><button data-diff="normal" type="button">中級</button><button data-diff="hard" type="button">上級</button></div>
+<div class="label">テンキー配置</div><div id="padLayoutSelector" class="choices"><button data-pad-layout="classic" type="button" class="active">標準</button><button data-pad-layout="shifted" type="button">別配置</button></div>
+<p id="primeStartError"></p><button id="startBtn" class="primary" type="button">スタート</button><button id="showRankingBtn" class="primary" type="button" style="background:#28435f">ランキング</button>
+</section>
+<section id="gameScreen" class="panel hidden">
+<div class="stats"><div class="stat"><b id="scoreDisplay">0</b><small>スコア</small></div><div class="stat"><b id="comboDisplay">0</b><small>コンボ</small></div><div class="stat"><b id="timeDisplay">90.0</b><small>残り秒数</small></div></div><div id="timeBar"></div>
+<div class="target"><small>この数字を素数の積に分解</small><strong id="currentNumberDisplay">60</strong></div>
+<div id="formulaDisplay">素数の積を入力...</div><div id="feedbackText"></div>
+<div id="numpadGrid">
+<button data-key="7" type="button">7</button><button data-key="8" type="button">8</button><button data-key="9" type="button">9</button><button data-key="BS" type="button">⌫</button>
+<button data-key="4" type="button">4</button><button data-key="5" type="button">5</button><button data-key="6" type="button">6</button><button data-key="C" type="button">消去</button>
+<button data-key="1" type="button">1</button><button data-key="2" type="button">2</button><button data-key="3" type="button">3</button><button data-key="*" type="button">×</button>
+<button data-key="0" type="button">0</button><button data-key="ENTER" type="button">決定</button>
+</div><div class="actions"><button id="skipBtn" type="button">スキップ</button><button id="soundToggleBtn" type="button"><span id="soundIcon">🔊</span> 音</button></div>
+</section>
+<section id="resultScreen" class="panel hidden"><div class="label">RESULT</div><h2>結果</h2><div class="stats"><div class="stat"><b id="finalScoreDisplay">0</b><small>スコア</small></div><div class="stat"><b id="solvedCountDisplay">0</b><small>正解数</small></div><div class="stat"><b id="maxComboDisplay">0</b><small>最大コンボ</small></div></div><div id="rankBadge"></div><div class="actions"><button id="retryBtn" type="button">もう一度</button><button id="backToTitleBtn" type="button">タイトルへ</button><button id="resultRankingBtn" type="button">ランキング</button></div>
+</section>
+<section id="rankingScreen" class="panel hidden"><h2>ランキング</h2><p id="rankingSummary" class="sub"></p><div id="rankingModeSelector" class="choices"><button data-ranking-mode="easy" type="button">初級</button><button data-ranking-mode="normal" type="button">中級</button><button data-ranking-mode="hard" type="button">上級</button></div><div id="rankingList"></div><div class="actions"><button id="rankingRefreshBtn" type="button">更新</button><button id="rankingBackBtn" type="button">戻る</button></div></section>
+<p id="scoreSaveStatus" class="sub"></p></main></body></html>

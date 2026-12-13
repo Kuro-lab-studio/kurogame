@@ -1,0 +1,623 @@
+<!doctype html><html><head><script>(function(){const sendError=function(e){try{parent.postMessage({type:"kuro-studio-error",message:e&&e.message||"Script error",filename:e&&e.filename||"",line:e&&e.lineno||0,column:e&&e.colno||0,stack:e&&e.error&&e.error.stack||""},"*")}catch(_){}};window.addEventListener("error",sendError,true);const sendConsole=(level,args)=>{try{parent.postMessage({type:"kuro-studio-console",level:level,values:Array.from(args).map(v=>{try{return typeof v==="string"?v:JSON.stringify(v)}catch(_){return String(v)}})},"*")}catch(_){}};["log","info","warn","error"].forEach(level=>{const base=console[level].bind(console);console[level]=(...args)=>{base(...args);sendConsole(level,args)}});window.addEventListener("unhandledrejection",function(e){const reason=e&&e.reason;try{parent.postMessage({type:"kuro-studio-error",message:"Unhandled promise rejection: "+(reason&&reason.message||String(reason||"unknown error")),filename:location.href,stack:reason&&reason.stack||""},"*")}catch(_){}});})();</script><script>(function(){const isKuroAuthCreation=function(u){try{const parsed=new URL(typeof u==="string"?u:(u&&u.url)||"",location.href);const path=parsed.pathname.toLowerCase();return path==="/auth/v1/signup"||(path==="/auth/v1/token"&&parsed.searchParams.get("grant_type")==="anonymous");}catch(_){return false;}};const notify=function(){try{parent.postMessage({type:"kuro-online-login-required",action:"signup"},"*");}catch(_){}};const nativeFetch=window.fetch.bind(window);window.fetch=function(input,init){const url=typeof input==="string"?input:(input&&input.url)||"";if(isKuroAuthCreation(url)){notify();return Promise.resolve(new Response(JSON.stringify({error:"ゲーム内で匿名KUROアカウントは作成できません。共通アカウント画面からログインしてください。"}),{status:403,headers:{"Content-Type":"application/json"}}));}return nativeFetch(input,init);};})();</script><script>(function(){function unlock(){var tone=window.Tone;if(!tone||typeof tone.start!=="function")return;try{var promise=tone.start();if(promise&&typeof promise.then==="function")promise.then(function(){document.removeEventListener("pointerdown",unlock,true);document.removeEventListener("keydown",unlock,true);}).catch(function(){});else{document.removeEventListener("pointerdown",unlock,true);document.removeEventListener("keydown",unlock,true);}}catch(_){}}document.addEventListener("pointerdown",unlock,true);document.addEventListener("keydown",unlock,true);})();</script><meta name="kuro-game-frame" content="960x540"><meta name="kuro-game-scale" content="100"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+
+/* Layout: full-bleed 3D view; blocky HUD panels pinned to the corners; weapon bar bottom-center; modal card for menu / pause / game over.
+   Look: committed single theme (daylight yard, ink-dark panels, hard offset shadows, square corners). */
+:root {
+  --ink: #14181f;
+  --panel: rgba(20, 24, 31, 0.78);
+  --paper: #f6f4ee;
+  --yellow: #f2c23c;
+  --blue: #2f7de1;
+  --red: #e8453c;
+  --green: #4fb35c;
+  --display: 'Dela Gothic One', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
+  --body: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--body);
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#game { position: relative; width: 100%; height: 100%; overflow: hidden; background: #cfe3f0; }
+#c { display: block; width: 100%; height: 100%; cursor: none; }
+
+#hud { position: absolute; inset: 0; pointer-events: none; }
+.panel {
+  background: var(--panel);
+  border: 3px solid var(--paper);
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.45);
+  padding: 8px 14px;
+}
+.lab { font-size: 11px; letter-spacing: 0.14em; font-weight: 700; opacity: 0.8; }
+.big { font-family: var(--display); font-size: clamp(24px, 4vw, 40px); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.big small { font-size: 0.5em; opacity: 0.7; }
+.sub { font-size: 13px; font-weight: 700; min-height: 1.2em; }
+.tl { position: absolute; left: 16px; top: 16px; }
+.tr { position: absolute; right: 16px; top: 16px; text-align: right; }
+.br { position: absolute; right: 16px; bottom: 16px; text-align: right; min-width: 150px; }
+.bl { position: absolute; left: 16px; bottom: 16px; display: flex; align-items: flex-end; gap: 12px; }
+#radar {
+  width: clamp(88px, 16vw, 128px);
+  height: clamp(88px, 16vw, 128px);
+  border: 3px solid var(--paper);
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.45);
+  display: block;
+}
+.hp { width: clamp(130px, 22vw, 210px); }
+.bar { height: 14px; background: #000; border: 2px solid var(--paper); margin: 5px 0 4px; }
+.bar i { display: block; height: 100%; width: 100%; background: var(--green); }
+.bar i.low { background: var(--red); }
+.hp .num { font-family: var(--display); font-size: 22px; font-variant-numeric: tabular-nums; }
+
+.wb { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 6px; }
+.slot {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  min-width: 64px; padding: 5px 8px;
+  background: var(--panel); border: 3px solid rgba(246, 244, 238, 0.45);
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.4);
+  font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.slot b { font-family: var(--display); font-weight: 400; font-size: 16px; }
+.slot.on { background: var(--yellow); color: var(--ink); border-color: var(--paper); }
+@media (max-width: 860px) {
+  .wb { bottom: 150px; }
+  .slot span { display: none; }
+  .slot { min-width: 38px; }
+}
+
+#cross { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+#cross i { position: absolute; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.65); }
+#cross i:nth-child(1) { width: 2px; height: 9px; left: -1px; top: -16px; }
+#cross i:nth-child(2) { width: 2px; height: 9px; left: -1px; top: 7px; }
+#cross i:nth-child(3) { width: 9px; height: 2px; left: -16px; top: -1px; }
+#cross i:nth-child(4) { width: 9px; height: 2px; left: 7px; top: -1px; }
+
+#scope { position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(0,0,0,0) 0, rgba(0,0,0,0) 30vmin, #000 30.4vmin); }
+#scope::before, #scope::after { content: ""; position: absolute; left: 50%; top: 50%; background: #000; transform: translate(-50%, -50%); }
+#scope::before { width: 60vmin; height: 2px; }
+#scope::after { width: 2px; height: 60vmin; }
+
+#hitm { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; opacity: 0; }
+#hitm::before, #hitm::after { content: ""; position: absolute; left: 14px; top: -2px; width: 3px; height: 34px; background: #fff; box-shadow: 0 0 0 1px #000; }
+#hitm::before { transform: rotate(45deg); }
+#hitm::after { transform: rotate(-45deg); }
+#hitm.on { opacity: 1; }
+#hitm.kill::before, #hitm.kill::after { background: var(--red); }
+
+#lockhint {
+  position: absolute; left: 50%; top: 16px; transform: translateX(-50%);
+  background: var(--yellow); color: var(--ink); border: 3px solid var(--paper);
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.45);
+  padding: 6px 14px; font-weight: 700; font-size: 14px; white-space: nowrap;
+}
+@media (max-width: 760px) { #lockhint { top: 96px; font-size: 12px; } }
+
+#vig {
+  position: absolute; inset: 0; opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(232, 69, 60, 0) 42%, rgba(232, 69, 60, 0.78) 100%);
+}
+#banner {
+  position: absolute; left: 0; right: 0; top: 20%;
+  text-align: center; font-family: var(--display);
+  font-size: clamp(30px, 7vw, 64px);
+  color: var(--yellow);
+  text-shadow: 4px 4px 0 #000;
+  opacity: 0;
+}
+#banner.on { animation: bannerIn 2.2s ease-out forwards; }
+@keyframes bannerIn {
+  0% { opacity: 0; transform: translateY(14px); }
+  12% { opacity: 1; transform: none; }
+  78% { opacity: 1; }
+  100% { opacity: 0; }
+}
+#pops { position: absolute; inset: 0; overflow: hidden; }
+#feed { position: absolute; right: 16px; top: 132px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; font-weight: 700; font-size: 13px; }
+#feed div { background: var(--panel); padding: 2px 10px; border-right: 4px solid var(--yellow); }
+#combo { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); font-family: var(--display); font-size: 22px; color: var(--yellow); text-shadow: 2px 2px 0 #000; white-space: nowrap; }
+#boss { position: absolute; left: 50%; top: 74px; transform: translateX(-50%); width: min(420px, 60%); text-align: center; font-family: var(--display); font-size: 16px; text-shadow: 2px 2px 0 #000; }
+#boss .bar i { background: var(--red); }
+#dirs { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+#dirs i { position: absolute; left: -36px; top: -130px; width: 72px; height: 14px; transform-origin: 36px 130px; background: var(--red); clip-path: polygon(0 100%, 50% 0, 100% 100%, 50% 55%); }
+#nade { font-size: 13px; font-weight: 700; color: var(--yellow); }
+#upg { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; background: rgba(14, 18, 25, 0.78); overflow: auto; }
+#upg h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(22px, 5vw, 36px); color: var(--yellow); }
+#upgList { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+#upgList button { width: 190px; min-height: 100px; cursor: pointer; font-family: var(--body); font-weight: 700; color: var(--paper); background: var(--ink); border: 4px solid var(--paper); box-shadow: 6px 6px 0 var(--yellow); padding: 10px; display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center; }
+#upgList button b { font-family: var(--display); font-weight: 400; font-size: 18px; }
+#upgList button:hover { background: #2a2a1a; }
+#upg[hidden], #boss[hidden], #missions[hidden], #support[hidden], #meta[hidden] { display: none !important; }
+#missions { position: absolute; left: 16px; top: 164px; width: 210px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; }
+#missions div { background: var(--panel); border-left: 4px solid var(--yellow); padding: 3px 8px; }
+#support { position: absolute; right: 16px; bottom: 150px; width: 170px; padding: 5px 10px; background: var(--panel); font-size: 12px; font-weight: 700; text-align: right; }
+#support .bar { height: 8px; } #support .bar i { background: var(--yellow); }
+#medal { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); font-family: var(--display); font-size: clamp(20px, 3.4vw, 30px); color: var(--yellow); text-shadow: 3px 3px 0 #000; white-space: nowrap; }
+#shop { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+#shop button { cursor: pointer; font-family: var(--body); font-weight: 700; font-size: 13px; color: var(--paper); background: #262c37; border: 3px solid var(--paper); padding: 8px 12px; }
+#shop button[disabled] { opacity: .4; cursor: default; }
+#meta { display: flex; flex-direction: column; gap: 8px; }
+#meta .lrow .fld { max-width: 200px; }
+#meta .bar { margin: 0; } #meta .bar i { background: var(--yellow); }
+details summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 4px 0; }
+#achList { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; font-size: 12px; margin-top: 6px; }
+#achList div { border: 2px solid rgba(246,244,238,.3); padding: 4px 8px; opacity: .5; }
+#achList div.got { opacity: 1; border-color: var(--yellow); color: var(--yellow); }
+body.online #missions, body.online #support { display: none !important; }
+body.touch #missions { left: 12px; top: 232px; width: 150px; font-size: 10px; }
+body.touch #support { right: auto; left: 50%; bottom: 140px; transform: translateX(-50%); width: 140px; }
+#tSupport { right: 292px; bottom: 150px; width: 56px; height: 56px; font-size: 14px; }
+#diff { max-width: 220px; }
+body.touch #feed { top: 150px; right: 12px; }
+body.touch #boss { top: 100px; }
+body.online #nade { display: none; }
+#tNade { right: 148px; bottom: 214px; width: 56px; height: 56px; font-size: 13px; }
+#tCrouch { right: 238px; bottom: 214px; width: 56px; height: 56px; font-size: 12px; }
+.pop {
+  position: absolute; font-family: var(--display); font-size: 20px; color: #fff;
+  text-shadow: 2px 2px 0 #000; white-space: nowrap;
+  transform: translate(-50%, -50%);
+  animation: popUp 0.85s ease-out forwards;
+}
+.pop.head { color: var(--yellow); }
+.pop.kill { color: #ff6a5e; }
+@keyframes popUp {
+  from { opacity: 1; transform: translate(-50%, -50%); }
+  to { opacity: 0; transform: translate(-50%, -200%); }
+}
+@keyframes bannerFade { 0% { opacity: 0; } 12% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes popFade { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #banner.on { animation-name: bannerFade; }
+  .pop { animation-name: popFade; }
+}
+
+.overlay {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(14, 18, 25, 0.58);
+}
+.card {
+  width: 100%; max-width: 620px; max-height: 100%; overflow: auto;
+  background: var(--ink); border: 4px solid var(--paper);
+  box-shadow: 10px 10px 0 var(--yellow);
+  padding: clamp(18px, 4vw, 32px);
+  display: flex; flex-direction: column; gap: 16px;
+}
+.head { display: flex; align-items: center; gap: 16px; }
+.noob { position: relative; width: 52px; height: 68px; flex: none; }
+.noob i { position: absolute; display: block; }
+.noob .h { left: 16px; top: 0; width: 20px; height: 20px; background: var(--yellow); }
+.noob .t { left: 12px; top: 22px; width: 28px; height: 26px; background: var(--blue); }
+.noob .al { left: 0; top: 22px; width: 11px; height: 26px; background: var(--yellow); }
+.noob .ar { left: 41px; top: 22px; width: 11px; height: 26px; background: var(--yellow); }
+.noob .gl { left: 12px; top: 49px; width: 13px; height: 19px; background: #3a3f4b; }
+.noob .gr { left: 27px; top: 49px; width: 13px; height: 19px; background: #3a3f4b; }
+h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(32px, 8vw, 58px); line-height: 1.05; text-wrap: balance; }
+.card p { margin: 0; line-height: 1.7; font-weight: 500; }
+.stats { font-family: var(--display); font-size: 18px; color: var(--yellow); font-variant-numeric: tabular-nums; }
+.keys { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 18px; }
+.keys div { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 2px solid rgba(246, 244, 238, 0.18); padding-bottom: 6px; min-width: 0; }
+.keys dt { display: flex; gap: 4px; flex-wrap: wrap; }
+.keys dd { margin: 0; font-size: 14px; font-weight: 700; text-align: right; }
+kbd {
+  font-family: var(--body); font-weight: 700; font-size: 13px;
+  background: #262c37; color: var(--paper); border: 2px solid var(--paper);
+  padding: 1px 7px; min-width: 26px; text-align: center;
+}
+.note { font-size: 13px; opacity: 0.8; line-height: 1.6; }
+.btn {
+  align-self: flex-start;
+  font-family: var(--display); font-size: 20px; color: var(--ink);
+  background: var(--yellow); border: 3px solid var(--paper);
+  box-shadow: 5px 5px 0 #000; padding: 12px 28px; cursor: pointer;
+}
+.btn:hover { background: #ffd24f; }
+.btn:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 #000; }
+.btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#lockGate { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; background: rgba(14, 18, 25, 0.45); font-family: var(--display); font-size: clamp(22px, 4vw, 38px); line-height: 1.5; cursor: pointer; text-shadow: 3px 3px 0 #000; }
+#lockGate[hidden] { display: none !important; }
+.keys[hidden] { display: none; }
+#game { touch-action: none; -webkit-touch-callout: none; }
+.ctrl { flex: 1; min-width: 200px; text-align: left; font-family: var(--body); color: var(--paper); background: #1b212b; border: 3px solid rgba(246, 244, 238, 0.35); padding: 10px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.ctrl b { font-family: var(--display); font-weight: 400; font-size: 17px; }
+.ctrl small { font-size: 12px; opacity: .75; font-weight: 700; }
+.ctrl.sel { border-color: var(--yellow); background: #2a2a1a; box-shadow: 4px 4px 0 var(--yellow); }
+.ctrl.sel b::before { content: '✔ '; color: var(--yellow); }
+#touch { position: absolute; inset: 0; z-index: 3; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#touch[hidden], #joy[hidden], #joyGhost[hidden], #tSb[hidden] { display: none !important; }
+#tpad { position: absolute; inset: 0; }
+.joy { position: absolute; width: 136px; height: 136px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.1); pointer-events: none; }
+.joy i { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px 0 0 -31px; border-radius: 50%; background: rgba(255, 255, 255, 0.5); border: 2px solid rgba(255, 255, 255, 0.85); }
+#joyGhost { left: 30px; bottom: 36px; }
+#tbtns { position: absolute; right: 0; bottom: 0; width: 340px; height: 310px; pointer-events: none; transform-origin: bottom right; transform: scale(var(--ts, 1)); }
+@media (max-height: 420px) { #tbtns { --ts: 0.85; } }
+.tb { position: absolute; width: 68px; height: 68px; padding: 0; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.75); background: rgba(20, 24, 31, 0.5); color: #fff; font-family: var(--display); font-size: 15px; line-height: 1.1; text-align: center; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45); pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.tb.on { background: var(--yellow); color: var(--ink); border-color: #fff; }
+.tb.fire { width: 100px; height: 100px; font-size: 22px; background: rgba(232, 69, 60, 0.6); }
+.tb.fire.on { background: var(--red); color: #fff; }
+.tb.sm { width: 56px; height: 56px; font-size: 13px; }
+#tFire { right: 30px; bottom: 30px; }
+#tJump { right: 146px; bottom: 22px; }
+#tAds { right: 46px; bottom: 146px; }
+#tReload { right: 140px; bottom: 122px; width: 56px; height: 56px; font-size: 14px; }
+#tHook { right: 228px; bottom: 60px; }
+#tSprint { right: 216px; bottom: 146px; width: 56px; height: 56px; font-size: 14px; }
+#tWeapon { right: 56px; bottom: 230px; width: 56px; height: 56px; font-size: 13px; }
+#tPause { right: 12px; top: 12px; width: 48px; height: 48px; font-size: 16px; }
+#tSb { right: 70px; top: 12px; width: 48px; height: 48px; font-size: 14px; }
+body.touch .bl { position: static; }
+body.touch #radar { position: absolute; left: 50%; top: 10px; margin-left: -42px; width: 84px; height: 84px; }
+body.touch .hp { position: absolute; left: 12px; top: 84px; width: 150px; padding: 6px 10px; }
+body.touch .tl { left: 12px; top: 12px; }
+body.touch .tr { right: 72px; top: 12px; }
+body.touch .br { left: 50%; right: auto; bottom: 10px; transform: translateX(-50%); min-width: 130px; text-align: center; }
+body.touch .wb { bottom: 84px; pointer-events: auto; }
+body.touch .slot { pointer-events: auto; min-width: 46px; }
+body.touch #netHud { top: 96px; }
+.btn.sub2 { background: #262c37; color: var(--paper); font-size: 16px; padding: 9px 18px; box-shadow: 4px 4px 0 #000; }
+.btn.sub2:hover { background: #333b49; }
+.btn[disabled] { opacity: .4; cursor: not-allowed; }
+#lobby { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(14, 18, 25, 0.72); z-index: 5; }
+#lobby[hidden], .scr[hidden], #netHud[hidden], #sb[hidden], #leaveNet[hidden], #goNet[hidden] { display: none !important; }
+.scr { display: flex; flex-direction: column; gap: 14px; }
+.scr h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(24px, 5vw, 34px); }
+.lrow { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+.fld { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; letter-spacing: .1em; flex: 1; min-width: 120px; }
+.fld input, .fld select { background: #262c37; color: var(--paper); border: 3px solid var(--paper); padding: 9px 10px; font-family: var(--body); font-size: 15px; font-weight: 700; border-radius: 0; -webkit-user-select: text; user-select: text; min-width: 0; }
+.chk { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
+.msg { min-height: 20px; font-size: 13px; font-weight: 700; color: var(--yellow); }
+.rooms, .plist { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow: auto; margin: 0; padding: 0; list-style: none; }
+.rm { display: flex; align-items: center; gap: 10px; border: 3px solid var(--paper); background: #1b212b; padding: 8px 12px; font-weight: 700; }
+.rm b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag { font-size: 11px; font-weight: 700; padding: 1px 8px; background: var(--green); color: var(--ink); white-space: nowrap; }
+.tag.play { background: var(--red); color: #fff; }
+.tag.host { background: var(--yellow); }
+.code { font-family: var(--display); font-size: clamp(34px, 8vw, 52px); letter-spacing: .22em; color: var(--yellow); line-height: 1; }
+.big2 { font-family: var(--display); font-size: 22px; color: var(--yellow); }
+#netHud { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 16px; font-weight: 700; font-size: 14px; }
+body.online .tl, body.online .tr { display: none; }
+#sb .rm span { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }#tFire { background: rgba(20, 24, 31, 0.35); border: 5px solid #ff3b30; box-shadow: 0 0 10px rgba(255, 59, 48, 0.8); }
+#tFire.on { background: rgba(255, 59, 48, 0.35); }
+/* スマホ配置(大手スマホFPS風): 左右に射撃、右下に操作、下中央に体力と武器、右上にマップ */
+.sub:empty { display: none; }
+body.touch #tbtns { inset: 0; width: auto; height: auto; transform: none; }
+body.touch .tb { width: 54px; height: 54px; font-size: 12px; }
+body.touch #tFire { width: 92px; height: 92px; font-size: 21px; right: 92px; bottom: 70px; }
+body.touch #tFire2 { width: 62px; height: 62px; font-size: 14px; left: 16px; bottom: 188px; }
+body.touch #tAds { width: 64px; height: 64px; font-size: 15px; right: 16px; bottom: 146px; }
+body.touch #tJump { width: 66px; height: 66px; font-size: 14px; right: 12px; bottom: 74px; }
+body.touch #tHook { right: 16px; bottom: 10px; width: 56px; height: 56px; }
+body.touch #tCrouch { right: 88px; bottom: 8px; width: 56px; height: 56px; font-size: 11px; }
+body.touch #tReload { right: 160px; bottom: 8px; }
+body.touch #tNade { right: 196px; bottom: 108px; }
+body.touch #tSprint { right: 82px; bottom: auto; top: 108px; }
+body.touch #tSupport { right: 18px; bottom: auto; top: 108px; }
+body.touch #tWeapon { display: none; }   /* 下の武器欄を直接タップして切替 */
+body.touch #radar { left: auto; margin: 0; right: 8px; top: 8px; width: 92px; height: 92px; }
+body.touch #tPause { right: 108px; top: 8px; width: 44px; height: 44px; }
+body.touch #tSb { right: 160px; top: 8px; width: 44px; height: 44px; }
+body.touch .tl, body.touch .tr { padding: 3px 8px; top: 8px; }
+body.touch .tl { left: 8px; }
+body.touch .tr { left: 96px; right: auto; text-align: left; }
+body.touch .tl .big, body.touch .tr .big { font-size: 20px; }
+body.touch .hp { left: 50%; top: auto; bottom: 6px; transform: translateX(-50%); width: 220px; padding: 3px 10px; text-align: center; }
+body.touch .hp .lab { display: none; }
+body.touch .hp #armorText { display: block; }
+body.touch .hp #armorText:empty { display: none; }
+body.touch .hp .bar { height: 8px; margin: 1px 0; }
+body.touch .hp .num { font-size: 13px; line-height: 1.1; }
+body.touch .wb { left: 50%; bottom: 58px; gap: 3px; transform: translateX(-50%); }
+body.touch .slot { min-width: 44px; padding-left: 2px; padding-right: 2px; }
+body.touch .br { left: 50%; right: auto; bottom: 108px; transform: translateX(-50%); min-width: 0; padding: 1px 12px; text-align: center; }
+body.touch .br .lab { display: none; }
+body.touch .br .big { font-size: 20px; }
+body.touch #nade { display: none; }
+body.touch #missions { left: 190px; top: 8px; transform: none; width: 168px; gap: 2px; font-size: 9px; }
+body.touch #missions div { padding: 0 6px; }
+body.touch #support { left: 190px; right: auto; top: 68px; bottom: auto; transform: none; width: 110px; padding: 1px 6px; font-size: 9px; }
+body.touch #boss { top: 104px; width: 240px; }
+body.touch #feed { top: 66px; right: 140px; font-size: 10px; }
+body.touch #joyGhost { left: 36px; bottom: 36px; }
+@media (orientation: portrait) {
+  body.touch #tbtns { bottom: 140px; }
+  body.touch #joyGhost { bottom: 176px; }
+  body.touch #tFire2 { bottom: 200px; }
+  body.touch #tNade { right: 100px; bottom: 180px; }
+  body.touch #tSprint, body.touch #tSupport { top: 150px; }
+  body.touch #missions { left: 8px; top: 80px; }
+  body.touch #support { left: 8px; top: 140px; }
+}
+#tFire2 { border: 4px solid #ff3b30; }
+#tFire2.on { background: rgba(255, 59, 48, 0.35); color: #fff; }
+.ic { width: 62%; height: 62%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+.ic .f { fill: currentColor; stroke: none; }
+kbd .ic { width: 18px; height: 18px; vertical-align: middle; filter: none; }
+#tNade::after { content: attr(data-n); position: absolute; right: -2px; bottom: -2px; min-width: 20px; height: 20px; border-radius: 10px; background: rgba(20,24,31,.85); font: 700 12px/20px var(--body); text-align: center; }
+#dropHint { position: absolute; left: 50%; top: 66%; transform: translateX(-50%); font-weight: 700; font-size: 16px; text-align: center; text-shadow: 0 2px 4px #000; white-space: nowrap; }
+.slot.none { opacity: .3; }
+#bag { position: absolute; inset: 0; z-index: 6; overflow: auto; padding: 14px 16px; background: rgba(14,18,25,.9); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+#bag[hidden], #tBag[hidden] { display: none !important; }
+#bag h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 24px; color: var(--yellow); }
+#bagList { display: flex; flex-direction: column; gap: 8px; width: min(720px, 100%); }
+.gun { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border: 3px solid rgba(246,244,238,.4); padding: 6px 8px; }
+.gun > b { width: 130px; font-family: var(--display); font-weight: 400; }
+#bag button { cursor: pointer; font-family: var(--body); font-weight: 700; font-size: 12px; color: var(--paper); background: #262c37; border: 2px solid var(--paper); padding: 6px 8px; min-width: 96px; }
+#bag button.set { border-color: var(--yellow); color: var(--yellow); }
+#bag button[disabled] { opacity: .35; }
+#bagClose { font-size: 15px !important; background: var(--yellow) !important; color: #14181f !important; padding: 10px 24px !important; }
+body.touch #tBag { right: 148px; top: 108px; width: 54px; height: 54px; }
+@media (orientation: portrait) { body.touch #tBag { top: 150px; } }
+body.touch #feed { top: 104px; right: 214px; }
+body.touch .hp .num { display: inline-block; }
+body.touch .hp #armorText { display: inline-block; margin-left: 8px; }
+body.touch .hp #armorText:empty { display: none; }
+@media (orientation: portrait) { body.touch #feed { top: 214px; right: 12px; } }
+
+#useBar { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); width: min(260px, 70%); text-align: center; font-weight: 700; font-size: 14px; text-shadow: 0 2px 4px #000; }
+#useBar .bar { margin: 4px 0 0; }
+#qbar { position: absolute; left: 16px; bottom: 168px; display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; background: var(--panel); border: 3px solid rgba(246,244,238,.45); font-size: 12px; font-weight: 700; }
+#qbar .qr.dim { opacity: .35; }
+body.touch #qbar { display: none; }
+#fw { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 3; }
+#wtText { font-variant-numeric: tabular-nums; }
+#bag .bh { width: min(720px, 100%); font-family: var(--display); font-size: 16px; color: var(--yellow); border-bottom: 2px solid rgba(246,244,238,.3); padding-top: 6px; }
+#bag .wsec { width: min(720px, 100%); }
+#bag .wlab { font-weight: 700; font-size: 15px; }
+#bag .wbar { height: 14px; background: #000; border: 2px solid var(--paper); margin: 4px 0; }
+#bag .wbar i { display: block; height: 100%; background: var(--green); }
+#bag .wbar i.hi { background: var(--red); }
+.itm { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border: 2px solid rgba(246,244,238,.3); padding: 4px 8px; font-size: 13px; font-weight: 700; }
+.itm > span:first-child { flex: 1 1 200px; }
+.itm .w { flex: 0 0 46px; text-align: right; opacity: .7; }
+.tagx { font-size: 12px; font-weight: 700; background: #262c37; border: 2px solid rgba(246,244,238,.4); padding: 3px 8px; }
+#bag button.sel { border-color: var(--yellow); color: var(--yellow); }
+
+#bag { padding: 10px 12px; gap: 8px; align-items: stretch; background: rgba(10,12,16,.94); }
+#bag .pgh { display: flex; align-items: center; gap: 14px; border-bottom: 3px solid var(--yellow); padding-bottom: 6px; }
+#bag .pgh h2 { letter-spacing: 3px; } #pgW { flex: 1; font-weight: 700; font-size: 14px; } #bag .auto { font-size: 12px; font-weight: 700; cursor: pointer; }
+#bag .pg { display: grid; grid-template-columns: 1fr 1.25fr 1.1fr; gap: 8px; flex: 1; min-height: 0; }
+#bag section { background: rgba(40,44,52,.75); border: 2px solid rgba(246,244,238,.25); padding: 6px; overflow: auto; max-height: calc(100vh - 150px); }
+#bag section.over { border-color: var(--yellow); background: rgba(80,70,20,.5); }
+#bag h3 { margin: 0 0 6px; font-size: 13px; color: var(--yellow); letter-spacing: 2px; border-bottom: 1px solid rgba(246,244,238,.3); } #bag h3 small { color: #aaa; }
+#bag .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 4px; }
+#bag .tile { position: relative; background: #2a2f39; border: 2px solid #444b58; min-height: 62px; padding: 4px 4px 2px; cursor: pointer; font-size: 11px; font-weight: 700; line-height: 1.25; user-select: none; }
+#bag .tile i { position: absolute; left: 0; top: 0; right: 0; height: 5px; } #bag .tile b { display: block; margin-top: 4px; }
+#bag .tile em { position: absolute; right: 4px; bottom: 14px; font-style: normal; font-size: 13px; color: var(--yellow); } #bag .tile u { position: absolute; left: 4px; bottom: 2px; text-decoration: none; opacity: .6; font-size: 10px; }
+#bag .tile.sel { border-color: var(--yellow); background: #3b3a22; } #bag .tile .dur { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #000; } #bag .tile .dur s { display: block; height: 100%; background: var(--green); }
+#bag .tile.empty { opacity: .4; cursor: default; } #bag .tile.on b::after { content: ' ★'; color: var(--yellow); }
+#bag .gunc { border: 2px solid #444b58; background: #23272f; padding: 5px; margin-bottom: 6px; } #bag .gunc.over { border-color: var(--yellow); }
+#bag .gunc > div:first-child { display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; }
+#bag .sl { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+#bag .sb { width: 62px; height: 46px; background: #15181e; border: 2px dashed #555c6b; font-size: 10px; font-weight: 700; padding: 2px; text-align: center; cursor: pointer; display: flex; flex-direction: column; justify-content: center; color: #8a909c; }
+#bag .sb.set { border: 2px solid var(--yellow); color: var(--paper); background: #2b2a1a; } #bag .sb.no { opacity: .3; cursor: default; } #bag .sb small { font-size: 9px; color: #8a909c; }
+#bag .gear { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 8px; }
+#bag .wbar { height: 12px; } #bag .note { font-size: 11px; opacity: .8; }
+#pgAct { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: rgba(40,44,52,.9); border: 2px solid var(--yellow); padding: 6px 10px; font-size: 13px; font-weight: 700; }
+#pgAct span { flex: 1 1 220px; } #pgAct button { min-width: 90px; font-size: 13px; }
+@media (max-width: 820px) { #bag .pg { grid-template-columns: 1fr; } #bag section { max-height: none; } }
+
+#qbar { display: none !important; }
+#wb.pubg .slot { display: none; } #wb { align-items: flex-end; }
+#pw { display: flex; gap: 6px; align-items: flex-end; } #pw[hidden] { display: none; }
+.gc { position: relative; min-width: 96px; padding: 5px 8px; background: var(--panel); border: 3px solid rgba(246,244,238,.45); box-shadow: 4px 4px 0 rgba(0,0,0,.4); font-size: 11px; font-weight: 700; pointer-events: auto; cursor: pointer; white-space: nowrap; }
+.gc.big { min-width: 168px; } .gc .k { position: absolute; left: 5px; top: 3px; font-family: var(--display); font-size: 14px; opacity: .7; }
+.gc .gn { font-size: 13px; margin-left: 16px; } .gc .ga { font-family: var(--display); font-size: 20px; text-align: right; min-height: 24px; }
+.gc.on { background: var(--yellow); color: var(--ink); border-color: var(--paper); } .gc.none { opacity: .35; }
+#hl { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-left: 10px; }
+.hc { display: flex; gap: 6px; align-items: center; padding: 3px 8px; background: var(--panel); border: 2px solid rgba(246,244,238,.4); font-size: 11px; font-weight: 700; pointer-events: auto; cursor: pointer; min-width: 130px; }
+.hc.dim { opacity: .35; } .hc b { background: var(--yellow); color: var(--ink); padding: 0 5px; font-family: var(--display); } .hc span { flex: 1; } .hc em { font-style: normal; color: var(--yellow); }
+@media (max-width: 860px) { .gc.big { min-width: 110px; } .hc { min-width: 100px; } }
+#bag .grid { display: flex; flex-direction: column; gap: 3px; }
+#bag .tile { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px; }
+#bag .tile i { position: static; width: 26px; height: 26px; flex: none; border: 2px solid rgba(0,0,0,.4); }
+#bag .tile b { flex: 1; margin: 0; font-size: 13px; } #bag .tile em, #bag .tile u { position: static; font-size: 12px; }
+#bag .tile em { min-width: 34px; text-align: right; } #bag .tile u { min-width: 44px; text-align: right; }
+#bag .gear { grid-template-columns: 1fr; }
+
+.gc { min-width: 58px; padding: 2px 5px; border-width: 2px; box-shadow: 2px 2px 0 rgba(0,0,0,.4); font-size: 9px; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.gc.big { min-width: 92px; } .gc .k { font-size: 10px; left: 3px; top: 1px; } .gc .gn { font-size: 10px; margin-left: 11px; } .gc .ga { font-size: 14px; min-height: 16px; }
+#pw { gap: 3px; } #hl { gap: 2px; margin-left: 5px; }
+.hc { gap: 3px; padding: 1px 4px; border-width: 1px; font-size: 9px; min-width: 76px; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.hc b { padding: 0 3px; font-size: 10px; }
+@media (max-width: 860px) { .gc.big { min-width: 76px; } .hc { min-width: 64px; } }
+#hud { z-index: 4; }
+
+#useTxt { display: none; } #useBar { top: 40%; width: min(150px, 50%); } #useBar .bar { height: 8px; margin: 0; }
+#bag { align-items: center; justify-content: center; padding: 6px; gap: 4px; background: rgba(0,0,0,.55); overflow: hidden; }
+#bag > * { width: min(600px, 100%); flex: none; }
+#bag .pgh { gap: 8px; padding-bottom: 3px; border-bottom-width: 2px; } #bag .pgh h2 { font-size: 14px; } #pgW { font-size: 10px; } #bag .auto { font-size: 10px; }
+#bag .pg { gap: 4px; flex: none; } #bag section { padding: 3px; max-height: 56vh; border-width: 1px; }
+#bag h3 { font-size: 10px; margin-bottom: 3px; letter-spacing: 1px; }
+#bag .grid { gap: 2px; } #bag .tile { min-height: 22px; padding: 2px 5px; gap: 5px; border-width: 1px; }
+#bag .tile i { width: 14px; height: 14px; } #bag .tile b { font-size: 10px; } #bag .tile em, #bag .tile u { font-size: 9px; } #bag .tile u { min-width: 30px; } #bag .tile em { min-width: 24px; }
+#bag .gear { gap: 2px; margin-bottom: 4px; } #bag .gunc { padding: 3px; margin-bottom: 3px; border-width: 1px; } #bag .gunc > div:first-child { font-size: 10px; }
+#bag .sl { gap: 2px; margin-top: 2px; } #bag .sb { width: 44px; height: 30px; font-size: 8px; border-width: 1px; } #bag .sb small { font-size: 7px; }
+#bag .wbar { height: 8px; } #bag .note { font-size: 9px; }
+#pgAct { padding: 3px 6px; font-size: 10px; gap: 5px; border-width: 1px; } #pgAct button { min-width: 56px; font-size: 10px; padding: 3px 6px; }
+#bag button { font-size: 10px; padding: 3px 6px; min-width: 0; } #bagClose { font-size: 10px !important; padding: 3px 8px !important; }
+@media (max-width: 820px) { #bag .pg { grid-template-columns: 1fr 1.25fr 1.1fr; } }
+@media (max-width: 480px) { #bag .pg { grid-template-columns: 1fr; } #bag section { max-height: none; } }
+#useBar { top: auto; bottom: 84px; } body.touch #useBar { bottom: 146px; } @media (max-width: 860px) { body:not(.touch) #useBar { bottom: 214px; } }
+#pickHint { position: absolute; left: 50%; bottom: 122px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; padding: 3px 10px; background: var(--panel); border: 2px solid var(--yellow); font-size: 12px; font-weight: 700; pointer-events: auto; cursor: pointer; white-space: nowrap; touch-action: none; }
+#pickHint[hidden] { display: none; } #pickHint b { background: var(--yellow); color: var(--ink); padding: 0 6px; font-family: var(--display); }
+body.touch #pickHint { bottom: 186px; }</style><script>window.KURO_GAMES_PLATFORM="pc";</script><!-- JavaScriptをgame.jsへ分離 --><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><!-- CSSをstyle.cssへ分離 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><!-- CSSをstyle.cssへ分離 --></head><body>
+<title>ブロックFPS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@500;700&display=swap">
+<!-- CSSをstyle.cssへ分離 -->
+
+<div id="game">
+  <canvas id="c"></canvas>
+
+  <div id="hud" hidden>
+    <div class="panel tl"><div class="lab">ウェーブ</div><div class="big" id="wave">1</div><div class="sub" id="left">敵 0</div><div class="sub" id="timer"></div></div>
+    <div class="panel tr"><div class="lab">スコア</div><div class="big" id="score">0</div><div class="sub" id="credits"></div></div>
+    <div id="lockhint">マウスで視点操作(クリックで完全固定)</div>
+    <div class="bl">
+      <canvas id="radar" width="120" height="120"></canvas>
+      <div class="panel hp"><div class="lab">体力</div><div class="bar"><i id="hpfill"></i></div><div class="num" id="hpnum">100</div><div class="lab" id="armorText"></div><div class="lab" id="wtText" hidden></div><div id="boostRow" hidden><div class="lab">ブースト(体力が少しずつ回復)</div><div class="bar" style="height:8px"><i id="boostfill" style="background:#f2c23c;width:0%"></i></div></div><div class="lab">ガス(E)</div><div class="bar"><i id="gasfill" style="background:#2f7de1"></i></div></div>
+    </div>
+    <div class="wb" id="wb"></div>
+    <div class="panel br"><div class="lab" id="wname">ブロックライフル</div><div class="big"><span id="ammo">30</span><small> / <span id="reserve">150</span></small></div><div class="sub" id="reloadtxt"></div><div id="nade"></div></div>
+    <div id="cross"><i></i><i></i><i></i><i></i></div>
+    <div id="scope" hidden></div>
+    <div id="hitm"></div>
+    <div id="vig"></div>
+    <div id="netHud" class="panel" hidden><span id="nhRoom"></span><span id="nhKd"></span></div>
+    <div id="sb" class="card" hidden style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,92%)"><div class="big2">スコアボード</div><div class="rooms" id="sbBody"></div></div>
+    <div id="banner"></div>
+    <div id="pops"></div>
+    <div id="feed"></div>
+    <div id="combo"></div>
+    <div id="boss" hidden><span>ボス:鋼鉄ブロック将軍</span><div class="bar"><i id="bossfill"></i></div></div>
+    <div id="dirs"></div>
+    <div id="dropHint"></div><div id="useBar" hidden><span id="useTxt"></span><div class="bar"><i id="useFill" style="background:#4fb35c;width:0%"></i></div></div><div id="qbar" hidden></div><div id="fw"></div>
+    <div id="medal"></div>
+    <div id="missions"></div>
+    <div id="support"><div id="supText"></div><div class="bar"><i id="supFill"></i></div></div>
+  </div>
+
+  <div id="overlay" class="overlay">
+    <div class="card">
+      <div class="head">
+        <div class="noob" aria-hidden="true"><i class="h"></i><i class="al"></i><i class="t"></i><i class="ar"></i><i class="gl"></i><i class="gr"></i></div>
+        <h1 id="ovTitle">ブロックFPS</h1>
+      </div>
+      <p id="ovText">ヘリからパラシュートで降下し、落ちている銃・パーツ・防具・回復薬を重量制のバックパックに詰めてカスタムしながら、ウェーブを生き残れ。突撃兵・重装兵・狙撃兵、そして5ウェーブごとのボスが襲ってくる。ウェーブを越えるたびに自分を強化しよう。</p>
+      <div class="stats" id="ovStats"></div>
+      <div id="meta">
+        <div class="stats" id="lvText"></div><div class="bar"><i id="xpFill"></i></div>
+        <div class="lrow">
+          <label class="fld">モード(ソロ)<select id="mode"><option value="drop">降下作戦(PUBG風・ヘリから降下)</option><option value="survival">サバイバル</option><option value="time">タイムアタック(3分)</option><option value="rush">ボスラッシュ</option></select></label>
+          
+          <label class="fld">武器スキン<select id="skin"></select></label>
+        </div>
+        <details><summary id="achSum">実績</summary><div id="achList"></div></details>
+      </div>
+      <label class="fld" id="diffWrap">難易度(ソロ)<select id="diff"><option value="easy">やさしい</option><option value="normal" selected>ふつう</option><option value="hard">むずかしい</option></select></label>
+      <div class="lab" style="margin-bottom:-6px">操作方法</div>
+      <div class="lrow" id="ctrlSel" style="align-items:stretch">
+        <button class="ctrl" type="button" data-c="pc"><b>キーボード＆マウス</b><small>WASDで移動・マウスで視点と射撃</small></button>
+        <button class="ctrl" type="button" data-c="touch"><b>スマホ(タッチ)</b><small>左画面: 移動 / 右画面: 視点 / ボタン</small></button>
+      </div>
+      <details><summary>操作とルールを見る</summary>
+      <dl class="keys" id="keysPc">
+        <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>移動</dd></div>
+        <div><dt><kbd>マウス</kbd></dt><dd>視点(クリックで固定)</dd></div>
+        <div><dt><kbd>左クリック</kbd></dt><dd>撃つ</dd></div>
+        <div><dt><kbd>右クリック</kbd></dt><dd>構える・ズーム</dd></div>
+        <div><dt><kbd>1</kbd>〜<kbd>5</kbd></dt><dd>武器切替(ホイールも可)</dd></div>
+        <div><dt><kbd>R</kbd></dt><dd>リロード</dd></div>
+        <div><dt><kbd>Space</kbd></dt><dd>ジャンプ</dd></div>
+        <div><dt><kbd>Shift</kbd></dt><dd>ダッシュ</dd></div>
+        <div><dt><kbd>V</kbd></dt><dd>自分の姿を見る</dd></div>
+        <div><dt><kbd>E</kbd></dt><dd>立体機動(長押しで巻き取り)</dd></div>
+        <div><dt><kbd>G</kbd></dt><dd>投擲(ソロのみ)</dd></div>
+        <div><dt><kbd>C</kbd></dt><dd>しゃがむ / 走りながらでスライディング(ソロのみ)</dd></div>
+        <div><dt><kbd>Q</kbd></dt><dd>支援要請(ゲージ50%でドローン / 100%で空爆)</dd></div>
+        <div><dt><kbd>Tab</kbd> / <kbd>I</kbd></dt><dd>バックパック・武器カスタム(降下作戦)</dd></div>
+        <div><dt><kbd>6</kbd><kbd>7</kbd><kbd>8</kbd></dt><dd>包帯 / 応急処置キット / 医療用キット(降下作戦)</dd></div>
+        <div><dt><kbd>9</kbd><kbd>0</kbd><kbd>-</kbd></dt><dd>エナジードリンク / 鎮痛剤 / アドレナリン(降下作戦)</dd></div>
+        <div><dt><kbd>T</kbd></dt><dd>投擲物の切替(手榴弾・スモーク・スタン・火炎瓶)</dd></div>
+        <div><dt><kbd>B</kbd></dt><dd>フレアガン(補給物資を呼ぶ)</dd></div>
+        <div><dt><kbd>X</kbd> / <kbd>Z</kbd></dt><dd>斜めサイト切替 / 可変スコープの倍率(構え中はホイールも可)</dd></div>
+        <div><dt><kbd>M</kbd></dt><dd>音 ON / OFF</dd></div>
+      </dl>
+      <dl class="keys" id="keysTouch" hidden>
+        <div><dt><kbd>左画面</kbd></dt><dd>ドラッグで移動(スティック)</dd></div>
+        <div><dt><kbd>右画面</kbd></dt><dd>ドラッグで視点</dd></div>
+        <div><dt><kbd title="撃つ"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(45 12 12)"><path class="f" d="M12 2c2.6 2 3.6 4.6 3.6 7.4V10H8.4v-.6C8.4 6.600 9.4 4 12 2z"/><path class="f" d="M8.4 11.5h7.2V18H8.4zM8 19.2h8V22H8z"/></g></svg></kbd></dt><dd>長押しで連射(押したまま指をずらすと視点も動く)</dd></div>
+        <div><dt><kbd title="構え"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v7M12 15.5v7M1.5 12h7M15.5 12h7"/><circle class="f" cx="12" cy="12" r="1.2"/></svg></kbd></dt><dd>タップで ON / OFF</dd></div>
+        <div><dt><kbd title="跳ぶ"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="13" cy="4.5" r="2.3"/><path d="M12.5 8l-2 5.500M10.500 13.500l4.500 1 .5 4M10.500 13.500l-3.500 2.500 1.500 3M12 9.500l-4.500-.500M12 9.500l4 1.500 2.500-3"/><path d="M3 22h9"/><path d="M20.500 22v-6M18 18.500l2.500-2.800L23 18.500"/></svg></kbd></dt><dd>ジャンプ(フック中なら離脱)</dd></div>
+        <div><dt><kbd title="走る"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="15" cy="4" r="2.3"/><path d="M13.500 7.500l-3 6M10.500 13.500l5 2.500-1.500 5.500M10.500 13.500L8 18H3.500M13 8.500l-4.500 1L7 12.500M13 8.500l2.500 3.500 4 .500"/><path d="M2 6h6M1.500 9.500h4"/></svg></kbd></dt><dd>タップで ON / OFF</dd></div>
+        <div><dt><kbd title="立体機動"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21L14 10"/><path d="M12 5c5-2.500 9.500 2 7 7M14.500 9.500L19 5M19 5l-4-.500M19 5l.500 4"/><circle class="f" cx="3.500" cy="20.500" r="2"/></svg></kbd></dt><dd>長押しでフック巻き取り</dd></div>
+        <div><dt><kbd>武器欄</kbd><kbd title="リロード"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 9.500A8 8 0 0 0 5 8.500M4.500 14.500A8 8 0 0 0 19 15.500"/><path d="M4.500 3.500v5.500H10M19.500 20.500V15H14"/></svg></kbd></dt><dd>画面下の番号タップで武器切替 / リロード</dd></div>
+        <div><dt><kbd title="手榴弾"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse class="f" cx="11" cy="15" rx="6.500" ry="7.500"/><path class="f" d="M8.500 4.500h5V8h-5z"/><path d="M13.500 5h3.500l2 6"/><circle cx="6.500" cy="4.500" r="2"/></svg></kbd><kbd title="しゃがむ"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="14" cy="6" r="2.3"/><path d="M12.500 9.500L9.500 15M9.500 15h6v6M9.500 15l-2 4.500H4M12 11l5 2 3-1"/><path d="M3 22.500h18"/></svg></kbd></dt><dd>投げる / ON・OFF(ソロのみ)</dd></div>
+        <div><dt><kbd title="支援"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 1.500c1 0 1.600 1.200 1.600 3V9l8.400 4.800v2.200l-8.400-2.600v5l2.600 2v1.600L12 20.800 7.800 22v-1.600l2.600-2v-5L2 16v-2.200L10.400 9V4.500c0-1.800.600-3 1.600-3z"/></svg></kbd></dt><dd>ドローン / 空爆</dd></div>
+        <div><dt><kbd title="一時停止"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 5v14M15.500 5v14"/></svg></kbd></dt><dd>一時停止</dd></div>
+      </dl>
+      <div class="note">赤いレーザーは狙撃の合図。遮蔽物に隠れれば中断できます。しばらく被弾しないと体力が少し回復します。連続キルでスコア倍率アップ。敵を倒すと体力回復と弾薬が落ちます。ロケットは爆風で自分もダメージを受けるので距離に注意。Escで一時停止。ゲーム中はマウスが画面に完全固定され、動かした分だけ視点が回ります(Escで解除・一時停止)。固定が外れたときは画面をクリックしてください(矢印キーでも視点操作できます)。Fキーでも撃てます。Eキー長押しで立体機動装置のフックを撃ち、狙った場所へ高速で巻き取られます(ガスを消費)。Spaceで離脱ジャンプ。PCのキーボードとマウス向けです。</div></details>
+      <div class="lrow" style="align-items:center">
+        <button class="btn" id="go" type="button">ゲーム開始</button>
+        <button class="btn sub2" id="goNet" type="button">オンライン対戦</button>
+        <button class="btn sub2" id="leaveNet" type="button" hidden>ロビーへ戻る</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="upg" hidden><h2>強化を1つ選ぶ</h2><div class="note">先にショップで買い物 → 強化を選ぶと次のウェーブへ</div><div id="shop"></div><div id="upgList"></div><div class="note">強化: キー1〜3 / ショップ: キー4〜7(タップ・クリックも可)</div></div>
+
+  <div id="bag" hidden><div class="pgh"><h2>INVENTORY</h2><span id="pgW"></span><label class="auto"><input type="checkbox" id="autoP" checked> 自動拾い</label><button type="button" id="bagClose">閉じる [Tab]</button></div><div class="pg"><section id="zNear"><h3>周辺 <small>(H:拾う)</small></h3><div id="nearL" class="grid"></div></section><section id="zEq"><h3>装備</h3><div id="eqL"></div></section><section id="zBag"><h3>バックパック</h3><div id="wbarT"></div><div id="bagL" class="grid"></div></section></div><div id="pgAct"></div></div>
+
+  <div id="touch" hidden>
+    <div id="tpad"></div>
+    <div class="joy" id="joyGhost"><i></i></div>
+    <div class="joy" id="joy" hidden><i id="joyKnob"></i></div>
+    <button class="tb" id="tPause" type="button" aria-label="一時停止"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
+    <button class="tb" id="tBag" type="button" aria-label="武器カスタム" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0v11H5z"/><path d="M9 4.500V3h6v1.500M8 14h8v4H8z"/></svg></button>
+    <button class="tb" id="tSb" type="button" aria-label="成績表" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3.500 6h.100M3.500 12h.100M3.500 18h.100"/></svg></button>
+    <div id="tbtns">
+      <button class="tb fire" id="tFire" type="button" aria-label="撃つ"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(45 12 12)"><path class="f" d="M12 2c2.6 2 3.6 4.6 3.6 7.4V10H8.4v-.6C8.4 6.600 9.4 4 12 2z"/><path class="f" d="M8.4 11.5h7.2V18H8.4zM8 19.2h8V22H8z"/></g></svg></button>
+      <button class="tb" id="tJump" type="button" aria-label="跳ぶ"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="13" cy="4.5" r="2.3"/><path d="M12.5 8l-2 5.500M10.500 13.500l4.500 1 .5 4M10.500 13.500l-3.500 2.500 1.500 3M12 9.500l-4.500-.500M12 9.500l4 1.500 2.500-3"/><path d="M3 22h9"/><path d="M20.500 22v-6M18 18.500l2.500-2.800L23 18.500"/></svg></button>
+      <button class="tb" id="tFire2" type="button" aria-label="撃つ"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(45 12 12)"><path class="f" d="M12 2c2.6 2 3.6 4.6 3.6 7.4V10H8.4v-.6C8.4 6.600 9.4 4 12 2z"/><path class="f" d="M8.4 11.5h7.2V18H8.4zM8 19.2h8V22H8z"/></g></svg></button>
+      <button class="tb" id="tAds" type="button" aria-label="構え"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v7M12 15.5v7M1.5 12h7M15.5 12h7"/><circle class="f" cx="12" cy="12" r="1.2"/></svg></button>
+      <button class="tb" id="tReload" type="button" aria-label="リロード"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 9.500A8 8 0 0 0 5 8.500M4.500 14.500A8 8 0 0 0 19 15.500"/><path d="M4.500 3.500v5.500H10M19.500 20.500V15H14"/></svg></button>
+      <button class="tb" id="tHook" type="button" aria-label="立体機動"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21L14 10"/><path d="M12 5c5-2.500 9.500 2 7 7M14.500 9.500L19 5M19 5l-4-.500M19 5l.500 4"/><circle class="f" cx="3.500" cy="20.500" r="2"/></svg></button>
+      <button class="tb" id="tSprint" type="button" aria-label="走る"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="15" cy="4" r="2.3"/><path d="M13.500 7.500l-3 6M10.500 13.500l5 2.500-1.500 5.500M10.500 13.500L8 18H3.500M13 8.500l-4.500 1L7 12.500M13 8.500l2.500 3.500 4 .500"/><path d="M2 6h6M1.500 9.500h4"/></svg></button>
+      <button class="tb" id="tWeapon" type="button">武器</button>
+      <button class="tb" id="tNade" type="button" aria-label="手榴弾"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse class="f" cx="11" cy="15" rx="6.500" ry="7.500"/><path class="f" d="M8.500 4.500h5V8h-5z"/><path d="M13.500 5h3.500l2 6"/><circle cx="6.500" cy="4.500" r="2"/></svg></button>
+      <button class="tb" id="tCrouch" type="button" aria-label="しゃがむ"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="14" cy="6" r="2.3"/><path d="M12.500 9.500L9.500 15M9.500 15h6v6M9.500 15l-2 4.500H4M12 11l5 2 3-1"/><path d="M3 22.500h18"/></svg></button>
+      <button class="tb" id="tSupport" type="button" aria-label="支援"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 1.500c1 0 1.600 1.200 1.600 3V9l8.400 4.800v2.200l-8.400-2.600v5l2.600 2v1.600L12 20.800 7.800 22v-1.600l2.600-2v-5L2 16v-2.200L10.400 9V4.500c0-1.800.600-3 1.600-3z"/></svg></button>
+    </div>
+  </div>
+
+  <div id="lockGate" hidden><span id="lockGateText">クリックしてマウスを固定</span></div>
+
+  <div id="lobby" hidden>
+    <div class="card">
+      <div class="scr" id="scrConnect">
+        <h2>オンライン対戦</h2>
+        <p class="note">サーバー(server.js)を起動して、そのURLに接続します。</p>
+        <div class="lrow"><label class="fld">なまえ<input id="lbName" maxlength="12" value="player"></label></div>
+        <div class="lrow"><label class="fld">サーバーURL<input id="lbUrl" value="ws://localhost:8080"></label></div>
+        <div class="msg" id="lbMsg"></div>
+        <div class="lrow"><button class="btn" id="lbConnect" type="button">接続</button><button class="btn sub2" id="lbDemo" type="button">デモ(サーバーなし)</button><button class="btn sub2" id="lbBack" type="button">メニューへ戻る</button></div>
+      </div>
+      <div class="scr" id="scrMain" hidden>
+        <h2>ロビー</h2>
+        <div class="note">ようこそ、<b id="mainName"></b> さん</div>
+        <div class="lrow"><button class="btn" id="btnQuick" type="button">クイックマッチ</button><button class="btn sub2" id="btnCreate" type="button">部屋を作る</button></div>
+        <div class="lrow"><label class="fld">部屋コードで参加<input id="jcCode" maxlength="4" placeholder="ABCD" style="text-transform:uppercase"></label><button class="btn sub2" id="btnJoin" type="button">参加</button></div>
+        <div class="lrow" style="justify-content:space-between;align-items:center"><div class="big2">部屋一覧</div><button class="btn sub2" id="btnRefresh" type="button">更新</button></div>
+        <div class="rooms" id="roomList"></div>
+        <div class="msg" id="mainMsg"></div>
+        <div class="lrow"><button class="btn sub2" id="btnDisc" type="button">切断してメニューへ</button></div>
+      </div>
+      <div class="scr" id="scrCreate" hidden>
+        <h2>部屋を作る</h2>
+        <div class="lrow"><label class="fld">部屋の名前<input id="crName" maxlength="16" placeholder="例: みんなでバトル"></label></div>
+        <div class="lrow"><label class="fld">最大人数<select id="crMax"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+          <label class="chk"><input type="checkbox" id="crPriv"> 非公開(コードを知る人だけ)</label></div>
+        <div class="lrow"><button class="btn" id="crOk" type="button">作成</button><button class="btn sub2" id="crBack" type="button">戻る</button></div>
+      </div>
+      <div class="scr" id="scrRoom" hidden>
+        <div class="lrow" style="justify-content:space-between;align-items:center"><h2 id="rmName">部屋</h2><span class="tag" id="rmCount"></span></div>
+        <div><div class="lab">部屋コード</div><div class="code" id="rmCode">----</div></div>
+        <div class="msg" id="rmStatus"></div>
+        <ul class="plist" id="rmPlayers"></ul>
+        <div class="lrow"><button class="btn" id="rmStart" type="button">ゲーム開始</button><button class="btn sub2" id="rmLeave" type="button">退出</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- JavaScriptをgame.jsへ分離 -->
+
+<script>(function(){try{document.documentElement.style.overflowX='auto';document.body.style.overflowX='auto';document.querySelectorAll('img,video,svg,iframe').forEach(function(el){el.style.maxWidth='100%';});}catch(e){console.warn('KURO responsive fit',e);}})();</script></body></html>

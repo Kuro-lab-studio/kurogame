@@ -14,52 +14,48 @@
     ? value.filter((row) => row && typeof row === "object" && !Array.isArray(row))
     : [];
 
+  const LOCAL_PREFS_PREFIX = "kuro-notification-preferences:";
+  function loadLocalPreferences(userId) {
+    try {
+      const raw = window.localStorage.getItem(LOCAL_PREFS_PREFIX + String(userId || ""));
+      const value = raw ? JSON.parse(raw) : {};
+      return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+    } catch (_) {
+      return {};
+    }
+  }
+  function saveLocalPreferences(userId, value) {
+    try {
+      window.localStorage.setItem(LOCAL_PREFS_PREFIX + String(userId || ""), JSON.stringify(value || {}));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   function currentService() {
     const path = location.pathname || "/";
     if (path.startsWith("/games")) return "games";
-    if (path.startsWith("/sns")) return "sns";
+    if (path.startsWith("/kurosns")) return "sns";
     return "lab";
   }
 
   function getDb() {
     const client = window.kuroGamesDB || window.kuroSNSDB || window.kuroPortalDB || null;
-    if (client && window.KuroD1Chat) window.KuroD1Chat.install(client);
     return client;
   }
 
   function ensureD1ChatAdapter(client) {
-    if (!client) return Promise.resolve(null);
-    if (window.KuroD1Chat) {
-      window.KuroD1Chat.install(client);
-      return Promise.resolve(client);
-    }
-    if (!window.__kuroD1ChatAdapterPromise) {
-      window.__kuroD1ChatAdapterPromise = new Promise((resolve,reject) => {
-        const existing = document.querySelector('script[data-kuro-d1-chat-adapter]');
-        if (existing) {
-          existing.addEventListener('load',resolve,{once:true});
-          existing.addEventListener('error',reject,{once:true});
-          return;
-        }
-        const script = document.createElement('script');
-        script.src = '/kuro-chat-d1-client.js?v=20261128d2';
-        script.async = true;
-        script.dataset.kuroD1ChatAdapter = '1';
-        script.onload = resolve;
-        script.onerror = () => reject(new Error('D1チャットクライアントを読み込めませんでした。'));
-        document.head.appendChild(script);
-      });
-    }
-    return window.__kuroD1ChatAdapterPromise.then(() => {
-      if (window.KuroD1Chat) window.KuroD1Chat.install(client);
-      return client;
-    });
+    // The deployed Worker has no /api/kuro-d1/chat route or KURO_SNS_DB binding yet.
+    // Keep notification/profile chat queries on the existing Supabase client.
+    return Promise.resolve(client || null);
   }
 
   let db = getDb();
   void ensureD1ChatAdapter(db).catch(error => console.warn('[KURO D1 chat adapter]',error));
   let user = null;
   let items = [];
+  let socialUnreadCount = null;
   let prefs = {};
   let filter = "all";
   let busy = false;
@@ -283,10 +279,18 @@
     } catch (_) { return ""; }
   }
 
+  function countUnreadItems() {
+    const loadedSocialUnread = items.filter((item) =>
+      (item.kind === "social" || item.kind === "points" || item.kind === "level") && !item.read
+    ).length;
+    const loadedUnread = items.filter((item) => !item.read).length;
+    return Math.max(0, loadedUnread - loadedSocialUnread + (socialUnreadCount == null ? loadedSocialUnread : socialUnreadCount));
+  }
+
   function render() {
     if (!root) return;
     const shown = visibleItems();
-    const unread = items.filter((item) => !item.read).length;
+    const unread = countUnreadItems();
     count.textContent = "未読 " + unread + " 件";
     status.textContent = user ? items.length + " 件の通知" : "ログインすると通知が表示されます";
     markAllButton.disabled = !unread || !user;
@@ -329,6 +333,22 @@
   function activeDb() {
     db = getDb();
     return db;
+  }
+
+  async function loadPortalAnnouncements(client) {
+    const sessionResult = await client.auth.getSession();
+    if (sessionResult?.error) throw sessionResult.error;
+    const token = sessionResult?.data?.session?.access_token;
+    if (!token) throw new Error("ログイン状態を確認できません。");
+    const response = await fetch("/api/kuro-d1/portal-announcements", {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { "Authorization": "Bearer " + token, "Accept": "application/json" }
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload?.error || "お知らせを読み込めませんでした。");
+    return { data: Array.isArray(payload?.announcements) ? payload.announcements : [], error: null };
   }
 
   async function callEconomyNotifications(client, method = "GET", payload = null) {
@@ -375,24 +395,30 @@
     if (item.kind === "social") {
       const actorId = isUuid(item.actor_id) ? item.actor_id : "";
       if (item.type === "follow" || item.type === "follow_back") {
-        return actorId ? "/sns/?profile=" + encodeURIComponent(actorId) : "";
+        return actorId ? "/kurosns/?profile=" + encodeURIComponent(actorId) : "";
       }
+      if (item.type === "community") return "/kurosns/";
       if (item.type === "message") {
-        return actorId ? "/sns/?chat=" + encodeURIComponent(actorId) : "";
+        if (isUuid(item.group_id)) {
+          const params = new URLSearchParams({ group: item.group_id });
+          if (isUuid(item.message_id)) params.set("message", item.message_id);
+          return "/kurosns/?" + params.toString();
+        }
+        return actorId ? "/kurosns/?chat=" + encodeURIComponent(actorId) : "";
       }
       if (item.type === "mention") {
-        if (!isUuid(item.group_id)) return actorId ? "/sns/?profile=" + encodeURIComponent(actorId) : "";
+        if (!isUuid(item.group_id)) return actorId ? "/kurosns/?profile=" + encodeURIComponent(actorId) : "";
         const params = new URLSearchParams({ group: item.group_id });
         if (isUuid(item.message_id)) params.set("message", item.message_id);
         if (isUuid(item.id)) params.set("notification", item.id);
-        return "/sns/?" + params.toString();
+        return "/kurosns/?" + params.toString();
       }
       if (item.type === "like" || item.type === "reply") {
         // Resolve through the notification row so older posts outside the latest feed
         // can still be fetched and a reply can be highlighted precisely.
-        return isUuid(item.id) ? "/sns/?notice=" + encodeURIComponent(item.id) : "";
+        return isUuid(item.id) ? "/kurosns/?notice=" + encodeURIComponent(item.id) : "";
       }
-      return actorId ? "/sns/?profile=" + encodeURIComponent(actorId) : "";
+      return actorId ? "/kurosns/?profile=" + encodeURIComponent(actorId) : "";
     }
     if (!item.href) return "";
     try {
@@ -438,26 +464,30 @@
         : null;
       if (!user) {
         items = [];
+        socialUnreadCount = 0;
         prefs = {};
         paintBadges(0);
         render();
         return;
       }
-      const [messagesResult, socialResult, repliesResult, announcementsResult, preferencesResult] = await Promise.all([
+      prefs = loadLocalPreferences(user.id);
+      const [messagesResult, socialResult, announcementsResult] = await Promise.all([
         client.from("admin_messages").select("id,title,body,href,audience,recipient_id,created_at,service_scope,portal_announcement_id").eq("published", true).or("audience.eq.all,recipient_id.eq." + user.id).order("created_at", { ascending: false }).limit(200),
         callEconomyNotifications(client).then((result) => ({
           data: Array.isArray(result?.notifications) ? result.notifications : [],
+          unread_count: result?.unread_count ?? null,
           error: null
         })),
-        client.from("portal_request_notifications").select("id,request_id,created_at,read_at,request:portal_requests(message,admin_reply,replied_at)").eq("user_id", user.id).order("created_at", { ascending: false }).limit(50),
-        client.from("portal_announcements").select("id,title,body,href,created_at").eq("published", true).order("created_at", { ascending: false }).limit(100),
-        client.from("portal_preferences").select("preferences").eq("user_id", user.id).maybeSingle()
+        loadPortalAnnouncements(client)
       ]);
-      for (const result of [messagesResult, socialResult, repliesResult, announcementsResult, preferencesResult]) {
+      for (const result of [messagesResult, socialResult, announcementsResult]) {
         if (!result) throw new Error("通知データの応答がありません。");
         if (result.error) throw result.error;
       }
-      prefs = preferencesResult.data && preferencesResult.data.preferences && typeof preferencesResult.data.preferences === "object" ? preferencesResult.data.preferences : {};
+      const reportedSocialUnread = Number(socialResult.unread_count);
+      socialUnreadCount = socialResult.unread_count != null && Number.isFinite(reportedSocialUnread)
+        ? Math.max(0, Math.floor(reportedSocialUnread))
+        : null;
       const messages = objectRows(messagesResult.data).filter((row) => row.id != null && row.id !== "");
       const messageIds = messages.map((row) => row.id);
       const readsResult = messageIds.length
@@ -501,20 +531,13 @@
           like: name + "さんがあなたの投稿にいいねしました。",
           reply: details.parent_reply_id ? name + "さんがコメントに返信しました。" : name + "さんがあなたの投稿にコメントしました。",
           message: name + "さんからメッセージが届きました。",
-          mention: name + "さんがグループチャットであなたにメンションしました。"
+          mention: name + "さんがあなたをメンションしました。",
+          community: name + "さんがコミュニティに投稿しました。"
         };
         next.push({
           key: "social:" + row.id, kind: "social", id: row.id, type: row.type, title: socialTitles[row.type] || name + "さんから通知が届きました。",
           body: "", created_at: row.created_at, read: !!row.read_at, serviceLabel: "KURO SNS",
           actor_id: row.actor_id, group_id: row.group_id, message_id: row.message_id, notification_details: details
-        });
-      });
-      objectRows(repliesResult.data).filter((row) => row.id != null && row.id !== "").forEach((row) => {
-        const request = row.request || {};
-        next.push({
-          key: "reply:" + row.id, kind: "reply", id: row.id, title: "リクエストBOXに返信が届きました",
-          body: request.admin_reply || "運営から返信がありました。", created_at: row.created_at, read: !!row.read_at,
-          serviceLabel: "KURO Lab", extra: request.message || ""
         });
       });
       const readAnnouncements = new Set(Array.isArray(prefs.readAnnouncements) ? prefs.readAnnouncements : []);
@@ -525,7 +548,7 @@
       const dismissed = new Set(Array.isArray(prefs.dismissedNotifications) ? prefs.dismissedNotifications : []);
       items = next.filter((row) => !dismissed.has(row.key)).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
       if (sequence !== refreshSequence) return;
-      paintBadges(items.filter((row) => !row.read).length);
+      paintBadges(countUnreadItems());
       render();
     } catch (error) {
       console.error("[KURO notification box] load failed:", error);
@@ -544,19 +567,22 @@
     if (item.kind === "admin") {
       result = await client.from("admin_message_reads").upsert({ message_id: item.id, user_id: user.id, read_at: now }, { onConflict: "message_id,user_id" });
     } else if (item.kind === "social" || item.kind === "points" || item.kind === "level") {
+      // The D1 economy endpoint is the single write authority. It updates the
+      // notification mirrors and synchronizes KURO SNS; do not issue a second
+      // browser-side Supabase UPDATE that can fail after the D1 write succeeded.
       await callEconomyNotifications(client, "POST", { action: "mark_read", id: item.id });
-      result = await client.from("notifications").update({ read_at: now }).eq("id", item.id).eq("recipient_id", user.id);
-    } else if (item.kind === "reply") {
-      result = await client.from("portal_request_notifications").update({ read_at: now }).eq("id", item.id).eq("user_id", user.id);
     } else if (item.kind === "announcement") {
       const ids = Array.isArray(prefs.readAnnouncements) ? prefs.readAnnouncements.slice() : [];
       if (!ids.includes(item.id)) ids.push(item.id);
       prefs = Object.assign({}, prefs, { readAnnouncements: ids.slice(-300) });
-      result = await client.from("portal_preferences").upsert({ user_id: user.id, preferences: prefs, updated_at: now }, { onConflict: "user_id" });
+      saveLocalPreferences(user.id, prefs);
     }
     if (result.error) throw result.error;
     item.read = true;
-    paintBadges(items.filter((row) => !row.read).length);
+    if ((item.kind === "social" || item.kind === "points" || item.kind === "level") && Number.isFinite(socialUnreadCount)) {
+      socialUnreadCount = Math.max(0, socialUnreadCount - 1);
+    }
+    paintBadges(countUnreadItems());
     render();
   }
 
@@ -566,38 +592,35 @@
     const ids = Array.isArray(prefs.dismissedNotifications) ? prefs.dismissedNotifications.slice() : [];
     if (!ids.includes(item.key)) ids.push(item.key);
     prefs = Object.assign({}, prefs, { dismissedNotifications: ids.slice(-500) });
-    const result = await client.from("portal_preferences").upsert({ user_id: user.id, preferences: prefs, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
-    if (result.error) throw result.error;
+    saveLocalPreferences(user.id, prefs);
     items = items.filter((row) => row.key !== item.key);
-    paintBadges(items.filter((row) => !row.read).length);
+    paintBadges(countUnreadItems());
     render();
   }
 
   async function markAllRead() {
-    if (!user || !items.length) return;
+    const hasLoadedUnread = items.some((row) => !row.read);
+    if (!user || (!hasLoadedUnread && !(Number(socialUnreadCount) > 0))) return;
     markAllButton.disabled = true;
     try {
       const client = activeDb();
       const now = new Date().toISOString();
       const admin = items.filter((row) => row.kind === "admin" && !row.read);
-      const social = items.filter((row) => (row.kind === "social" || row.kind === "points" || row.kind === "level") && !row.read);
-      const replies = items.filter((row) => row.kind === "reply" && !row.read);
       const announcements = items.filter((row) => row.kind === "announcement" && !row.read);
       const operations = [];
       if (admin.length) operations.push(client.from("admin_message_reads").upsert(admin.map((row) => ({ message_id: row.id, user_id: user.id, read_at: now })), { onConflict: "message_id,user_id" }));
-      if (social.length) {
-        await callEconomyNotifications(client, "POST", { action: "mark_read_many", ids: social.map((row) => row.id) });
-        operations.push(client.from("notifications").update({ read_at: now }).eq("recipient_id", user.id).in("id", social.map((row) => row.id)));
-      }
-      if (replies.length) operations.push(client.from("portal_request_notifications").update({ read_at: now }).eq("user_id", user.id).in("id", replies.map((row) => row.id)));
+      // The API performs a true all-notifications update and synchronizes the
+      // SNS notification database; do not limit it to IDs on the first page.
+      operations.push(callEconomyNotifications(client, "POST", { action: "mark_all_read" }));
+      const results = await Promise.all(operations);
+      for (const result of results) if (result?.error) throw result.error;
       if (announcements.length) {
         const ids = Array.isArray(prefs.readAnnouncements) ? prefs.readAnnouncements.slice() : [];
         announcements.forEach((row) => { if (!ids.includes(row.id)) ids.push(row.id); });
         prefs = Object.assign({}, prefs, { readAnnouncements: ids.slice(-300) });
-        operations.push(client.from("portal_preferences").upsert({ user_id: user.id, preferences: prefs, updated_at: now }, { onConflict: "user_id" }));
+        saveLocalPreferences(user.id, prefs);
       }
-      const results = await Promise.all(operations);
-      for (const result of results) if (result.error) throw result.error;
+      socialUnreadCount = 0;
       items.forEach((row) => { row.read = true; });
       paintBadges(0);
       render();

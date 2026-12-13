@@ -7,20 +7,20 @@
 <meta name="author" content="KURO Lab">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="KURO Lab">
-<meta property="og:title" content="KURO GAMES｜無料ブラウザゲーム一覧｜KURO Lab公式">
+<meta property="og:title" content="KURO GAMES｜無料ブラウザゲーム一覧">
 <meta property="og:description" content="KURO STUDIOで公開されたオリジナルゲームを、インストール不要でブラウザから楽しめます。">
 <meta property="og:url" content="https://kurogame.cc.cd/">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="KURO GAMES｜無料ブラウザゲーム一覧">
 <meta name="twitter:description" content="インストール不要のオリジナルブラウザゲームを無料でプレイ。">
-<title>KURO GAMES｜無料ブラウザゲーム一覧｜KURO Lab公式</title>
+<title>KURO GAMES｜無料ブラウザゲーム一覧</title>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "CollectionPage",
   "name": "KURO GAMES｜無料ブラウザゲーム一覧",
   "url": "https://kurogame.cc.cd/",
-  "description": "KURO Labが運営する無料ブラウザゲームの一覧です。",
+  "description": "KURO Gamesの無料ブラウザゲーム一覧です。",
   "inLanguage": "ja"
 }
 </script>
@@ -1191,6 +1191,21 @@ footer{border-top:1px solid #e6eaf1;background:white;padding:24px 0;color:#8691a
   cursor: wait;
   transform: none;
 }
+#kuroAccountModal .kuro-account-discord-login {
+  width: 100%;
+  min-height: 43px;
+  margin-top: 10px;
+  border: 1px solid #5865f2;
+  border-radius: 11px;
+  background: #5865f2;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+#kuroAccountModal .kuro-account-discord-login:hover { background: #4752c4; }
+#kuroAccountModal .kuro-account-discord-login:disabled { opacity: .58; cursor: wait; }
+#kuroAccountModal .kuro-account-discord-note { margin: 7px 0 0; color: #75849a; font-size: 10px; line-height: 1.6; }
 #kuroAccountModal .kuro-account-profile {
   display: grid;
   gap: 8px;
@@ -1299,7 +1314,7 @@ body.kuro-account-open { overflow: hidden; }
 #kuroAccountModal .kuro-account-bio-editor textarea:focus{outline:2px solid #83b4f5;outline-offset:1px}
 #kuroAccountModal .kuro-account-bio-editor button{width:100%;min-height:40px}
 </style>
-<link rel="stylesheet" href="/kuro-profile.css?v=20261126framelayer1"><style id="kuro-games-top-profile-settings-style">
+<link rel="stylesheet" href="/kuro-profile.css?v=20261206externalaccounts1"><style id="kuro-games-top-profile-settings-style">
 .nav{position:relative}
 .kuro-games-top-profile{display:inline-flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:9px;flex:0 0 auto;min-width:84px;width:max-content;max-width:190px;height:43px;padding:5px 13px 5px 6px;border:1px solid #dce5f0;border-radius:999px;background:linear-gradient(135deg,#fff,#f4f8ff);color:#344963;box-shadow:0 3px 10px rgba(31,58,93,.07);font:inherit;cursor:pointer;white-space:nowrap;transition:border-color .16s,background .16s,transform .16s}
 .kuro-games-top-profile[hidden]{display:none!important}
@@ -1477,16 +1492,7 @@ header .lab{padding-left:10px!important;padding-right:10px!important}
 </style>
 
 <script src="/kuro-store-public.js?v=20261128d1cosmetics"></script>
-
-<script id="kuro-mobile-entry-router">
-(function(){
-  var ua=navigator.userAgent||'';
-  var isMobile=/Android|iPhone|iPod|Windows Phone|Mobile/i.test(ua);
-  if(isMobile && !/\/mobile\/?(?:\?|#|$)/.test(location.pathname)){
-    location.replace('/mobile/'+location.search+location.hash);
-  }
-})();
-</script>
+<link rel="stylesheet" href="/auth/kuro-auth.css?v=20261207shared">
 </head>
 <body>
 <header><div class="wrap nav">
@@ -1504,7 +1510,7 @@ header .lab{padding-left:10px!important;padding-right:10px!important}
 <a class="activity-link" href="/games/activity/" aria-label="プレイ状況"><svg class="activity-glyph" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3l2-6 4 12 2-6h7"/></svg><i class="activity-live" aria-hidden="true"></i><span class="activity-text">プレイ状況</span></a>
 <a class="lab ranking-page-link kuro-compact-nav" href="/games/ranking/?v=20261124design1" aria-label="プレイランキング" title="プレイランキング"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4"/></svg></a>
 <a class="lab kuro-store-nav kuro-compact-nav" href="/games/store/" aria-label="ショップ" title="ショップ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg></a>
-<a class="kuro-sns-nav lab kuro-compact-nav" href="https://kurolab.cc.cd/test/kuro-sns/" aria-label="KURO SNS" title="KURO SNS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3H13a8 8 0 0 1 8 8v.5Z"/></svg></a><a class="lab" href="https://kurolab.cc.cd/">KURO Lab ↗</a>
+<a class="kuro-sns-nav lab kuro-compact-nav" href="https://kurolab.cc.cd/kurosns/" aria-label="KURO SNS" title="KURO SNS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3H13a8 8 0 0 1 8 8v.5Z"/></svg></a><a class="lab" href="https://kurolab.cc.cd/">KURO Lab ↗</a>
 <div class="kuro-coin-topbar-wrap" id="kuroGamesCoinWrap" hidden>
  <button class="kuro-coin-topbar" id="kuroGamesTopCoins" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="kuroGamesCoinPopover" aria-label="KURO COIN残高を表示" title="KURO COIN残高">
   <span class="kuro-coin-topbar-icon" aria-hidden="true">🪙</span><strong class="kuro-coin-topbar-value" id="kuroGamesTopCoinsValue">—P</strong>
@@ -1567,19 +1573,27 @@ header .lab{padding-left:10px!important;padding-right:10px!important}
 <div class="more"><div class="more-icon">✦</div><div><h3>新しいゲームを準備中！</h3><p>KURO GAMESでは、これからもオリジナルゲームを追加していきます。次のゲームもお楽しみに。</p></div><small>MORE GAMES COMING SOON</small></div>
 </section>
 </main>
-<div class="kuro-account-modal" id="kuroAccountModal" hidden>
- <section class="kuro-account-dialog" role="dialog" aria-modal="true" aria-labelledby="kuroAccountTitle">
-  <div class="kuro-account-head"><div><div class="kuro-account-eyebrow">KURO LAB × KURO GAMES</div><h2 id="kuroAccountTitle">KURO ACCOUNT</h2></div><button class="kuro-account-close" id="kuroAccountClose" type="button" aria-label="閉じる">×</button></div>
+<div class="kuro-account-modal kuro-auth-screen" id="kuroAccountModal" hidden>
+ <section class="kuro-account-dialog auth-card" role="dialog" aria-modal="true" aria-labelledby="kuroAccountTitle">
+  <div class="auth-brand"><span class="auth-brand-mark">K</span><div><strong>KURO GAMES</strong><small>つながりを、もっと自由に。</small></div></div><div class="kuro-account-head"><div><div class="kuro-account-eyebrow">KURO LAB × KURO GAMES</div><h2 id="kuroAccountTitle">KURO ACCOUNT</h2></div><button class="kuro-account-close" id="kuroAccountClose" type="button" aria-label="閉じる">×</button></div>
   <p class="kuro-account-intro">KURO Lab・KURO SNS・KURO GAMESで共通のアカウントです。ここでログインすると、3サービスを同じアカウントで利用できます。</p>
   <div class="kuro-account-guest" id="kuroAccountGuest"><strong>ゲスト（未ログイン）</strong><br>アカウントを作らなくてもゲームは遊べます。チャットやランキングの利用にはアカウントが必要です。</div>
   <div id="kuroAccountAuthPanel">
-   <div class="kuro-account-tabs" role="tablist" aria-label="認証方法"><button type="button" id="kuroAccountLoginTab" class="active" aria-selected="true">ログイン</button><button type="button" id="kuroAccountSignupTab" aria-selected="false">新規登録</button></div>
-   <form id="kuroAccountForm" novalidate>
-    <label class="kuro-account-field">ユーザーネーム<input id="kuroAccountUsername" name="username" type="text" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" autocomplete="username" autocapitalize="none" spellcheck="false" required><span class="kuro-account-help">半角英数字と _ のみ、3〜24文字</span></label>
+   <div class="kuro-account-tabs auth-tabs" role="tablist" aria-label="認証方法"><button type="button" id="kuroAccountLoginTab" class="active auth-tab" aria-selected="true">ログイン</button><button type="button" id="kuroAccountSignupTab" class="auth-tab" aria-selected="false">新規登録</button></div>
+   <form id="kuroAccountForm" class="auth-form" novalidate>
+    <label class="kuro-account-field" id="kuroAccountEmailRow" hidden>メールアドレス<input id="kuroAccountEmail" type="email" maxlength="254" autocomplete="email" inputmode="email" placeholder="name@example.com"></label>
+    <label class="kuro-account-field auth-field">ユーザーネーム<input id="kuroAccountUsername" name="username" type="text" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" autocomplete="username" autocapitalize="none" spellcheck="false" required><span class="kuro-account-help">半角英数字と _ のみ、3〜24文字</span></label>
     <label class="kuro-account-field">パスワード<input id="kuroAccountPassword" name="password" type="password" minlength="8" maxlength="72" autocomplete="current-password" required><span class="kuro-account-help">8〜72文字</span></label>
     <label class="kuro-account-field" id="kuroAccountConfirmRow" hidden>パスワード（確認）<input id="kuroAccountConfirm" name="passwordConfirm" type="password" minlength="8" maxlength="72" autocomplete="new-password"></label>
-    <button class="kuro-account-primary" id="kuroAccountSubmit" type="submit">ログイン</button>
+    <button class="kuro-account-primary auth-primary" id="kuroAccountSubmit" type="submit">ログイン</button>
    </form>
+   <div class="auth-divider"><span>または</span></div>
+   <div class="auth-socials">
+    <button class="auth-social-btn" id="kuroAccountGoogleLogin" type="button"><span class="auth-google-mark">G</span>Googleで続行</button>
+    <button class="auth-social-btn" id="kuroAccountAppleLogin" type="button"><span class="auth-apple-mark">●</span>Appleで続行</button>
+    <button class="auth-social-btn auth-discord-btn" id="kuroAccountDiscordLogin" type="button"><span class="auth-discord-mark" aria-hidden="true">◈</span>Discordで続行</button>
+   </div>
+   <p class="auth-note">KURO Lab・KURO SNS・KURO GAMES共通のアカウントです。</p>
   </div>
   <div class="kuro-account-profile" id="kuroAccountProfile" hidden><div class="kuro-account-profile-social" data-kuro-profile-self role="button" tabindex="0" aria-label="自分の共通プロフィールを見る"><span class="kuro-account-profile-avatar" id="kuroAccountProfileAvatar"><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.2"></circle><path d="M5.2 20c.6-3.2 3-5.2 6.8-5.2s6.2 2 6.8 5.2"></path></svg></span><div><strong id="kuroAccountProfileName"></strong><span id="kuroAccountProfileHandle"></span></div></div><p class="kuro-account-profile-bio" id="kuroAccountProfileBio">自己紹介はまだ設定されていません。</p><a class="kuro-account-logout" href="/games/mypage/" style="display:block;text-align:center;text-decoration:none;margin:0 0 9px">マイページ・ゲーム記録を見る</a><details class="kuro-account-bio-editor" id="kuroAccountBioDetails"><summary>共通プロフィールを編集（アイコン・名前・自己紹介）</summary><div class="kuro-games-profile-edit-avatar"><span id="kuroGamesProfileEditAvatarPreview"><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.2"></circle><path d="M5.2 20c.6-3.2 3-5.2 6.8-5.2s6.2 2 6.8 5.2"></path></svg></span><label for="kuroGamesProfileEditAvatarFile">プロフィール画像を選択</label><input id="kuroGamesProfileEditAvatarFile" type="file" accept="image/jpeg,image/png,image/webp"><button type="button" id="kuroGamesProfileEditAvatarRemove">画像を削除</button><small>JPEG・PNG・WebP、5MB以下</small></div><label for="kuroGamesProfileEditUsername">ユーザーネーム（3〜24文字、英数字と_）</label><input id="kuroGamesProfileEditUsername" maxlength="24" autocomplete="username" placeholder="kuro_user"><label for="kuroAccountBioInput">共通の自己紹介（160文字まで）</label><textarea id="kuroAccountBioInput" rows="4" maxlength="160" placeholder="好きなことや興味のあることを書こう"></textarea><button class="kuro-account-primary" id="kuroGamesProfileEditSave" type="button">プロフィールを保存</button><button class="kuro-account-primary" id="kuroAccountBioSave" type="button">自己紹介だけ保存</button></details><p class="kuro-account-common">ここで保存した自己紹介はKURO Lab・KURO SNSにも共通で反映されます。</p><a class="kuro-account-logout" href="/account/" style="display:block;text-align:center;text-decoration:none;margin-bottom:9px">アカウント設定・削除</a><button class="kuro-account-logout" id="kuroAccountLogout" type="button">ログアウト</button></div>
   <div class="kuro-account-status" id="kuroAccountStatus" role="status" aria-live="polite"></div>
@@ -1701,7 +1715,7 @@ window.kuroGamesAvatarDisplayUrl=kuroGamesAvatarDisplayUrl;
  const openButton=document.getElementById("kuroAccountOpen"),settingsToggle=document.getElementById("kuroSettingsToggle"),settingsMenu=document.getElementById("kuroSettingsMenu"),buttonLabel=document.getElementById("kuroAccountButtonLabel"),avatarSlot=document.getElementById("kuroAccountAvatar"),stateLabel=document.getElementById("kuroAccountState"),topProfile=document.getElementById("kuroGamesTopProfile"),topProfileName=document.getElementById("kuroGamesTopProfileName"),topProfileAvatar=document.getElementById("kuroGamesTopProfileAvatar"),modal=document.getElementById("kuroAccountModal"),closeButton=document.getElementById("kuroAccountClose"),form=document.getElementById("kuroAccountForm");
  const authPanel=document.getElementById("kuroAccountAuthPanel"),profilePanel=document.getElementById("kuroAccountProfile"),guestPanel=document.getElementById("kuroAccountGuest"),status=document.getElementById("kuroAccountStatus");
  const loginTab=document.getElementById("kuroAccountLoginTab"),signupTab=document.getElementById("kuroAccountSignupTab"),confirmRow=document.getElementById("kuroAccountConfirmRow");
- const password=document.getElementById("kuroAccountPassword"),confirm=document.getElementById("kuroAccountConfirm"),submit=document.getElementById("kuroAccountSubmit");
+ const password=document.getElementById("kuroAccountPassword"),confirm=document.getElementById("kuroAccountConfirm"),submit=document.getElementById("kuroAccountSubmit"),signupEmail=document.getElementById("kuroAccountEmail"),signupEmailRow=document.getElementById("kuroAccountEmailRow");
  const profileName=document.getElementById("kuroAccountProfileName"),profileHandle=document.getElementById("kuroAccountProfileHandle"),logoutButton=document.getElementById("kuroAccountLogout"),profileBioEditor=document.getElementById("kuroAccountBioInput"),profileBioSave=document.getElementById("kuroAccountBioSave");
  const profileEditUsername=document.getElementById("kuroGamesProfileEditUsername"),profileEditAvatarInput=document.getElementById("kuroGamesProfileEditAvatarFile"),profileEditAvatarPreview=document.getElementById("kuroGamesProfileEditAvatarPreview"),profileEditAvatarRemove=document.getElementById("kuroGamesProfileEditAvatarRemove"),profileEditSave=document.getElementById("kuroGamesProfileEditSave");
  let profileEditSelectedFile=null,profileEditRemoveAvatar=false,profileEditPreviewUrl=null,profileEditCurrentAvatar="";
@@ -1783,6 +1797,8 @@ window.kuroGamesAvatarDisplayUrl=kuroGamesAvatarDisplayUrl;
   loginTab?.setAttribute("aria-selected",String(!signup));signupTab?.setAttribute("aria-selected",String(signup));
   if(confirmRow)confirmRow.hidden=!signup;
   if(confirm){confirm.required=signup;confirm.disabled=!signup;confirm.autocomplete="new-password";}
+  if(signupEmailRow)signupEmailRow.hidden=!signup;
+  if(signupEmail){signupEmail.required=signup;signupEmail.disabled=!signup;}
   if(password)password.autocomplete=signup?"new-password":"current-password";
   if(submit)submit.textContent=signup?"アカウントを作成":"ログイン";
   if(status)status.textContent="";
@@ -1880,11 +1896,27 @@ window.kuroGamesAvatarDisplayUrl=kuroGamesAvatarDisplayUrl;
  modal?.addEventListener("click",event=>{if(event.target===modal)closeModal();});
  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!modal.hidden)closeModal();});
  loginTab?.addEventListener("click",()=>setMode("login"));signupTab?.addEventListener("click",()=>setMode("signup"));
+ async function beginGamesOAuth(provider,button,label){
+  if(!window.kuroGamesDB){status.textContent="認証システムを読み込めませんでした。ページを再読み込みしてください。";return;}
+  button.disabled=true;status.textContent=label+"認証ページへ移動しています…";
+  try{
+   const {error}=await window.kuroGamesDB.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+"/games/"}});
+   if(error)throw error;
+  }catch(error){
+   const message=String(error?.message||"");
+   status.textContent=/provider is not enabled|unsupported provider/i.test(message)?label+"ログインはSupabase側でまだ有効化されていません。設定後に利用できます。":(message||label+"ログインを開始できませんでした。");
+   button.disabled=false;
+  }
+ }
+ document.getElementById("kuroAccountGoogleLogin")?.addEventListener("click",event=>beginGamesOAuth("google",event.currentTarget,"Google"));
+ document.getElementById("kuroAccountAppleLogin")?.addEventListener("click",event=>beginGamesOAuth("apple",event.currentTarget,"Apple"));
+ document.getElementById("kuroAccountDiscordLogin")?.addEventListener("click",event=>beginGamesOAuth("discord",event.currentTarget,"Discord"));
  form.addEventListener("submit",async event=>{
   event.preventDefault();
-  const username=document.getElementById("kuroAccountUsername").value.trim(),pass=password.value;
+  const username=document.getElementById("kuroAccountUsername").value.trim(),pass=password.value,email=String(signupEmail?.value||"").trim().toLowerCase();
   if(!/^[A-Za-z0-9_]{3,24}$/.test(username)){status.textContent="ユーザーネームは半角英数字と _ の3〜24文字で入力してください。";return;}
   if(pass.length<8||pass.length>72){status.textContent="パスワードは8〜72文字で入力してください。";return;}
+  if(mode==="signup"&&(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)||email.length>254)){status.textContent="有効なメールアドレスを入力してください。";return;}
   if(mode==="signup"&&pass!==confirm.value){status.textContent="確認用パスワードが一致しません。";return;}
   if(!window.kuroGamesDB){status.textContent="認証システムを読み込めませんでした。ページを再読み込みしてください。";return;}
   submit.disabled=true;status.textContent=mode==="signup"?"アカウントを作成しています…":"ログインしています…";
@@ -1893,7 +1925,7 @@ window.kuroGamesAvatarDisplayUrl=kuroGamesAvatarDisplayUrl;
    const gateResponse=await fetch("/api/kuro-auth/gate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({operation:"issue",authAction,identity:username})});
    const gatePayload=await gateResponse.json().catch(()=>({}));
    if(!gateResponse.ok||!gatePayload.success||!gatePayload.token)throw new Error(gatePayload.message||"認証保護サービスで確認できませんでした。再度お試しください。");
-   const {data,error}=await window.kuroGamesDB.functions.invoke("username-auth",{body:{action:authAction,identity:username,username,password:pass,gateToken:gatePayload.token}});
+   const {data,error}=await window.kuroGamesDB.functions.invoke("username-auth",{body:{action:authAction,identity:username,username,email:mode==="signup"?email:undefined,password:pass,gateToken:gatePayload.token}});
    if(error){
     let message=data?.error||error.message||"認証に失敗しました。";
     try{if(error.context&&typeof error.context.clone==="function"){const detail=await error.context.clone().json();if(detail?.error)message=detail.error;}}catch(_){}
@@ -1904,7 +1936,7 @@ window.kuroGamesAvatarDisplayUrl=kuroGamesAvatarDisplayUrl;
    if(applied.error)throw applied.error;
    currentUser=applied.data?.user||data.user||currentUser;render(currentUser);
    status.textContent=mode==="signup"?"登録が完了しました。KURO共通アカウントを利用できます。":"ログインしました。KURO共通アカウントを利用できます。";
-   password.value="";confirm.value="";
+   password.value="";confirm.value="";if(signupEmail)signupEmail.value="";
   }catch(error){console.error("KUROGAMES account auth failed:",error);status.textContent=error?.message||"認証に失敗しました。時間をおいて再度お試しください。";}
   finally{submit.disabled=false;}
  });
@@ -1951,9 +1983,12 @@ window.kuroGamesAvatarDisplayUrl=kuroGamesAvatarDisplayUrl;
     if(!response.ok||!payload||!Array.isArray(payload.data))throw new Error(payload&&payload.error||"Cloudflareからゲーム一覧を取得できませんでした。");
     games=payload.data;
    }catch(d1Error){
-    // Supabase no longer contains game_studio_games. D1 is the only catalogue source.
-    console.warn("KURO D1 game catalog unavailable:",d1Error);
-    throw d1Error;
+    console.warn("KURO D1 game catalog fallback:",d1Error);
+    const db=window.kuroGamesDB;
+    if(!db)throw d1Error;
+    const result=await db.from("game_studio_games").select("id,title,description,category,categories,icon,search_aliases,tag_text,tag_style,tag_color,tag_text_color,published_at").eq("status","published").order("published_at",{ascending:false}).limit(60);
+    if(result.error)throw result.error;
+    games=result.data||[];
    }
    (games||[]).filter(game=>!isRetiredGame(game)).forEach(game=>{const card=document.createElement("article");card.className="game-card";card.dataset.id="studio-"+game.id;const gameCategories=Array.isArray(game.categories)&&game.categories.length?game.categories:[game.category||"other"];card.dataset.category=game.category||gameCategories[0]||"other";card.dataset.categories=JSON.stringify(gameCategories);card.dataset.title=[game.title,game.description||"",...(Array.isArray(game.search_aliases)?game.search_aliases:[]),...latinWidthCaseVariants(game.title||""),kanaToHiragana(game.title||""),kanaToKatakana(game.title||""),kanaToRomaji(game.title||"","n"),kanaToRomaji(game.title||"","nn")].join(" ").toLowerCase();
     const link=document.createElement("a");link.className="game-open";link.href="/games/play/?id="+encodeURIComponent(game.id);
@@ -2052,7 +2087,7 @@ function initKuroRankingShowcase(){
    try{
     const url=new URL("/api/kuro-d1/leaderboard",location.origin);
     url.searchParams.set("gameId",game.id);url.searchParams.set("mode",game.mode);url.searchParams.set("limit","5");
-    const headers={accept:"application/json"};const auth=await window.kuroGamesDB.auth.getSession();if(auth.error)throw auth.error;const viewer=auth.data&&auth.data.session&&auth.data.session.user,accessToken=auth.data&&auth.data.session&&auth.data.session.access_token;if(viewer&&!viewer.is_anonymous&&accessToken)headers.Authorization="Bearer "+accessToken;const response=await fetch(url.toString(),{method:"GET",credentials:"same-origin",cache:"no-store",headers:headers});
+    const headers={accept:"application/json"};try{const auth=await window.kuroGamesDB?.auth?.getSession?.();const viewer=auth?.data?.session?.user,accessToken=auth?.data?.session?.access_token;if(viewer&&!viewer.is_anonymous&&accessToken)headers.Authorization="Bearer "+accessToken;}catch(authError){console.debug("Home ranking optional auth unavailable:",authError);}const response=await fetch(url.toString(),{method:"GET",credentials:"same-origin",cache:"no-store",headers:headers});
     const payload=await response.json().catch(()=>null);
     if(!response.ok||!payload||!Array.isArray(payload.scores))throw new Error(payload&&payload.error||"Cloudflareからランキングを取得できませんでした。");
     data=payload;
@@ -2177,34 +2212,51 @@ function initKuroRankingShowcase(){
  listEl.addEventListener("touchcancel",()=>{swipeStart=null;},{passive:true});
  panel.addEventListener("mouseenter",()=>pausedUntil=Date.now()+999999);panel.addEventListener("mouseleave",()=>pausedUntil=Date.now()+8000);
  async function initialize(){
-  if(!window.kuroGamesDB){showMessage("ランキング通信を準備できませんでした。");return;}
   async function loadRankings(){
-   const publishedResponse=await fetch("/api/kuro-d1/published-games?limit=60",{
-    method:"GET",credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}
-   });
-   const publishedPayload=await publishedResponse.json().catch(()=>null);
-   if(!publishedResponse.ok||!Array.isArray(publishedPayload?.data)){
-    throw new Error(publishedPayload?.error||"Cloudflareから公開ゲーム一覧を取得できませんでした。");
-   }
+   const publishedResponse=await fetch("/api/kuro-d1/published-games?limit=60",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
+   const publishedPayload=await publishedResponse.json().catch(()=>({}));
+   if(!publishedResponse.ok||!Array.isArray(publishedPayload?.data))throw new Error(publishedPayload?.error||"Cloudflareから公開ゲーム一覧を取得できませんでした。");
    const published=publishedPayload.data;
-   const configured=await Promise.all(published.filter(g=>g.id&&g.title).map(async game=>{
+   const fallbackModes={
+    "faa155cb-2143-4361-9a96-dc759d334e46":["wins-online","wins-solo"],
+    "2dbd6773-2684-4f00-973e-c46acbc348e7":TICTACTOE_RULES,
+    "2eb37847-1b7e-43e4-ad98-901d5b830ac4":["wins-bot","wins-online"],
+    "4ccccb72-d5db-4098-a7d4-1c28a0755e7b":["online"],
+    "79c9921a-d57a-45b1-8271-1ee7042801dc":["easy","normal","hard"],
+    "903a4c45-37bb-4a4b-a259-a5a8245de998":["werewolf_villager_wins","werewolf_wolf_wins"],
+    "bb466662-5423-48e6-bbcc-d19da50ba818":["number-time-easy","number-time-normal","number-time-hard","number-time-expert","number-time-master","number-time-legend"]
+   };
+   const configured=await Promise.all(published.filter(game=>game.id&&game.title).map(async game=>{
+    let data=null;
     try{
-     const url=new URL("/api/kuro-d1/game-settings",location.origin);url.searchParams.set("gameId",game.id);
-     const response=await fetch(url.toString(),{method:"GET",credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
-     const data=await response.json().catch(()=>null);
+     const settingsUrl=new URL("/api/kuro-d1/game-settings",location.origin);
+     settingsUrl.searchParams.set("gameId",game.id);
+     const response=await fetch(settingsUrl.toString(),{method:"GET",credentials:"same-origin",cache:"no-store",headers:{accept:"application/json"}});
+     data=await response.json().catch(()=>null);
      if(!response.ok||!data)throw new Error(data?.error||"Cloudflare D1からランキング設定を取得できませんでした。");
-     return data.features?.ranking===true?{game,data}:null;
-    }catch(err){console.debug("Ranking config skipped:",game.id,err);return null;}
-   }));
-   const enabled=configured.filter(Boolean);
-   return enabled.map(({game,data})=>{
-    const levels=Array.isArray(data?.levels)?data.levels:[],cpuDifficulties=Array.isArray(data?.cpuDifficulties)?data.cpuDifficulties:[],showcaseConfig=data?.showcaseConfig&&typeof data.showcaseConfig==="object"?data.showcaseConfig:{modes:{}},settings=showcaseConfig.modes&&typeof showcaseConfig.modes==="object"?showcaseConfig.modes:{};
-    const baseModes=game.id===TICTACTOE_GAME_ID?TICTACTOE_RULES:(Array.isArray(data?.modes)&&data.modes.length?data.modes:["default"]);
-    const modes=baseModes.filter(m=>settings[m]?.enabled!==false).sort((a,b)=>{const ai=Number.isFinite(Number(settings[a]?.order))?Number(settings[a].order):1000+baseModes.indexOf(a),bi=Number.isFinite(Number(settings[b]?.order))?Number(settings[b].order):1000+baseModes.indexOf(b);return ai-bi;});
+    }catch(error){
+     if(game.features?.ranking===true){
+      console.warn("Home ranking settings fallback:",game.id,error);
+      data={features:game.features,modes:fallbackModes[game.id]||["default"],modeMetrics:{},showcaseConfig:game.features.rankingShowcaseConfig||{modes:{}},levels:[],cpuDifficulties:[]};
+     }else{
+      console.debug("Home ranking config skipped:",game.id,error);
+      return null;
+     }
+    }
+    if(data?.features?.ranking!==true)return null;
+    const levels=Array.isArray(data.levels)?data.levels:[],cpuDifficulties=Array.isArray(data.cpuDifficulties)?data.cpuDifficulties:[];
+    const showcaseConfig=data.showcaseConfig&&typeof data.showcaseConfig==="object"?data.showcaseConfig:{modes:{}},settings=showcaseConfig.modes&&typeof showcaseConfig.modes==="object"?showcaseConfig.modes:{};
+    const baseModes=game.id===TICTACTOE_GAME_ID?TICTACTOE_RULES:(Array.isArray(data.modes)&&data.modes.length?data.modes:(fallbackModes[game.id]||["default"]));
+    const modes=baseModes.filter(mode=>!(settings[mode]&&settings[mode].enabled===false)).sort((a,b)=>{
+     const ai=Number.isFinite(Number(settings[a]&&settings[a].order))?Number(settings[a].order):1000+baseModes.indexOf(a);
+     const bi=Number.isFinite(Number(settings[b]&&settings[b].order))?Number(settings[b].order):1000+baseModes.indexOf(b);
+     return ai-bi;
+    });
     const modeGroups=buildModeGroups(modes);if(!modeGroups.length)return null;
-    const modeMetrics=data?.modeMetrics&&typeof data.modeMetrics==="object"?data.modeMetrics:{};
+    const modeMetrics=data.modeMetrics&&typeof data.modeMetrics==="object"?data.modeMetrics:{};
     return {id:game.id,title:game.title,modeGroups,selectedGroupKey:modeGroups[0].key,selectedMode:modeGroups[0].modes[0]?.mode||"default",levels,cpuDifficulties,modeMetrics,showcaseConfig};
-   }).filter(Boolean);
+   }));
+   return configured.filter(Boolean);
   }
   try{
    games=await loadRankings();if(!games.length){showMessage("ランキング対応ゲームはまだありません。");return;}
@@ -2393,10 +2445,10 @@ initKuroRankingShowcase();
 })();
 </script>
 
-<script src="https://kurolab.cc.cd/service-notification-box.js?v=20261204d1chat-disabled1"></script>
-<script src="https://kurolab.cc.cd/usage-tracker.js"></script>
+<script src="/service-notification-box.js?v=20261204d1portal1"></script>
+<script src="/usage-tracker.js"></script>
 
-<script defer src="https://kurolab.cc.cd/kuro-profile.js?v=20261204d1chat-disabled1"></script><style id="kuro-games-topbar-mobile-fit">
+<script defer src="/kuro-profile.js?v=20261211profile-resilience1"></script><style id="kuro-games-topbar-mobile-fit">
 @media(max-width:680px){
  .nav{gap:4px!important}
  .brand{gap:5px!important;font-size:16px!important}

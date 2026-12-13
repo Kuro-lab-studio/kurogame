@@ -9,13 +9,13 @@
   var currentProfile = null;
   var viewerUser = null;
   var viewerFollowsProfile = false;
+  var viewerFollowStateAvailable = true;
   var chatConversationId = null;
   var chatRefreshTimer = null;
   var chatSending = false;
 
   function getDb() {
     var client = window.kuroSNSDB || window.kuroGamesDB || window.kuroPortalDB || null;
-    if (client && window.KuroD1Chat) window.KuroD1Chat.install(client);
     return client;
   }
 
@@ -46,32 +46,9 @@
   }
 
   function ensureD1ChatAdapter(client) {
-    if (!client) return Promise.resolve(null);
-    if (window.KuroD1Chat) {
-      window.KuroD1Chat.install(client);
-      return Promise.resolve(client);
-    }
-    if (!window.__kuroD1ChatAdapterPromise) {
-      window.__kuroD1ChatAdapterPromise = new Promise(function(resolve,reject) {
-        var existing = document.querySelector('script[data-kuro-d1-chat-adapter]');
-        if (existing) {
-          existing.addEventListener('load',resolve,{once:true});
-          existing.addEventListener('error',reject,{once:true});
-          return;
-        }
-        var script = document.createElement('script');
-        script.src = '/kuro-chat-d1-client.js?v=20261128d2';
-        script.async = true;
-        script.dataset.kuroD1ChatAdapter = '1';
-        script.onload = resolve;
-        script.onerror = function(){ reject(new Error('D1チャットクライアントを読み込めませんでした。')); };
-        document.head.appendChild(script);
-      });
-    }
-    return window.__kuroD1ChatAdapterPromise.then(function(){
-      if (window.KuroD1Chat) window.KuroD1Chat.install(client);
-      return client;
-    });
+    // The deployed Worker has no /api/kuro-d1/chat route or KURO_SNS_DB binding yet.
+    // Keep chat on the existing Supabase client until the D1 service is restored.
+    return Promise.resolve(client || null);
   }
 
   function escapeHtml(value) {
@@ -302,6 +279,25 @@
     return payload.cosmetics;
   }
 
+  async function loadPublicProfileGameStats(userId) {
+    try {
+      var response = await fetch("/api/kuro-d1/public-profile-game-stats?userId=" + encodeURIComponent(String(userId || "")), {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { accept: "application/json" }
+      });
+      var payload = await response.json().catch(function () { return null; });
+      if (!response.ok || !payload || !Array.isArray(payload.stats)) {
+        throw new Error(payload && payload.error || "Cloudflare D1からゲーム記録を取得できませんでした。");
+      }
+      return { data: payload.stats, error: null, source: "cloudflare-d1" };
+    } catch (error) {
+      console.error("KURO public profile game stats load failed:", error);
+      return { data: null, error: error };
+    }
+  }
+
   async function loadD1PublicPlayerSummary(db, userId) {
     var url = "/api/kuro-d1/public-player-summary?userId=" + encodeURIComponent(String(userId || ""));
     try {
@@ -358,6 +354,51 @@
     }
   }
 
+
+
+  async function kuroSnsPublicApi(path) {
+    var response = await fetch("/api/kuro-d1/public-profiles" + path, {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { "Accept": "application/json" }
+    });
+    var payload = await response.json().catch(function () { return null; });
+    if (!response.ok || payload == null || (payload && payload.error)) {
+      throw new Error(payload && (payload.message || payload.error) || "KURO SNSとの通信に失敗しました。");
+    }
+    return payload;
+  }
+
+  async function kuroSnsApi(path, options) {
+    var db = getDb();
+    if (!db || !db.auth || typeof db.auth.getSession !== "function") {
+      throw new Error("KURO SNSへ接続するにはログインが必要です。");
+    }
+    var sessionResult = await db.auth.getSession();
+    if (sessionResult && sessionResult.error) throw sessionResult.error;
+    var token = sessionResult && sessionResult.data && sessionResult.data.session && sessionResult.data.session.access_token;
+    if (!token) throw new Error("KURO SNSへ接続するにはログインが必要です。");
+    var requestOptions = options || {};
+    var headers = new Headers(requestOptions.headers || {});
+    headers.set("Accept", "application/json");
+    headers.set("Authorization", "Bearer " + token);
+    if (requestOptions.body !== undefined && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+    var response = await fetch("/kurosns-api/api" + path, {
+      method: requestOptions.method || "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: headers,
+      body: requestOptions.body === undefined ? undefined :
+        (typeof requestOptions.body === "string" ? requestOptions.body : JSON.stringify(requestOptions.body))
+    });
+    var payload = await response.json().catch(function () { return null; });
+    if (!response.ok || payload == null || (payload && payload.error)) {
+      throw new Error(payload && (payload.message || payload.error) || "KURO SNSとの通信に失敗しました。");
+    }
+    return payload;
+  }
+
   async function loadD1PublicProfile(userId, viewerId) {
     var params = new URLSearchParams({ id: String(userId || "") });
     if (viewerId) params.set("viewerId", String(viewerId));
@@ -372,59 +413,112 @@
     return payload;
   }
 
-  async function loadPublicProfile(db, userId) {
-    try {
-      var payload = await loadD1PublicProfile(userId);
-      return { data: payload.profile, error: null, source: "cloudflare-d1" };
-    } catch (d1Error) {
-      console.warn("KURO D1 public profile fallback:", d1Error);
-      if (!db) throw d1Error;
-      return await db.from("profiles")
-        .select("id,username,display_name,kuro_id,avatar_url,bio,created_at")
-        .eq("id", userId).maybeSingle();
-    }
-  }
+  async function loadPublicProfile(db, userId, viewerId) {
+    if (db && typeof db.from === "function") {
+      function readOptional(label, factory) {
+        try {
+          return Promise.resolve(factory()).then(function (result) {
+            if (result && result.error) {
+              console.warn("KURO public profile optional read failed (" + label + "):", result.error);
+            }
+            return result || { data: null, count: null, error: new Error("No response") };
+          }).catch(function (error) {
+            console.warn("KURO public profile optional read failed (" + label + "):", error);
+            return { data: null, count: null, error: error };
+          });
+        } catch (error) {
+          console.warn("KURO public profile optional read failed (" + label + "):", error);
+          return Promise.resolve({ data: null, count: null, error: error });
+        }
+      }
 
-  async function getFollowCounts(db, userId) {
-    try {
-      var payload = await loadD1PublicProfile(userId);
-      return {
-        followers: Number(payload.counts && payload.counts.followers || 0),
-        following: Number(payload.counts && payload.counts.following || 0)
-      };
-    } catch (d1Error) {
-      console.warn("KURO D1 follow-count fallback:", d1Error);
       var results = await Promise.all([
-        db.from("follows").select("follower_id", { count: "exact", head: true }).eq("following_id", userId),
-        db.from("follows").select("following_id", { count: "exact", head: true }).eq("follower_id", userId)
+        db.from("profiles")
+          .select("id,username,display_name,kuro_id,avatar_url,bio,created_at")
+          .eq("id", userId).maybeSingle(),
+        readOptional("followers count", function () {
+          return db.from("follows").select("follower_id", { count: "exact", head: true }).eq("following_id", userId);
+        }),
+        readOptional("following count", function () {
+          return db.from("follows").select("following_id", { count: "exact", head: true }).eq("follower_id", userId);
+        }),
+        viewerId && String(viewerId) !== String(userId)
+          ? readOptional("viewer follow state", function () {
+              return db.from("follows").select("follower_id")
+                .eq("follower_id", viewerId).eq("following_id", userId).maybeSingle();
+            })
+          : Promise.resolve({ data: null, error: null }),
+        readOptional("public external accounts", function () {
+          return db.from("account_external_accounts")
+            .select("id,category,service_name,account_name,profile_url")
+            .eq("user_id", userId)
+            .eq("is_public", true)
+            .order("updated_at", { ascending: false })
+            .limit(30);
+        })
       ]);
+      var profileResult = results[0], followersResult = results[1], followingResult = results[2],
+          viewerFollowResult = results[3], externalAccountsResult = results[4];
+      if (profileResult.error) throw profileResult.error;
+
+      var externalVerificationRows = [];
+      if (!externalAccountsResult.error && Array.isArray(externalAccountsResult.data) && externalAccountsResult.data.length) {
+        var verificationResult = await readOptional("external account verification", function () {
+          return db.from("account_external_account_verifications")
+            .select("account_id,provider,provider_username,verified_at")
+            .in("account_id", externalAccountsResult.data.map(function (item) { return item.id; }));
+        });
+        if (!verificationResult.error && Array.isArray(verificationResult.data)) {
+          externalVerificationRows = verificationResult.data;
+        }
+      }
+      var verifiedExternalAccountIds = new Set(externalVerificationRows.map(function (item) { return String(item.account_id); }));
       return {
-        followers: results[0].error ? null : Number(results[0].count || 0),
-        following: results[1].error ? null : Number(results[1].count || 0)
+        data: profileResult.data ? {
+          ...profileResult.data,
+          external_accounts: !externalAccountsResult.error && Array.isArray(externalAccountsResult.data)
+            ? externalAccountsResult.data.map(function (item) {
+                return Object.assign({}, item, { verified: verifiedExternalAccountIds.has(String(item.id)) });
+              })
+            : []
+        } : null,
+        counts: {
+          followers: followersResult.error ? null : Number(followersResult.count) || 0,
+          following: followingResult.error ? null : Number(followingResult.count) || 0
+        },
+        isFollowing: viewerId && String(viewerId) !== String(userId)
+          ? (viewerFollowResult.error ? null : Boolean(viewerFollowResult.data))
+          : false,
+        error: null,
+        source: "supabase-follows"
       };
     }
-  }
-
-  async function getD1FollowState(db, viewerId, targetId) {
-    try {
-      var payload = await loadD1PublicProfile(targetId, viewerId);
-      return Boolean(payload.isFollowing);
-    } catch (d1Error) {
-      console.warn("KURO D1 follow-state fallback:", d1Error);
-      var fallback = await db.from("follows").select("follower_id")
-        .eq("follower_id", viewerId).eq("following_id", targetId).maybeSingle();
-      if (fallback.error) throw fallback.error;
-      return !!fallback.data;
-    }
+    var payload = await loadD1PublicProfile(userId, viewerId);
+    return {
+      data: payload.profile ? { ...payload.profile, external_accounts: [] } : null,
+      counts: payload.counts || { followers: null, following: null },
+      isFollowing: Boolean(payload.isFollowing),
+      error: null,
+      source: "cloudflare-sns-d1"
+    };
   }
 
   function renderSocial(profile, counts, isSelf, signedIn) {
     var followers = counts.followers == null ? "—" : counts.followers.toLocaleString("ja-JP");
     var following = counts.following == null ? "—" : counts.following.toLocaleString("ja-JP");
+    var followDisabled = !!signedIn && !viewerFollowStateAvailable;
+    var followLabel = !signedIn
+      ? "ログインしてフォロー"
+      : followDisabled
+        ? "状態を取得できません"
+        : viewerFollowsProfile ? "フォロー中 · 解除" : "＋ フォロー";
+    var followStatus = followDisabled
+      ? "フォロー状態を確認できません。再読み込み後、もう一度お試しください。"
+      : "";
     var actions = isSelf
       ? '<div class="kuro-profile-own-label">あなたのプロフィール</div>'
       : '<div class="kuro-profile-social-actions">' +
-          '<button type="button" class="kuro-profile-follow-toggle">' + (signedIn ? (viewerFollowsProfile ? "フォロー中 · 解除" : "＋ フォロー") : "ログインしてフォロー") + '</button>' +
+          '<button type="button" class="kuro-profile-follow-toggle"' + (followDisabled ? ' disabled aria-disabled="true"' : '') + '>' + followLabel + '</button>' +
           '<button type="button" class="kuro-profile-chat-open">チャット</button>' +
         '</div>';
     return '<aside class="kuro-profile-social-side">' +
@@ -433,9 +527,10 @@
         '<button type="button" data-kuro-profile-list="followers"><strong>' + followers + '</strong><span>フォロワー</span></button>' +
       '</div>' +
       actions +
-      '<p class="kuro-profile-social-status" id="kuroProfileSocialStatus" role="status" aria-live="polite"></p>' +
+      '<p class="kuro-profile-social-status" id="kuroProfileSocialStatus" role="status" aria-live="polite">' + followStatus + '</p>' +
     '</aside>';
   }
+
 
 
   async function open(userId, options) {
@@ -454,23 +549,24 @@
     currentProfile = null;
     viewerUser = null;
     viewerFollowsProfile = false;
+    viewerFollowStateAvailable = true;
     if (!db) {
       content.innerHTML = '<div class="kuro-profile-error">プロフィール通信を開始できません。ページを再読み込みしてください。</div>';
       return;
     }
     try {
+      var signedInUser = await getSignedInUser(db);
       var results = await Promise.all([
-        loadPublicProfile(db, id),
-        safeRpc(db, "kuro_get_public_profile_game_stats_precise", { p_user_id: id }, []),
-        getFollowCounts(db, id),
-        getSignedInUser(db),
+        loadPublicProfile(db, id, signedInUser && signedInUser.id),
+        loadPublicProfileGameStats(id),
         loadD1PublicPlayerSummary(db, id).catch(function (error) { return { data: null, error: error }; }),
         loadD1PublicStoreCosmetics(id).then(function (data) { return { data: data, error: null }; }).catch(function (error) { return { data: {}, error: error }; })
       ]);
       if (thisRequest !== requestId) return;
-      var profileResult = results[0], statsResult = results[1], playerSummaryResult = results[4];
+      var profileResult = results[0], statsResult = results[1], playerSummaryResult = results[2];
+      var followCounts = profileResult.counts || { followers: null, following: null };
       var coinBalanceResult = playerSummaryResult;
-      var cosmeticsResult = results[5];
+      var cosmeticsResult = results[3];
       var playerSummary = playerSummaryResult && !playerSummaryResult.error ? playerSummaryResult.data : {};
       var levelData = playerSummary.level || {};
       var currentLevel = Math.max(1, Math.floor(Number(levelData.current_level) || 1));
@@ -498,10 +594,9 @@
       }
       var profile = profileResult.data;
       currentProfile = profile;
-      viewerUser = results[3];
-      if (viewerUser && viewerUser.id !== id) {
-        viewerFollowsProfile = await getD1FollowState(db, viewerUser.id, id);
-      }
+      viewerUser = signedInUser;
+      viewerFollowsProfile = Boolean(viewerUser && viewerUser.id !== id && profileResult.isFollowing);
+      viewerFollowStateAvailable = !(viewerUser && viewerUser.id !== id) || profileResult.isFollowing !== null;
       if (thisRequest !== requestId) return;
       var isSelf = !!viewerUser && viewerUser.id === id;
       var name = profile.display_name || profile.username || "KUROユーザー";
@@ -578,10 +673,33 @@
         ["x_url","X","𝕏"],["instagram_url","Instagram","◎"],
         ["discord_url","Discord","◉"],["line_url","LINE","▣"]
       ].filter(function(item){return typeof socialLinks[item[0]]==="string"&&/^https:\/\//i.test(socialLinks[item[0]]);});
-      var socialLinksHtml = socialLinkItems.length
-        ? '<section class="kuro-profile-external-links"><h3>外部SNS</h3><div>' + socialLinkItems.map(function(item){
-            return '<a href="' + escapeHtml(socialLinks[item[0]]) + '" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">' + item[2] + '</span>' + item[1] + '</a>';
-          }).join("") + '</div></section>'
+      var linkedAccountItems = Array.isArray(profile.external_accounts) ? profile.external_accounts : [];
+      var linkedAccountsHtml = linkedAccountItems.map(function(item) {
+        if (!item || typeof item !== "object") return "";
+        var service = String(item.service_name || "外部サービス").slice(0, 40);
+        var accountName = String(item.account_name || "").slice(0, 80);
+        var category = String(item.category || "other");
+        var icon = category === "game" ? "🎮" : category === "streaming" ? "📺" : category === "social" ? "💬" : "🔗";
+        var safeUrl = "";
+        try {
+          var candidate = new URL(String(item.profile_url || ""));
+          if (candidate.protocol === "https:" && !candidate.username && !candidate.password) safeUrl = candidate.href;
+        } catch (_) {}
+        var label = escapeHtml(service) + (accountName ? " · " + escapeHtml(accountName) : "");
+        var verifiedBadge = item.verified === true
+          ? '<small class="kuro-profile-external-verified" style="display:inline-block;margin-left:6px;color:#15803d;font-size:11px;font-weight:800">✓ 本人確認済み</small>'
+          : "";
+        return safeUrl
+          ? '<a href="' + escapeHtml(safeUrl) + '" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">' + icon + '</span>' + label + verifiedBadge + '</a>'
+          : '<span class="kuro-profile-external-label"><span aria-hidden="true">' + icon + '</span>' + label + verifiedBadge + '</span>';
+      }).filter(Boolean);
+      var socialLinksHtml = socialLinkItems.length || linkedAccountsHtml.length
+        ? '<section class="kuro-profile-external-links"><h3>外部アカウント</h3><div>' +
+            socialLinkItems.map(function(item){
+              return '<a href="' + escapeHtml(socialLinks[item[0]]) + '" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">' + item[2] + '</span>' + item[1] + '</a>';
+            }).join("") +
+            linkedAccountsHtml.join("") +
+          '</div></section>'
         : "";
       var coinBalance = coinBalanceResult && !coinBalanceResult.error ? Number(coinBalanceResult.data && coinBalanceResult.data.balance) : NaN;
       var coinBalanceLabel = Number.isFinite(coinBalance)
@@ -601,7 +719,7 @@
           '<div class="kuro-profile-names"><h3 class="kuro-profile-name-line">' + nameplateHtml + '<span class="kuro-profile-level-badge">Lv.' + currentLevel.toLocaleString("ja-JP") + '</span></h3><p>' + escapeHtml(handle) + '</p>' +
           '<div class="kuro-profile-level-progress" aria-label="レベル経験値"><div><span>' + totalXp.toLocaleString("ja-JP") + ' / ' + nextLevelXp.toLocaleString("ja-JP") + ' XP</span><small>次のレベルまで ' + Math.max(0,nextLevelXp-totalXp).toLocaleString("ja-JP") + ' XP</small></div><i><b style="width:' + levelProgress.toFixed(1) + '%"></b></i></div>' +
           '<small>KURO ID：' + escapeHtml(profile.kuro_id || "未設定") + '</small>' + joinedLabel + '</div></div>' +
-          renderSocial(profile, results[2], isSelf, !!viewerUser) +
+          renderSocial(profile, followCounts, isSelf, !!viewerUser) +
         '</section>' +
         '<section class="kuro-profile-bio"><h3>自己紹介</h3><p>' + bioHtml + '</p></section>' +
         socialLinksHtml +
@@ -656,30 +774,36 @@
       setSocialStatus("自分自身はフォローできません。");
       return;
     }
+    if (!viewerFollowStateAvailable) {
+      setSocialStatus("フォロー状態を確認できません。ページを再読み込みしてからもう一度お試しください。");
+      return;
+    }
     var targetId = currentProfile.id;
     var button = content.querySelector(".kuro-profile-follow-toggle");
     if (button) button.disabled = true;
     try {
-      var existing = await db.from("follows").select("follower_id").eq("follower_id", user.id).eq("following_id", targetId).maybeSingle();
+      var existing = await db.from("follows")
+        .select("follower_id")
+        .eq("follower_id", user.id)
+        .eq("following_id", targetId)
+        .maybeSingle();
       if (existing.error) throw existing.error;
-      if (existing.data) {
-        var removed = await db.from("follows").delete().eq("follower_id", user.id).eq("following_id", targetId);
+      var isFollowing = Boolean(existing.data);
+      if (isFollowing) {
+        var removed = await db.from("follows")
+          .delete()
+          .eq("follower_id", user.id)
+          .eq("following_id", targetId);
         if (removed.error) throw removed.error;
       } else {
-        var inserted = await db.from("follows").insert({ follower_id: user.id, following_id: targetId });
-        if (inserted.error) throw inserted.error;
-        try {
-          var reverse = await db.from("follows").select("follower_id").eq("follower_id", targetId).eq("following_id", user.id).maybeSingle();
-          var noticeType = reverse.data ? "follow_back" : "follow";
-          await db.from("notifications").insert({ recipient_id: targetId, actor_id: user.id, type: noticeType });
-        } catch (noticeError) {
-          console.warn("KURO follow notification skipped:", noticeError);
-        }
+        var inserted = await db.from("follows")
+          .insert({ follower_id: user.id, following_id: targetId });
+        if (inserted.error && inserted.error.code !== "23505") throw inserted.error;
         sendKuroProfilePush(db, { type: "follow", targetUserId: targetId })
           .then(function (result) {
             if (result && result.sent === 0) console.warn("KURO follow push not delivered:", result);
           })
-          .catch(function (pushError) { console.warn("KURO Cloudflare follow push skipped:", pushError); });
+          .catch(function (pushError) { console.warn("KURO follow push skipped:", pushError); });
       }
       await refreshProfile();
     } catch (error) {
@@ -706,7 +830,6 @@
   async function showFollowList(kind) {
     if (kind !== "followers" && kind !== "following") return;
     if (!currentProfile) return;
-    var db = getDb();
     var targetId = currentProfile.id;
     var panel = content.querySelector("#kuroProfileSocialPanel");
     if (!panel) return;
@@ -715,30 +838,29 @@
     var isFollowers = kind === "followers";
     var rows = [];
     try {
-      var listResponse = await fetch("/api/kuro-d1/public-profiles?id=" + encodeURIComponent(targetId) + "&list=" + encodeURIComponent(kind), {
-        method: "GET", credentials: "same-origin", cache: "no-store",
-        headers: { accept: "application/json" }
+      var db = getDb();
+      if (!db || typeof db.from !== "function") throw new Error("Supabaseに接続できません。");
+      var relationResult = isFollowers
+        ? await db.from("follows").select("follower_id,created_at").eq("following_id", targetId).order("created_at", { ascending: false }).limit(500)
+        : await db.from("follows").select("following_id,created_at").eq("follower_id", targetId).order("created_at", { ascending: false }).limit(500);
+      if (relationResult.error) throw relationResult.error;
+      var ids = (relationResult.data || []).map(function (row) {
+        return String(isFollowers ? row.follower_id : row.following_id);
       });
-      var listPayload = await listResponse.json().catch(function () { return null; });
-      if (!listResponse.ok || !listPayload || !Array.isArray(listPayload.rows)) {
-        throw new Error(listPayload && listPayload.error || "Cloudflare D1 follow list failed");
-      }
-      rows = listPayload.rows;
-    } catch (d1Error) {
-      console.warn("KURO D1 follow-list fallback:", d1Error);
-      var key = isFollowers ? "follower_id" : "following_id";
-      var filterKey = isFollowers ? "following_id" : "follower_id";
-      var result = await db.from("follows").select("follower_id,following_id,created_at")
-        .eq(filterKey, targetId).order("created_at", { ascending: false }).limit(100);
-      if (result.error) throw result.error;
-      var ids = (result.data || []).map(function (row) { return row[key]; });
       if (ids.length) {
-        var profileResult = await db.from("profiles").select("id,username,display_name,avatar_url").in("id", ids);
-        if (profileResult.error) throw profileResult.error;
-        var byId = Object.create(null);
-        (profileResult.data || []).forEach(function (profile) { byId[profile.id] = profile; });
-        rows = ids.map(function (rowId) { return byId[rowId]; }).filter(Boolean);
+        var profilesResult = await db.from("profiles")
+          .select("id,username,display_name,avatar_url")
+          .in("id", ids);
+        if (profilesResult.error) throw profilesResult.error;
+        var profileMap = new Map((profilesResult.data || []).map(function (profile) {
+          return [String(profile.id), profile];
+        }));
+        rows = ids.map(function (id) { return profileMap.get(id); }).filter(Boolean);
       }
+    } catch (followListError) {
+      console.warn("KURO SNS Supabase follow-list read failed:", followListError);
+      panel.innerHTML = '<p class="kuro-profile-empty">フォロー情報を読み込めませんでした。ログイン状態と通信を確認してください。</p>';
+      return;
     }
     if (!rows.length) {
       panel.innerHTML = '<div class="kuro-profile-list-head"><strong>' + (isFollowers ? "フォロワー" : "フォロー中") + '</strong><button type="button" class="kuro-profile-list-close" aria-label="閉じる">×</button></div><p class="kuro-profile-empty">' + (isFollowers ? "まだフォロワーはいません。" : "まだフォローしているユーザーはいません。") + '</p>';
@@ -925,6 +1047,7 @@
   var levelXpSeenReady = false;
   var levelXpPollErrorLogged = false;
   var levelXpVisibilityHandler = null;
+  var levelXpKnownLevel = 1;
 
   function stopLevelXpNotifications() {
     if (levelXpPollTimer) window.clearInterval(levelXpPollTimer);
@@ -938,6 +1061,7 @@
     levelXpSeenLedgerIds = Object.create(null);
     levelXpSeenReady = false;
     levelXpPollErrorLogged = false;
+    levelXpKnownLevel = 1;
   }
 
   async function loadD1LevelActivity(db) {

@@ -1,0 +1,90 @@
+<!doctype html><html><head><script>(function(){const sendError=function(e){try{parent.postMessage({type:"kuro-studio-error",message:e&&e.message||"Script error",filename:e&&e.filename||"",line:e&&e.lineno||0,column:e&&e.colno||0,stack:e&&e.error&&e.error.stack||""},"*")}catch(_){}};window.addEventListener("error",sendError,true);const sendConsole=(level,args)=>{try{parent.postMessage({type:"kuro-studio-console",level:level,values:Array.from(args).map(v=>{try{return typeof v==="string"?v:JSON.stringify(v)}catch(_){return String(v)}})},"*")}catch(_){}};["log","info","warn","error"].forEach(level=>{const base=console[level].bind(console);console[level]=(...args)=>{base(...args);sendConsole(level,args)}});window.addEventListener("unhandledrejection",function(e){const reason=e&&e.reason;try{parent.postMessage({type:"kuro-studio-error",message:"Unhandled promise rejection: "+(reason&&reason.message||String(reason||"unknown error")),filename:location.href,stack:reason&&reason.stack||""},"*")}catch(_){}});})();</script><script>(function(){const isKuroAuthCreation=function(u){try{const parsed=new URL(typeof u==="string"?u:(u&&u.url)||"",location.href);const path=parsed.pathname.toLowerCase();return path==="/auth/v1/signup"||(path==="/auth/v1/token"&&parsed.searchParams.get("grant_type")==="anonymous");}catch(_){return false;}};const notify=function(){try{parent.postMessage({type:"kuro-online-login-required",action:"signup"},"*");}catch(_){}};const nativeFetch=window.fetch.bind(window);window.fetch=function(input,init){const url=typeof input==="string"?input:(input&&input.url)||"";if(isKuroAuthCreation(url)){notify();return Promise.resolve(new Response(JSON.stringify({error:"ゲーム内で匿名KUROアカウントは作成できません。共通アカウント画面からログインしてください。"}),{status:403,headers:{"Content-Type":"application/json"}}));}return nativeFetch(input,init);};})();</script><script>(function(){function unlock(){var tone=window.Tone;if(!tone||typeof tone.start!=="function")return;try{var promise=tone.start();if(promise&&typeof promise.then==="function")promise.then(function(){document.removeEventListener("pointerdown",unlock,true);document.removeEventListener("keydown",unlock,true);}).catch(function(){});else{document.removeEventListener("pointerdown",unlock,true);document.removeEventListener("keydown",unlock,true);}}catch(_){}}document.addEventListener("pointerdown",unlock,true);document.addEventListener("keydown",unlock,true);})();</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="kuro-game-frame" content="600x700"><meta name="kuro-game-scale" content="100"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+
+/* Layout: one square arena under a slim HUD (day, score, time bar); title and game-over screens cover the arena.
+   Look: pale graph-paper ground, ink outlines, orange "me", blue-violet ghosts of past days. Single light look by choice. */
+:root {
+  --paper: #e3ebe5;
+  --paper-2: #d4ded7;
+  --line: #bccabf;
+  --ink: #17262b;
+  --sub: #506468;
+  --me: #ff8a1c;
+  --ghost: #3b4cb8;
+  --rice: #fffdf4;
+  --display: 'Dela Gothic One', 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif;
+  --body: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  font-weight: 500;
+  line-height: 1.6;
+  padding-block: 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+h1 { font-family: var(--display); font-weight: 400; font-size: 1.5rem; margin: 0; letter-spacing: .02em; }
+.best { font-size: .8125rem; color: var(--sub); font-variant-numeric: tabular-nums; }
+.hud { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: end; }
+.day { font-family: var(--display); font-size: 1.125rem; min-width: 0; }
+.day span { font-family: var(--body); font-size: .8125rem; color: var(--sub); margin-left: 6px; }
+.score { font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.score small { font-size: .75rem; color: var(--sub); font-weight: 500; margin-left: 2px; }
+.bar { grid-column: 1 / -1; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--me); transform-origin: left center; transform: scaleX(1); }
+.stage { position: relative; width: 100%; aspect-ratio: 1; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; background: var(--paper); }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ov {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; padding: 24px; text-align: center; background: rgba(227, 235, 229, .93);
+}
+.ov[hidden] { display: none; }
+.ov h2 { font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 10vw, 3rem); line-height: 1.15; margin: 0; text-wrap: balance; }
+.ov p { margin: 0; max-width: 30em; text-wrap: pretty; }
+.ov .stats { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ov .note { font-size: .8125rem; color: var(--sub); }
+button {
+  font-family: var(--display); font-size: 1.125rem; color: var(--paper); background: var(--ink);
+  border: 0; border-radius: 6px; padding: 12px 32px; cursor: pointer;
+}
+button:disabled { opacity: .4; cursor: default; }
+button:focus-visible { outline: 3px solid var(--me); outline-offset: 3px; }
+.hint { font-size: .8125rem; color: var(--sub); margin: 0; }</style><script>window.KURO_GAMES_PLATFORM="pc";</script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>昨日のオレ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+
+
+<div class="wrap">
+  <header>
+    <h1>昨日のオレ</h1>
+    <div class="best" id="best">ベスト 0個</div>
+  </header>
+  <div class="hud">
+    <div class="day" id="day">月曜日</div>
+    <div class="score"><span id="score">0</span><small>個</small></div>
+    <div class="bar"><i id="bar"></i></div>
+  </div>
+  <div class="stage">
+    <canvas id="cv" aria-label="ゲーム画面"></canvas>
+    <div class="ov" id="ov">
+      <h2 id="ovTitle">昨日のオレ</h2>
+      <p id="ovBody">1日は10秒。おにぎりを集めよう。ただし明日になると、今日のオレの動きがそっくりそのまま追いかけてくる。</p>
+      <p class="stats" id="ovStats" hidden></p>
+      <button id="ovBtn" type="button">起きる</button>
+      <p class="note" id="ovNote">スワイプ / ドラッグ、または矢印キー・WASDで動く</p>
+    </div>
+  </div>
+  <p class="hint">日が変わるたび、過去の自分が1人増える。自分の通った道には近づくな。おにぎりは、過去のオレが通る場所にも落ちている。</p>
+</div>
+
+
+
+<script>(function(){try{document.documentElement.style.overflowX='auto';document.body.style.overflowX='auto';document.querySelectorAll('img,video,svg,iframe').forEach(function(el){el.style.maxWidth='100%';});}catch(e){console.warn('KURO responsive fit',e);}})();</script></body></html>

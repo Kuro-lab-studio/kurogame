@@ -1,0 +1,53 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kuro-data-sync",
+  "main": "./kuro-data-sync.js",
+  "compatibility_date": "2026-11-28",
+  "d1_databases": [
+    {
+      "binding": "KURO_ADMIN_DB",
+      "database_name": "kuro-admin-data",
+      "database_id": "fbb77b0d-fe99-463f-9c4d-bbc39955d7a1"
+    },
+    {
+      "binding": "KURO_GAME_DATA_DB",
+      "database_name": "kuro-game-data",
+      "database_id": "6fbc5d53-90b7-4961-af95-98a31bb11b6e"
+    },
+    {
+      "binding": "KURO_GAME_ONLINE_DB",
+      "database_name": "kuro-game-online",
+      "database_id": "1006e4db-3804-43bd-9cea-82e62ee1ae0b"
+    },
+    {
+      "binding": "KURO_BACKEND_DB",
+      "database_name": "kuro-backend-data",
+      "database_id": "410e4a5d-a53a-4b18-87d9-4ff546b697cf"
+    },
+    {
+      "binding": "KURO_STORE_DB",
+      "database_name": "kuro-store-data",
+      "database_id": "bae6f3b5-3e96-423f-96e7-50637d255f75"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "* * * * *"
+    ]
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "redact_query_string": true,
+    "logs": {
+      "invocation_logs": true,
+      "head_sampling_rate": 1,
+      "persist": true
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1,
+      "persist": true
+    }
+  }
+}

@@ -1,0 +1,22 @@
+name = "kuro-online-room"
+main = "online-room-worker.js"
+compatibility_date = "2026-11-20"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+[vars]
+KURO_AI_ENABLED = "true"
+SUPABASE_URL = "https://cprvpphlfpmiegjiutjn.supabase.co"
+SUPABASE_ANON_KEY = "sb_publishable_BYPUfB0lrh26jV8_6ZQnpQ_wfAKOVyn"
+ALLOWED_ORIGINS = "https://kurolab.cc.cd,https://www.kurolab.cc.cd,https://kurogame.cc.cd,https://www.kurogame.cc.cd,null,https://sites.google.com"
+
+[[d1_databases]]
+binding = "KURO_GAME_ONLINE_DB"
+database_name = "kuro-game-online"
+database_id = "1006e4db-3804-43bd-9cea-82e62ee1ae0b"

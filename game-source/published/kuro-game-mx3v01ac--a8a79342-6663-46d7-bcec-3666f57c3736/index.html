@@ -1,0 +1,129 @@
+<!doctype html><html><head><script>(function(){const sendError=function(e){try{parent.postMessage({type:"kuro-studio-error",message:e&&e.message||"Script error",filename:e&&e.filename||"",line:e&&e.lineno||0,column:e&&e.colno||0,stack:e&&e.error&&e.error.stack||""},"*")}catch(_){}};window.addEventListener("error",sendError,true);const sendConsole=(level,args)=>{try{parent.postMessage({type:"kuro-studio-console",level:level,values:Array.from(args).map(v=>{try{return typeof v==="string"?v:JSON.stringify(v)}catch(_){return String(v)}})},"*")}catch(_){}};["log","info","warn","error"].forEach(level=>{const base=console[level].bind(console);console[level]=(...args)=>{base(...args);sendConsole(level,args)}});window.addEventListener("unhandledrejection",function(e){const reason=e&&e.reason;try{parent.postMessage({type:"kuro-studio-error",message:"Unhandled promise rejection: "+(reason&&reason.message||String(reason||"unknown error")),filename:location.href,stack:reason&&reason.stack||""},"*")}catch(_){}});})();</script><script>(function(){const isKuroAuthCreation=function(u){try{const parsed=new URL(typeof u==="string"?u:(u&&u.url)||"",location.href);const path=parsed.pathname.toLowerCase();return path==="/auth/v1/signup"||(path==="/auth/v1/token"&&parsed.searchParams.get("grant_type")==="anonymous");}catch(_){return false;}};const notify=function(){try{parent.postMessage({type:"kuro-online-login-required",action:"signup"},"*");}catch(_){}};const nativeFetch=window.fetch.bind(window);window.fetch=function(input,init){const url=typeof input==="string"?input:(input&&input.url)||"";if(isKuroAuthCreation(url)){notify();return Promise.resolve(new Response(JSON.stringify({error:"ゲーム内で匿名KUROアカウントは作成できません。共通アカウント画面からログインしてください。"}),{status:403,headers:{"Content-Type":"application/json"}}));}return nativeFetch(input,init);};})();</script><script>(function(){function unlock(){var tone=window.Tone;if(!tone||typeof tone.start!=="function")return;try{var promise=tone.start();if(promise&&typeof promise.then==="function")promise.then(function(){document.removeEventListener("pointerdown",unlock,true);document.removeEventListener("keydown",unlock,true);}).catch(function(){});else{document.removeEventListener("pointerdown",unlock,true);document.removeEventListener("keydown",unlock,true);}}catch(_){}}document.addEventListener("pointerdown",unlock,true);document.addEventListener("keydown",unlock,true);})();</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="kuro-game-frame" content="500x700"><meta name="kuro-game-scale" content="100"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+
+/* Layout: one portrait night-tower stage, thumb controls underneath, overlay for title and results. Single dark look by design. */
+:root {
+  --bg: #0d1022;
+  --panel: #171b38;
+  --panel2: #212850;
+  --line: #343c78;
+  --fg: #f4eddc;
+  --muted: #a3aacd;
+  --accent: #ff5d4a;
+  --gold: #ffd166;
+  --font-display: "Dela Gothic One", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+  --font-body: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+  color-scheme: dark;
+}
+html, body { background: var(--bg); }
+body {
+  margin: 0;
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px 28px;
+  -webkit-tap-highlight-color: transparent;
+}
+.col {
+  width: min(100%, 460px, max(300px, calc((100vh - 270px) * 9 / 14)));
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+header .t { min-width: 0; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: 26px; line-height: 1.2; margin: 0; letter-spacing: .02em; text-wrap: balance; }
+.sub { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+.snd {
+  flex: none; font: 700 13px var(--font-body); color: var(--fg); background: var(--panel);
+  border: 1.5px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer;
+}
+.snd[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+.stage { position: relative; border-radius: 14px; overflow: hidden; border: 2px solid var(--line); background: #090c20; }
+canvas { display: block; width: 100%; height: auto; touch-action: none; }
+.overlay {
+  position: absolute; inset: 0; display: grid; place-items: center; padding: 18px;
+  background: rgba(8, 10, 28, .74); text-align: center; overflow-y: auto;
+}
+.overlay > section { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 320px; min-width: 0; }
+.overlay h2 { font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1.25; margin: 0; text-wrap: balance; }
+.overlay .lead { margin: 0; color: var(--gold); font-weight: 700; }
+.overlay ul { list-style: none; margin: 0; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.overlay li { padding-left: 1.3em; position: relative; }
+.overlay li::before { content: "・"; position: absolute; left: 0; color: var(--accent); font-weight: 900; }
+.big { font-family: var(--font-display); font-size: 40px; color: var(--gold); line-height: 1.1; margin: 0; font-variant-numeric: tabular-nums; }
+.stats { margin: 0; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.badge { margin: 0; color: #1b0d12; background: var(--gold); border-radius: 999px; padding: 2px 12px; font-weight: 900; font-size: 13px; }
+.go {
+  font: 900 18px var(--font-body); color: #1b0d12; background: var(--accent); border: 0; border-radius: 14px;
+  padding: 12px 34px; cursor: pointer; box-shadow: 0 4px 0 #a3281b; margin-top: 4px;
+}
+.go:active { transform: translateY(3px); box-shadow: 0 1px 0 #a3281b; }
+.pad { display: flex; align-items: stretch; justify-content: space-between; gap: 10px; }
+.pad button {
+  min-height: 68px; border-radius: 16px; border: 2px solid var(--line); background: var(--panel2); color: var(--fg);
+  font: 900 20px var(--font-body); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.pad .dir { width: 70px; flex: none; }
+.pad .hold { flex: 1; min-width: 0; font-size: 18px; }
+.pad .hold small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
+.pad button.on { background: var(--accent); border-color: #ff9c8e; color: #1b0d12; }
+.pad button.on small { color: #4a1a14; }
+.keys { margin: 0; color: var(--muted); font-size: 12px; text-align: center; }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }</style><script>window.KURO_GAMES_PLATFORM="pc";</script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>ヒック忍者</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+
+
+<div class="col">
+  <header>
+    <div class="t">
+      <h1>ヒック忍者</h1>
+      <p class="sub">しゃっくりでしか跳べない忍者の塔登り</p>
+    </div>
+    <button class="snd" id="snd" type="button" aria-pressed="true">音</button>
+  </header>
+
+  <div class="stage">
+    <canvas id="c" width="360" height="560" aria-label="ヒック忍者のゲーム画面"></canvas>
+    <div class="overlay" id="ov">
+      <section id="ovTitle">
+        <h2>ヒック忍者</h2>
+        <p class="lead">この忍者、しゃっくりでしか跳べない。</p>
+        <ul>
+          <li>放っておくと、ランダムなタイミングで「ヒック!」と跳ぶ</li>
+          <li>息を止めると力がたまる。離すと大ジャンプ。ためすぎると暴発する</li>
+          <li>◀ ▶ で向きを調整。下から熱いお茶が迫ってくる</li>
+          <li>団子を取ると +50点。もちは踏むとぽよんと跳ねる</li>
+        </ul>
+        <button class="go" id="goStart" type="button">はじめる</button>
+      </section>
+      <section id="ovOver" hidden>
+        <h2 id="deadMsg">お茶に沈んだ</h2>
+        <p class="big" id="scoreBig">0</p>
+        <p class="stats" id="scoreDetail"></p>
+        <p class="badge" id="newBest" hidden>新記録!</p>
+        <p class="stats" id="bestLine"></p>
+        <button class="go" id="goRetry" type="button">もう一度</button>
+      </section>
+    </div>
+  </div>
+
+  <div class="pad">
+    <button class="dir" id="bL" type="button" aria-label="左へ">◀</button>
+    <button class="dir" id="bR" type="button" aria-label="右へ">▶</button>
+    <button class="hold" id="bH" type="button">息を止める<small>押している間ためる / 離すとヒック</small></button>
+  </div>
+  <p class="keys">キーボード: ← → で移動 / スペースで息を止める</p>
+</div>
+
+
+
+<script>(function(){try{document.documentElement.style.overflowX='auto';document.body.style.overflowX='auto';document.querySelectorAll('img,video,svg,iframe').forEach(function(el){el.style.maxWidth='100%';});}catch(e){console.warn('KURO responsive fit',e);}})();</script></body></html>

@@ -1,0 +1,246 @@
+<!doctype html><html><head><script>(function(){const sendError=function(e){try{parent.postMessage({type:"kuro-studio-error",message:e&&e.message||"Script error",filename:e&&e.filename||"",line:e&&e.lineno||0,column:e&&e.colno||0,stack:e&&e.error&&e.error.stack||""},"*")}catch(_){}};window.addEventListener("error",sendError,true);const sendConsole=(level,args)=>{try{parent.postMessage({type:"kuro-studio-console",level:level,values:Array.from(args).map(v=>{try{return typeof v==="string"?v:JSON.stringify(v)}catch(_){return String(v)}})},"*")}catch(_){}};["log","info","warn","error"].forEach(level=>{const base=console[level].bind(console);console[level]=(...args)=>{base(...args);sendConsole(level,args)}});window.addEventListener("unhandledrejection",function(e){const reason=e&&e.reason;try{parent.postMessage({type:"kuro-studio-error",message:"Unhandled promise rejection: "+(reason&&reason.message||String(reason||"unknown error")),filename:location.href,stack:reason&&reason.stack||""},"*")}catch(_){}});})();</script><script>(function(){const isKuroAuthCreation=function(u){try{const parsed=new URL(typeof u==="string"?u:(u&&u.url)||"",location.href);const path=parsed.pathname.toLowerCase();return path==="/auth/v1/signup"||(path==="/auth/v1/token"&&parsed.searchParams.get("grant_type")==="anonymous");}catch(_){return false;}};const notify=function(){try{parent.postMessage({type:"kuro-online-login-required",action:"signup"},"*");}catch(_){}};const nativeFetch=window.fetch.bind(window);window.fetch=function(input,init){const url=typeof input==="string"?input:(input&&input.url)||"";if(isKuroAuthCreation(url)){notify();return Promise.resolve(new Response(JSON.stringify({error:"ゲーム内で匿名KUROアカウントは作成できません。共通アカウント画面からログインしてください。"}),{status:403,headers:{"Content-Type":"application/json"}}));}return nativeFetch(input,init);};})();</script><script>(function(){function unlock(){var tone=window.Tone;if(!tone||typeof tone.start!=="function")return;try{var promise=tone.start();if(promise&&typeof promise.then==="function")promise.then(function(){document.removeEventListener("pointerdown",unlock,true);document.removeEventListener("keydown",unlock,true);}).catch(function(){});else{document.removeEventListener("pointerdown",unlock,true);document.removeEventListener("keydown",unlock,true);}}catch(_){}}document.addEventListener("pointerdown",unlock,true);document.addEventListener("keydown",unlock,true);})();</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="kuro-game-frame" content="960x540"><meta name="kuro-game-scale" content="100"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+
+/* 全画面の3D空間 + 四隅の操作UI(昼の空に固定した単一テーマ) */
+:root{--sky:#8fd0f5;--ink:#14263a;--panel:#ffffffe0;--coin:#ffc928;--go:#2f6df6;color-scheme:light}
+html,body{height:100%;overflow:hidden}
+body{background:var(--sky);color:var(--ink);font-family:system-ui,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#game{position:relative;height:100%;touch-action:none}
+canvas{display:block}
+.box{position:absolute;background:var(--panel);border:3px solid var(--ink);box-shadow:4px 4px 0 #14263a55;padding:8px 12px;font-weight:700}
+#map{position:absolute;top:12px;left:max(16px,env(safe-area-inset-left,0px));width:128px;height:128px;border:3px solid var(--ink);box-shadow:4px 4px 0 #14263a55;image-rendering:pixelated}
+#help{top:12px;right:max(16px,env(safe-area-inset-right,0px));font-size:12px;line-height:1.7;max-width:48%;font-weight:500}
+#bar{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:0 16px;pointer-events:none}
+button{font:inherit;font-weight:700;color:var(--ink);background:var(--panel);border:3px solid var(--ink);min-width:48px;height:48px;cursor:pointer;pointer-events:auto;touch-action:none}
+button[aria-pressed="true"]{background:var(--coin)}
+button:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.swatch{display:block;width:20px;height:20px;margin:auto;border:2px solid var(--ink)}
+#stick,#jump{position:absolute;bottom:78px;display:none;touch-action:none}
+#stick{left:max(16px,env(safe-area-inset-left,0px));width:112px;height:112px;border:3px solid var(--ink);background:#ffffff66;border-radius:50%}
+#knob{position:absolute;left:31px;top:31px;width:44px;height:44px;background:var(--panel);border:3px solid var(--ink);box-sizing:border-box}
+#jump{right:max(16px,env(safe-area-inset-right,0px));width:80px;height:80px;border-radius:50%}
+.touch #stick,.touch #jump{display:block!important;z-index:30!important;pointer-events:auto!important;visibility:visible!important;opacity:1!important}
+#stick,#jump{touch-action:none;user-select:none;-webkit-user-select:none}
+.touch #hot{bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:20}
+.touch #xp{bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:5}
+@media(max-width:700px){#stick,#jump{display:block!important;z-index:30!important;pointer-events:auto!important;visibility:visible!important;opacity:1!important}}
+.touch #bar{bottom:12px}
+@media (max-width:520px){#map{width:96px;height:96px}}
+#palette{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom,0px));width:min(360px,calc(100% - 32px));box-sizing:border-box;display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;max-height:55%;overflow:auto;touch-action:pan-y}
+#palette button{height:60px;min-width:0;font-size:11px;padding:2px}
+#palette canvas,#pick canvas{width:26px;height:26px;margin:auto;image-rendering:pixelated}
+#ride{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:170px;padding:0 14px;background:var(--coin)}
+#note{position:absolute;left:50%;top:22%;transform:translateX(-50%);white-space:nowrap}
+#hp{position:absolute;top:150px;left:max(16px,env(safe-area-inset-left,0px));font-size:17px;color:#d6293e;text-shadow:0 0 3px #fff,0 0 3px #fff;letter-spacing:1px;pointer-events:none}
+#editor{position:absolute;left:50%;top:30%;transform:translate(-50%,-30%);width:min(300px,calc(100% - 64px));display:grid;grid-template-columns:1fr 1fr;gap:8px;z-index:2}
+#editor label,#editor input{grid-column:1/-1}
+#editor input{font:inherit;font-size:16px;padding:8px;border:3px solid var(--ink);user-select:text;-webkit-user-select:text}
+#bar button{padding:0 8px}
+@media (max-width:520px){#hp{top:118px}#ride{bottom:230px}}
+#top{position:absolute;top:12px;left:calc(max(16px,env(safe-area-inset-left,0px)) + 140px);display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+#top button{height:34px;min-width:64px;font-size:13px;padding:0 8px}
+#clock{font-size:12px;padding:3px 8px;position:static}
+#settings{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,calc(100% - 56px));max-height:80%;overflow:auto;display:grid;gap:8px;z-index:3;touch-action:pan-y}
+#settings button{height:40px}
+#settings p{margin:0;font-size:12px;font-weight:500;line-height:1.7}
+#hot{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(468px,calc(100% - 24px));display:flex}
+#hot button{flex:1;min-width:0;padding:0;height:44px;margin-left:-2px;background:#262b33aa;border-color:#14263a;color:#fff}
+#hot button[aria-pressed="true"]{outline:3px solid #fff;outline-offset:-6px;background:#262b33dd}
+#hot canvas{width:22px;height:22px;margin:auto;display:block;image-rendering:pixelated}
+#chatlog{position:absolute;top:12px;right:max(16px,env(safe-area-inset-right,0px));max-width:42%;display:flex;flex-direction:column;gap:2px;align-items:flex-end;pointer-events:none;font-size:13px;color:#fff;text-shadow:0 0 2px #000}
+#chatlog div{background:#0008;padding:2px 8px;word-break:break-all}
+#chatform{position:absolute;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(420px,calc(100% - 32px));box-sizing:border-box;display:flex;gap:6px;z-index:5}
+#chatform input{flex:1;min-width:0;font:inherit;font-size:16px;padding:6px;border:3px solid var(--ink);user-select:text;-webkit-user-select:text}
+#chatform button{height:40px}
+#title{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#14263a99;padding:12px;box-sizing:border-box}
+#tbox{background:var(--panel);border:4px solid var(--ink);box-shadow:6px 6px 0 #14263a66;max-width:760px;width:100%;max-height:100%;overflow:auto;padding:14px 16px;box-sizing:border-box;touch-action:pan-y;text-align:center}
+#tbox h1{margin:0;font-size:clamp(26px,6vw,42px);letter-spacing:2px;color:#2f8f2f;text-shadow:3px 3px 0 var(--ink)}
+#tbox small{display:block;font-weight:700;color:#a8701a;margin-bottom:10px}
+#tcols{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;align-items:flex-start;text-align:left}
+#prevbox{text-align:center;margin:0 auto}
+#prev{width:132px;height:180px;image-rendering:pixelated;background:linear-gradient(#bfe6f7 70%,#63b84a 70%);border:3px solid var(--ink);display:block}
+#opts2{flex:1;min-width:240px;display:grid;gap:10px}
+.lab{font-size:12px;font-weight:700;margin:4px 0 3px}
+#uname{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px;border:3px solid var(--ink);user-select:text;-webkit-user-select:text}
+.opts{display:flex;flex-wrap:wrap;gap:4px}
+#title button{touch-action:manipulation}
+.opts button{height:34px;min-width:34px;padding:0 8px;font-size:12px}
+.opts .sw{width:34px;padding:0}
+#skins button{height:auto;width:62px;padding:2px;font-size:10px;line-height:1.2}
+#skins canvas{display:block;width:44px;height:66px;margin:0 auto;image-rendering:pixelated}
+#startBtn{margin-top:14px;height:52px;width:min(320px,100%);font-size:20px;background:var(--go);color:#fff}
+#palette{display:flex;gap:8px;width:min(480px,calc(100% - 24px));max-height:72%;overflow:hidden;align-items:stretch}
+#invMain{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+#invGrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;overflow:auto;touch-action:pan-y;align-content:start}
+#invTabs{display:flex;flex-direction:column;gap:4px;width:72px;flex:none;overflow:auto;touch-action:pan-y}
+#palette #invTabs button{height:40px;font-size:12px;padding:0 4px}
+#chestUI{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,calc(100% - 24px));max-height:80%;overflow:auto;display:grid;gap:8px;z-index:4;touch-action:pan-y}
+#chestTitle{display:flex;justify-content:space-between;align-items:center}
+#chestUI button{touch-action:manipulation}
+#chestTitle button{height:34px}
+#chestGrid{display:grid;grid-template-columns:repeat(9,1fr);gap:3px}
+#chestGrid button{position:relative;height:auto;aspect-ratio:1;min-width:0;padding:0;background:#c6c6c6}
+#chestGrid canvas{width:80%;height:80%;image-rendering:pixelated;display:block;margin:auto}
+#chestGrid span{position:absolute;right:2px;bottom:0;font-size:10px;color:#fff;text-shadow:1px 1px 0 #000}
+#chestPut{display:flex;gap:6px}#chestPut button{flex:1;height:40px}
+#chestUI p{margin:0;font-size:11px;font-weight:500;line-height:1.6}
+#hp{top:auto;left:50%;transform:translateX(-50%);bottom:calc(58px + env(safe-area-inset-bottom,0px));white-space:nowrap}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:300 28px/1 monospace;color:#fff;text-shadow:0 0 2px #000;pointer-events:none}
+#stick,#jump{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+#ride{bottom:190px}
+#palette{bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:2}
+#note{max-width:90%;white-space:normal;width:max-content;top:24%}
+@media (max-width:520px){#top{left:calc(max(16px,env(safe-area-inset-left,0px)) + 108px)}#hp{top:auto}#ride{bottom:190px}}
+#fade{position:absolute;inset:0;background:#05070f;opacity:0;pointer-events:none;transition:opacity 1s;z-index:1}
+#palette{top:50%;bottom:auto;transform:translate(-50%,-50%);max-height:62%;z-index:4;touch-action:pan-y;align-content:start}
+#invTitle{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+#palette #invTitle button{height:34px;padding:0 10px}
+#palette button{height:68px;overflow:hidden;line-height:1.2}
+
+:root{--panel:#c6c6c6;--ink:#1e1e1e;--coin:#6fae3d;--go:#5b8c35}
+*{font-weight:400!important}
+body,button,input{font-family:'DotGothic16',system-ui,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+.box,#tbox{background:#c6c6c6;border:4px solid;border-color:#fff #555 #555 #fff;box-shadow:0 0 0 3px #000;color:#3b3b3b}
+button{background:#8b8b8b;color:#fff;text-shadow:2px 2px 0 #3f3f3f;border:3px solid;border-color:#d0d0d0 #373737 #373737 #d0d0d0;box-shadow:0 0 0 2px #000}
+button:hover{background:#7a86c4}
+button[aria-pressed="true"]{background:#5b8c35}
+#hot button{background:#8b8b8bcc;border-color:#373737 #c6c6c6 #c6c6c6 #373737;box-shadow:none}
+#hot button[aria-pressed="true"]{outline:4px solid #fff;outline-offset:-5px;background:#a8a8a8dd}
+#chestGrid button{background:#8b8b8b}
+#tbox{position:relative}
+#tbox h1{font-size:clamp(28px,7vw,48px);color:#cfcfcf;text-shadow:3px 3px 0 #3a3a3a,6px 6px 0 #161616;letter-spacing:4px}
+#tbox small{color:#d89a1d}
+#splash{position:absolute;right:6%;top:58px;color:#ffff55;text-shadow:2px 2px 0 #3f3f00;font-size:16px;white-space:nowrap;pointer-events:none;transform:rotate(-14deg);animation:sp 1s ease-in-out infinite alternate}
+@keyframes sp{to{transform:rotate(-14deg) scale(1.12)}}
+#uname,#chatform input{background:#000;color:#fff;border:3px solid #a0a0a0;font-family:inherit}
+#startBtn{background:#5b8c35}
+#xp{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(56px + env(safe-area-inset-bottom,0px));width:min(468px,calc(100% - 24px));height:7px;background:#000a;border:1px solid #000;pointer-events:none}
+#xpFill{height:100%;width:0;background:#7ef03a}
+#xpLv{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom,0px));color:#80ff20;font-size:16px;text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;pointer-events:none}
+#hp{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+#dbg{top:150px;left:max(16px,env(safe-area-inset-left,0px));font-size:12px;white-space:pre;line-height:1.5;padding:4px 8px;pointer-events:none}
+
+#home{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:linear-gradient(#8fd0f5 60%,#63b84a 60%);padding:12px;box-sizing:border-box}
+#hbox{background:#c6c6c6;border:4px solid;border-color:#fff #555 #555 #fff;box-shadow:0 0 0 3px #000;color:#3b3b3b;width:min(520px,100%);max-height:100%;overflow:auto;padding:14px 16px;box-sizing:border-box;touch-action:pan-y;text-align:center;display:grid;gap:8px}
+#hbox h1{margin:0;font-size:clamp(28px,7vw,44px);color:#cfcfcf;text-shadow:3px 3px 0 #3a3a3a,6px 6px 0 #161616;letter-spacing:4px}
+#hbox small{color:#d89a1d}
+#hbox .lab{text-align:left}
+#wlist{display:grid;gap:6px;max-height:34vh;overflow:auto;touch-action:pan-y}
+.wrow{display:flex;gap:6px;align-items:center;text-align:left}
+.wrow .wn{flex:1;min-width:0;word-break:break-all;font-size:15px}
+.wrow .wn small{display:block;font-size:11px;color:#555}
+.wrow button{height:40px;min-width:70px;padding:0 8px;font-size:13px}
+.wrow input{width:110px;font:inherit;font-size:16px;padding:6px;background:#000;color:#fff;border:3px solid #a0a0a0;box-sizing:border-box}
+#wnew{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#wnew input{font:inherit;font-size:16px;padding:8px;background:#000;color:#fff;border:3px solid #a0a0a0;min-width:0;user-select:text;-webkit-user-select:text}
+#wnew button{grid-column:1/-1;height:44px;background:#5b8c35}
+#solo{height:40px;font-size:13px}
+#home button{touch-action:manipulation}
+/* ゲームっぽい見た目: 空・雲・草と土の地面、暗いパネル */
+#title.pre,#home{background:linear-gradient(#4aa8ee,#c9ecfb 70%)}
+#title.pre::after,#home::after{content:"";position:absolute;left:0;right:0;bottom:0;height:26%;background:repeating-conic-gradient(#8a5a36 0 25%,#7a4d2d 0 50%) 0 0/32px 32px;border-top:16px solid #63b84a;box-shadow:inset 0 6px 0 #4a9a38;pointer-events:none}
+#title.pre::before,#home::before{content:"";position:absolute;width:96px;height:16px;left:-15%;top:10%;background:#fff;box-shadow:16px -16px #fff,32px -16px #fff,48px -16px #fff,32px -32px #fff,0 160px #ffffffcc,16px 144px #ffffffcc,32px 144px #ffffffcc,48px 144px #ffffffcc;opacity:.9;animation:cl 70s linear infinite;pointer-events:none}
+@keyframes cl{to{transform:translateX(125vw)}}
+#hbox,#tbox{position:relative;z-index:1;background:#2b2b33;color:#fff;border:4px solid;border-color:#8a8a98 #15151a #15151a #8a8a98;box-shadow:0 0 0 3px #000,8px 8px 0 #0006}
+#hbox h1,#tbox h1{color:#ffe14a;text-shadow:3px 3px 0 #9a5f00,6px 6px 0 #000}
+#hbox small,#tbox small{color:#9fe870}
+#hbox .lab,#tbox .lab{color:#cfd3ff;font-size:13px}
+.wrow{background:#1b1b21;border:3px solid #000;padding:8px 10px;box-shadow:inset 0 0 0 2px #4a4a58}
+.wrow .wn{color:#fff;font-size:16px}
+.wrow .wn small{color:#aab0c8}
+.wrow button,#wmake,#startBtn{background:#3fae3a;border-color:#9bf08e #1d6a1a #1d6a1a #9bf08e;color:#fff;font-size:17px}
+.wrow button:hover,#wmake:hover,#startBtn:hover{background:#4fc84a}
+#wlist .lab{text-align:center;padding:14px 0}
+#solo,#hback{height:42px}
+.wrow .cnt{font-size:13px;color:#ffe14a;white-space:nowrap;padding:0 4px}
+#wsearch{font:inherit;font-size:16px;padding:8px;background:#000;color:#fff;border:3px solid #a0a0a0;min-width:0;width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text}
+.wrow .del{background:#a33;border-color:#e88 #611 #611 #e88}
+#startBtn{height:56px;font-size:20px}
+/* ---- ホーム画面 リニューアル ---- */
+#title.pre,#home{background:radial-gradient(ellipse 48% 15% at 18% 74%,#58aa44 99%,#0000 100%),radial-gradient(ellipse 58% 20% at 80% 74%,#4a9a3a 99%,#0000 100%),linear-gradient(#3f9fe8,#cdeefc 72%)}
+#hbox{display:flex;flex-direction:column;gap:12px;width:min(620px,100%);height:min(700px,100%);padding:0;background:none;border:none;box-shadow:none;overflow:visible;text-align:left;position:relative;z-index:1}
+#hhead{display:flex;align-items:center;justify-content:center;gap:16px;flex:none}
+#hhead h1{margin:0;font-size:clamp(26px,6.5vw,44px);letter-spacing:3px;color:#ffe14a;text-shadow:3px 3px 0 #9a5f00,6px 6px 0 #000}
+#hhead small{display:inline-block;margin-top:6px;padding:2px 10px;background:#2b2b33;color:#9fe870;border:2px solid #000;font-size:12px;letter-spacing:2px}
+#hcube{flex:none;width:54px;height:54px;border:4px solid #000;box-sizing:border-box;background:linear-gradient(#63b84a 0 32%,#8a5a36 32%);box-shadow:inset -8px -8px 0 #0003,5px 5px 0 #0006;animation:bob 1.8s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-8px) rotate(5deg)}}
+#hpanel{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;background:#2b2b33;color:#fff;border:4px solid;border-color:#8a8a98 #15151a #15151a #8a8a98;box-shadow:0 0 0 3px #000,8px 8px 0 #0006;padding:10px}
+#hbar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px;color:#ffe14a;border-bottom:3px solid #000;padding-bottom:6px}
+#hbar #hstat{font-size:12px;color:#aab0c8;text-align:right}
+#wlist{flex:1;min-height:90px;max-height:none;overflow:auto;align-content:start;background:#15151a;border:3px solid #000;box-shadow:inset 0 0 0 2px #3a3a46;padding:6px;gap:6px}
+#wsearch{flex:none}
+.wrow{background:#25252d;gap:10px;padding:6px 8px}
+.wrow:hover{background:#2f2f3a;box-shadow:inset 0 0 0 2px #ffe14a}
+.wi{flex:none;width:46px;height:46px;box-sizing:border-box;border:3px solid #000;border-top:10px solid #63b84a;background:repeating-conic-gradient(hsl(var(--h) 40% 44%) 0 25%,hsl(var(--h) 40% 36%) 0 50%) 0 0/12px 12px}
+.wrow .wn{font-size:17px;line-height:1.25}
+.wrow .wn small{font-size:11px;margin-top:2px}
+.wrow .cnt{background:#000;border:2px solid #4a4a58;padding:2px 8px;font-size:13px}
+.wrow button{height:44px;min-width:72px;font-size:16px}
+button:active{transform:translateY(2px)}
+#wnew{flex:none;grid-template-columns:1fr 1fr;padding-top:8px;border-top:3px solid #000}
+#hfoot{flex:none;display:flex;gap:8px}
+#hfoot button{flex:1;height:48px;font-size:14px;padding:0 6px}
+#wtoggle{flex:2!important;background:#3fae3a;border-color:#9bf08e #1d6a1a #1d6a1a #9bf08e;font-size:16px!important}
+#hmsg{flex:none;min-height:18px;text-align:center;color:#fff;background:#2b2b33cc;font-size:13px;padding:2px 8px}
+#hmsg:empty{display:none}
+#prev{box-shadow:0 0 0 3px #000,6px 6px 0 #0006}
+@media (max-width:520px){#hcube{display:none}.wrow .wn{font-size:15px}.wrow button{min-width:60px}}
+/* KURO mobile control layering fix */
+/* Menus and modal panels must receive taps before the in-game controls. */
+#title,#home{z-index:50!important}
+#settings,#editor,#palette,#chestUI,#chatform{z-index:40!important}
+</style><script>window.KURO_GAMES_PLATFORM="pc";</script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><!-- CSSをstyle.cssへ分離 --></head><body>
+<title>ブロック島たんけん</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!-- CSSをstyle.cssへ分離 -->
+<div id="game">
+  <canvas id="map" width="160" height="160" role="img" aria-label="地図。白い四角が現在地"></canvas>
+  <div id="top"><button id="openSettings">⚙ 設定</button><button id="goHome">村へ</button><button id="chatBtn">💬 チャット</button><div class="box" id="clock"></div></div>
+  <div class="box" id="settings" role="dialog" aria-label="設定" hidden>
+    <button id="setControlMode"></button><button id="setView"></button><button id="setTime"></button><button id="setFoe"></button><button id="setLock"></button><button id="setSound"></button><button id="setMusic"></button><button id="setWeather"></button><button id="setSkin">スキン・なまえをかえる</button>
+    <button id="toHome">ホームにもどる</button><button id="closeSettings">とじる</button>
+  </div>
+  <div id="cross" hidden>+</div>
+  <div id="fade" aria-hidden="true"></div>
+  <div id="home" role="dialog" aria-label="ワールドえらび" hidden><div id="hbox">
+  <div id="hhead"><div id="hcube" aria-hidden="true"></div><div><h1>ブロック島たんけん</h1><small>⛏ BLOCK ISLAND ⛏</small></div></div>
+  <div id="hpanel">
+    <div id="hbar"><span>ワールドえらび</span><span id="hstat">つなぎ中…</span></div>
+    <input id="wsearch" maxlength="16" autocomplete="off" placeholder="🔍 ワールドをさがす">
+    <div id="wlist"></div>
+    <div id="wnew" hidden><input id="wname" maxlength="16" autocomplete="off" placeholder="ワールドの名前"><input id="wpass" maxlength="20" autocomplete="off" placeholder="パスワード(なくてもOK)"><button id="wmake">つくる</button></div>
+  </div>
+  <div id="hfoot"><button id="wtoggle">＋ ワールドをつくる</button><button id="solo">ひとりであそぶ</button><button id="hback">← キャラ</button></div>
+  <div id="hmsg" role="status"></div>
+</div></div>
+  <div id="title" class="pre" role="dialog" aria-label="スタート画面"><div id="tbox">
+    <h1>ブロック島たんけん</h1><div id="splash"></div><small>⛏ BLOCK ISLAND ⛏</small>
+    <div id="tcols"><div id="prevbox"><canvas id="prev" width="220" height="300"></canvas><div class="lab" id="tname"></div></div>
+    <div id="opts2"><div><div class="lab">KUROアカウント名</div><input id="uname" maxlength="24" autocomplete="off" placeholder="ログイン中のアカウント名" readonly></div>
+    <div><div class="lab">スキンをえらぶ</div><div id="skins" class="opts"></div></div>
+    <div id="custom"></div></div></div>
+    <button id="startBtn">▶ つぎへ(ワールドをえらぶ)</button></div></div>
+  <div id="stick"><div id="knob"></div></div>
+  <button id="jump">ジャンプ</button>
+  <div id="hot"></div>
+  <div class="box" id="palette" hidden></div>
+  <div class="box" id="chestUI" role="dialog" aria-label="チェスト" hidden>
+    <div id="chestTitle"><span>📦 チェスト</span><button id="chestClose">とじる</button></div>
+    <div id="chestGrid"></div><div class="lab" id="chestHeld"></div>
+    <div id="chestPut"><button data-n="1">いれる ×1</button><button data-n="16">×16</button><button data-n="64">×64</button></div>
+    <p>スロットをタップで取り出し(いまの持ち物枠にセット)。ホッパーをチェストの上に置くと、上に置いたブロックが下のチェストに吸いこまれ、上のチェストの中身は下のチェストへ流れるよ。</p>
+  </div>
+  <div id="xp"><div id="xpFill"></div></div><div id="xpLv"></div><div class="box" id="dbg" hidden></div>
+  <button id="ride" hidden>乗る</button>
+  <div id="hp" role="status"></div>
+  <form class="box" id="editor" hidden><label for="signText">看板に書くことば(24文字まで)</label><input id="signText" maxlength="24" autocomplete="off"><button>決定</button><button type="button" id="cancel">やめる</button></form>
+  <div id="chatlog"></div>
+  <form class="box" id="chatform" hidden><input id="chatText" maxlength="60" autocomplete="off" placeholder="メッセージ ( /help でコマンド )"><button>送る</button><button type="button" id="chatCancel">×</button></form>
+  <div class="box" id="note" role="status" hidden></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<!-- CSSをstyle.cssへ分離 -->
+<!-- CSSをstyle.cssへ分離 -->
+<!-- JavaScriptをgame.jsへ分離 -->
+
+<script>(function(){try{document.documentElement.style.overflowX='auto';document.body.style.overflowX='auto';document.querySelectorAll('img,video,svg,iframe').forEach(function(el){el.style.maxWidth='100%';});}catch(e){console.warn('KURO responsive fit',e);}})();</script></body></html>

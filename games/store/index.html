@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#100d1d">
 <meta name="description" content="KURO GAMES公式ストア。無料アイテムを取得して、マイアイテムで管理できます。">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/brand/logo/kurolab_icon_maru_48.png?v=20261122marufavicon2">
-<link rel="stylesheet" href="/kuro-profile.css?v=20261126framelayer1">
+<link rel="stylesheet" href="/kuro-profile.css?v=20261206externalaccounts1">
 <title>KURO STORE｜KURO GAMES</title>
 <style>
 :root{color-scheme:dark;--bg:#0c0a16;--panel:#151225;--panel2:#1c1830;--line:#302847;--text:#f4f0ff;--muted:#aaa1c3;--purple:#a78bfa;--pink:#e879f9;--green:#86efac}
@@ -168,7 +168,7 @@ footer{background:#fff!important;border-top:1px solid #e5e7eb!important;color:#6
 <script>
 const STORE_SUPABASE_URL="https://cprvpphlfpmiegjiutjn.supabase.co";
 const STORE_PUBLISHABLE_KEY="sb_publishable_BYPUfB0lrh26jV8_6ZQnpQ_wfAKOVyn";
-const KURO_RELAY_URL="https://kurolab.cc.cd/api/cloudflare-relay";
+const KURO_RELAY_URL="/api/cloudflare-relay";
 async function storeCloudflareFetch(input,init){
  const req=new Request(input,init),url=new URL(req.url);
  if(url.origin!==STORE_SUPABASE_URL)return fetch(req);
@@ -483,6 +483,6 @@ storeDb.auth.onAuthStateChange((event)=>{
  }
 });
 </script>
-<script defer src="/kuro-profile.js?v=20261126framelayer1"></script>
+<script defer src="/kuro-profile.js?v=20261211profile-resilience1"></script>
 </body>
 </html>

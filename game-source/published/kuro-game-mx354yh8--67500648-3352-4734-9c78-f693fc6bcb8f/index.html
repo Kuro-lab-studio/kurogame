@@ -1,0 +1,192 @@
+<!doctype html><html><head><script>(function(){const sendError=function(e){try{parent.postMessage({type:"kuro-studio-error",message:e&&e.message||"Script error",filename:e&&e.filename||"",line:e&&e.lineno||0,column:e&&e.colno||0,stack:e&&e.error&&e.error.stack||""},"*")}catch(_){}};window.addEventListener("error",sendError,true);const sendConsole=(level,args)=>{try{parent.postMessage({type:"kuro-studio-console",level:level,values:Array.from(args).map(v=>{try{return typeof v==="string"?v:JSON.stringify(v)}catch(_){return String(v)}})},"*")}catch(_){}};["log","info","warn","error"].forEach(level=>{const base=console[level].bind(console);console[level]=(...args)=>{base(...args);sendConsole(level,args)}});window.addEventListener("unhandledrejection",function(e){const reason=e&&e.reason;try{parent.postMessage({type:"kuro-studio-error",message:"Unhandled promise rejection: "+(reason&&reason.message||String(reason||"unknown error")),filename:location.href,stack:reason&&reason.stack||""},"*")}catch(_){}});})();</script><script>(function(){const isKuroAuthCreation=function(u){try{const parsed=new URL(typeof u==="string"?u:(u&&u.url)||"",location.href);const path=parsed.pathname.toLowerCase();return path==="/auth/v1/signup"||(path==="/auth/v1/token"&&parsed.searchParams.get("grant_type")==="anonymous");}catch(_){return false;}};const notify=function(){try{parent.postMessage({type:"kuro-online-login-required",action:"signup"},"*");}catch(_){}};const nativeFetch=window.fetch.bind(window);window.fetch=function(input,init){const url=typeof input==="string"?input:(input&&input.url)||"";if(isKuroAuthCreation(url)){notify();return Promise.resolve(new Response(JSON.stringify({error:"ゲーム内で匿名KUROアカウントは作成できません。共通アカウント画面からログインしてください。"}),{status:403,headers:{"Content-Type":"application/json"}}));}return nativeFetch(input,init);};})();</script><script>(function(){function unlock(){var tone=window.Tone;if(!tone||typeof tone.start!=="function")return;try{var promise=tone.start();if(promise&&typeof promise.then==="function")promise.then(function(){document.removeEventListener("pointerdown",unlock,true);document.removeEventListener("keydown",unlock,true);}).catch(function(){});else{document.removeEventListener("pointerdown",unlock,true);document.removeEventListener("keydown",unlock,true);}}catch(_){}}document.addEventListener("pointerdown",unlock,true);document.addEventListener("keydown",unlock,true);})();</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="kuro-game-frame" content="600x800"><meta name="kuro-game-scale" content="100"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+
+/* Layout: one centered column. Scores on top, board in the middle, settings below; everything stacks and wraps at phone width. */
+:root {
+  --bg: #eceee7;
+  --fg: #1c231f;
+  --muted: #5b675f;
+  --panel: #f9faf6;
+  --line: #cfd6cb;
+  --accent: #b8402c;
+  --accent-fg: #ffffff;
+  --focus: #1f6f8b;
+  --board: #2e6a4e;
+  --board-line: #1d4a36;
+  --disc-b: #15191a;
+  --disc-w: #f6f5ee;
+  --font-display: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+  --font-body: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131815;
+    --fg: #e6ebe5;
+    --muted: #94a199;
+    --panel: #1b221d;
+    --line: #2f3a33;
+    --accent: #e0674f;
+    --accent-fg: #1a0d09;
+    --focus: #6cc4de;
+    --board: #2a6148;
+    --board-line: #183d2c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131815;
+  --fg: #e6ebe5;
+  --muted: #94a199;
+  --panel: #1b221d;
+  --line: #2f3a33;
+  --accent: #e0674f;
+  --accent-fg: #1a0d09;
+  --focus: #6cc4de;
+  --board: #2a6148;
+  --board-line: #183d2c;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  padding-block: 20px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.app { max-width: 34rem; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-family: var(--font-display); font-size: 1.7rem; line-height: 1.2; margin: 0; letter-spacing: .04em; }
+.top { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.sub { margin: 0; color: var(--muted); font-size: .9rem; }
+
+.scores { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.score {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+  background: var(--panel); border: 2px solid var(--line); border-radius: 12px;
+  padding: 8px 14px; transition: border-color .2s;
+}
+.score.active { border-color: var(--accent); }
+.score .who { flex: 1; min-width: 0; font-size: .92rem; overflow-wrap: anywhere; }
+.score b { font-family: var(--font-display); font-size: 1.6rem; font-variant-numeric: tabular-nums; line-height: 1; }
+.chip { width: 24px; height: 24px; border-radius: 50%; flex: none; border: 1px solid rgba(0,0,0,.35); }
+.chip.b { background: radial-gradient(circle at 35% 30%, #4a5254, var(--disc-b) 60%); }
+.chip.w { background: radial-gradient(circle at 35% 30%, #fff, var(--disc-w) 55%, #d9d8cd); }
+
+.status { margin: 0; min-height: 3.2em; display: flex; flex-direction: column; justify-content: center; }
+.status strong { font-family: var(--font-display); font-size: 1.15rem; }
+.status span { color: var(--muted); font-size: .88rem; }
+.status.over strong { color: var(--accent); }
+
+.board {
+  --gap: 2px;
+  display: grid; grid-template-columns: repeat(8, 1fr); gap: var(--gap);
+  background: var(--board-line); border: var(--gap) solid var(--board-line);
+  border-radius: 10px; overflow: hidden; width: 100%; aspect-ratio: 1;
+  box-shadow: 0 6px 18px rgba(0,0,0,.18);
+}
+.cell {
+  position: relative; background: var(--board); border: 0; padding: 0; margin: 0;
+  min-width: 0; cursor: default; font: inherit; color: inherit;
+}
+.cell:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; z-index: 1; }
+.cell.legal { cursor: pointer; }
+.cell.legal.hint::after {
+  content: ""; position: absolute; inset: 38%; border-radius: 50%; background: rgba(255,255,255,.3);
+}
+.cell.legal.hint:hover::after { background: rgba(255,255,255,.55); }
+.disc {
+  position: absolute; inset: 10%; border-radius: 50%; display: none;
+  box-shadow: 0 2px 3px rgba(0,0,0,.35);
+}
+.disc.b { display: block; background: radial-gradient(circle at 35% 30%, #4a5254, var(--disc-b) 62%); }
+.disc.w { display: block; background: radial-gradient(circle at 35% 30%, #ffffff, var(--disc-w) 55%, #d6d5ca); }
+.cell.last .disc::after {
+  content: ""; position: absolute; inset: 38%; border-radius: 50%; background: var(--accent);
+}
+.disc.pop { animation: pop .28s ease-out; }
+.disc.flip { animation: flip .38s ease-in-out; }
+@keyframes pop { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes flip { 0% { transform: scaleX(1); } 50% { transform: scaleX(.06); } 100% { transform: scaleX(1); } }
+
+.controls { display: flex; flex-direction: column; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.row > .label { font-size: .85rem; color: var(--muted); min-width: 4.5em; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label {
+  border: 1px solid var(--line); border-radius: 999px; padding: 4px 14px; cursor: pointer;
+  font-size: .92rem; background: var(--bg);
+}
+.seg input:checked + label { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.seg input:focus-visible + label { outline: 3px solid var(--focus); outline-offset: 2px; }
+.check { display: inline-flex; align-items: center; gap: 8px; font-size: .92rem; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; }
+button.btn {
+  font: inherit; font-weight: 700; padding: 8px 18px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+}
+button.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+button.btn:disabled { opacity: .45; cursor: not-allowed; }
+button.btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.note { margin: 0; color: var(--muted); font-size: .8rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .disc.pop, .disc.flip { animation: none; }
+}
+@media (max-width: 420px) {
+  .score { padding: 8px 10px; gap: 8px; }
+}</style><script>window.KURO_GAMES_PLATFORM="pc";</script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>リバーシ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@700&display=swap">
+
+
+<main class="app">
+  <header class="top">
+    <h1>リバーシ</h1>
+    <p class="sub">CPUと対戦</p>
+  </header>
+
+  <section class="scores" aria-label="スコア">
+    <div class="score active" id="sc-you"><span class="chip b" id="chip-you"></span><span class="who" id="who-you">あなた</span><b id="n-you">2</b></div>
+    <div class="score" id="sc-cpu"><span class="chip w" id="chip-cpu"></span><span class="who" id="who-cpu">CPU</span><b id="n-cpu">2</b></div>
+  </section>
+
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+
+  <div class="board" id="board" role="group" aria-label="リバーシの盤面"></div>
+
+  <section class="controls" aria-label="設定">
+    <div class="row">
+      <span class="label">CPUの強さ</span>
+      <div class="seg" role="radiogroup" aria-label="CPUの強さ">
+        <input type="radio" name="level" id="lv0" value="0"><label for="lv0">やさしい</label>
+        <input type="radio" name="level" id="lv1" value="1" checked><label for="lv1">ふつう</label>
+        <input type="radio" name="level" id="lv2" value="2"><label for="lv2">つよい</label>
+      </div>
+    </div>
+    <div class="row">
+      <span class="label">あなたの色</span>
+      <div class="seg" role="radiogroup" aria-label="あなたの色">
+        <input type="radio" name="side" id="sd1" value="1" checked><label for="sd1">黒(先手)</label>
+        <input type="radio" name="side" id="sd2" value="2"><label for="sd2">白(後手)</label>
+      </div>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="hint" checked>置ける場所を表示する</label>
+    </div>
+    <div class="btns">
+      <button class="btn primary" id="new" type="button">新しいゲーム</button>
+      <button class="btn" id="undo" type="button" disabled>一手戻す</button>
+    </div>
+    <p class="note">強さと色の変更は、新しいゲームを始めると反映されます。盤面の赤い点は直前に置かれた石です。</p>
+  </section>
+</main>
+
+
+
+<script>(function(){try{document.documentElement.style.overflowX='auto';document.body.style.overflowX='auto';document.querySelectorAll('img,video,svg,iframe').forEach(function(el){el.style.maxWidth='100%';});}catch(e){console.warn('KURO responsive fit',e);}})();</script></body></html>

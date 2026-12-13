@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#090b12">
+<title>KUROGAMES ONLINE | KURO GAME STUDIO</title>
+<style>
+:root{color-scheme:dark;--bg:#090b12;--panel:#111522;--panel2:#171e2d;--line:#293247;--text:#f4f6fc;--muted:#929db2;--accent:#8d78ff;--good:#52c99a;--warn:#f0bd69}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% -10%,#282048 0,transparent 42%),var(--bg);color:var(--text);font:14px Inter,system-ui,"Noto Sans JP",sans-serif}
+a{color:inherit;text-decoration:none}.top{height:66px;border-bottom:1px solid var(--line);background:#0c101bdc;display:flex;align-items:center;padding:0 max(18px,calc((100% - 1120px)/2));gap:13px;position:sticky;top:0;z-index:5}.brand{font-weight:950;font-size:17px}.brand b{color:var(--accent)}.spacer{flex:1}.btn{border:1px solid var(--line);background:#ffffff08;color:var(--text);border-radius:9px;padding:9px 13px;font-size:11px;font-weight:850;cursor:pointer}.btn:hover{background:#ffffff13}.btn.primary{background:linear-gradient(110deg,#9277ff,#657dff);border-color:transparent}
+.wrap{width:min(1120px,calc(100% - 36px));margin:auto}.hero{padding:40px 0 25px}.eyebrow{font-size:10px;letter-spacing:2px;font-weight:950;color:#a99bff}.hero h1{font-size:clamp(28px,4vw,42px);letter-spacing:-1.4px;margin:8px 0}.hero p{color:var(--muted);font-size:12px;line-height:1.8;max-width:700px;margin:0}.status{margin:16px 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#121827;color:var(--muted);font-size:11px;line-height:1.7}.status.good{border-color:#2e7359;color:#9de7c5}.status.error{border-color:#754349;color:#ffb4b4}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:8px 0 44px}.card{min-width:0;padding:18px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#151b2a,#101521)}.card-head{display:flex;align-items:flex-start;gap:12px}.glyph{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:11px;background:#292343;font-size:20px}.card h2{font-size:15px;margin:1px 0 4px}.meta{font-size:10px;color:var(--muted)}.pill{display:inline-flex;padding:4px 7px;border:1px solid #3d4960;border-radius:99px;font-size:9px;color:#c8d3e5;margin-left:5px}.features{display:grid;gap:9px;margin-top:17px}.feature{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #293247;border-radius:10px;background:#0c111c}.feature strong{display:block;font-size:12px}.feature small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.switch{width:42px;height:24px;flex:0 0 42px;appearance:none;border:1px solid #49546a;background:#252c3b;border-radius:99px;position:relative;cursor:pointer;transition:.18s}.switch:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;border-radius:50%;background:#a8b2c5;transition:.18s}.switch:checked{background:#4c3b9a;border-color:#9685ff}.switch:checked:before{left:21px;background:white}.switch:disabled{opacity:.45;cursor:not-allowed}.card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap}.feature.showcase-feature{border-color:#354c6c;background:linear-gradient(110deg,#122035,#101827)}.feature.showcase-feature strong{color:#dcecff}.feature.showcase-feature small{color:#9eb2ce}.feature.showcase-feature .switch:checked{background:#347fd5;border-color:#75b5f5}.copy-status{font-size:10px;color:var(--good)}.snippet{margin-top:12px;border:1px solid var(--line);border-radius:10px;background:#080d16;overflow:hidden}.snippet summary{padding:10px 12px;font-size:10px;font-weight:850;color:#d8dff0;cursor:pointer}.snippet pre{margin:0;padding:12px;overflow:auto;font:11px/1.65 ui-monospace,monospace;color:#cad5eb;white-space:pre}.future{margin:0 0 50px;padding:18px;border:1px dashed #354058;border-radius:13px;background:#101521}.future h2{font-size:14px;margin:0 0 7px}.future p{font-size:11px;line-height:1.7;color:var(--muted);margin:0}.future-tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.future-tags span{padding:6px 9px;border-radius:8px;background:#1a2233;color:#c0cbe0;font-size:10px}
+@media(max-width:720px){.top{height:58px;padding:0 12px}.wrap{width:calc(100% - 24px)}.hero{padding-top:27px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="/game-studio/projects.html">KURO <b>GAME STUDIO</b></a><span class="spacer"></span><span class="btn" aria-label="Cloudflare経由で通信">Cloudflare接続中</span><a class="btn" href="/game-studio/manual.html">制作マニュアル</a><a class="btn" href="/game-studio/projects.html">プロジェクトへ戻る</a></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">ONE ONLINE LAYER FOR EVERY GAME</div><h1>KUROGAMES ONLINE</h1><p>ゲームごとにオンライン機能を設定できます。ランキングを有効にしたゲームは、さらに「ランキング欄に表示」をONにするとKURO GAMESのランキング欄に掲載されます。下書きは選択できず、公開済みゲームだけが対象です。</p></section>
+<div id="status" class="status">ログイン状態を確認しています…</div>
+<section id="games" class="grid"></section>
+<section class="future"><h2>通信機能について</h2><p>現在利用できる機能：ランキング送信・取得、個人クラウドセーブ（キー一覧を含む）、6文字ルームコード、最大35人の参加者同期、ルーム共有状態の保存・更新、リアルタイムイベント。実績・バッジ、フレンド・招待は今後の拡張予定です。</p><div class="future-tags"><span>利用可能：ランキング</span><span>利用可能：クラウドセーブ</span><span>利用可能：ルーム通信</span><span>今後：実績・バッジ</span><span>今後：フレンド・招待</span></div></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/security/kuro-security-gate.js?v=20261128gate3"></script>
+<script>
+(function(){
+"use strict";
+const URL="https://cprvpphlfpmiegjiutjn.supabase.co";
+const KEY="sb_publishable_BYPUfB0lrh26jV8_6ZQnpQ_wfAKOVyn";
+const KURO_CLOUDFLARE_PROXY_URL="/api/cloudflare-relay";
+function kuroCloudflareClientId(){return "game-studio";}
+async function kuroCloudflareFetch(input,init){
+ const req=new Request(input,init),url=new window.URL(req.url);
+ if(url.origin!==URL)return fetch(req);
+ const bytes=new Uint8Array(await req.arrayBuffer());let binary="";
+ for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode.apply(null,bytes.subarray(i,Math.min(i+0x8000,bytes.length)));
+ const headers={};req.headers.forEach((v,k)=>headers[k]=v);
+ const proxy=await fetch(KURO_CLOUDFLARE_PROXY_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path:url.pathname+url.search,method:req.method,headers,bodyBase64:bytes.length?btoa(binary):"",clientId:kuroCloudflareClientId()})});
+ let result;try{result=await proxy.json();}catch(_){throw new Error("Cloudflare中継サーバーの応答を読み取れませんでした");}
+ if(!proxy.ok||!result||typeof result.status!=="number")throw new Error(result&&result.error||"Cloudflare中継通信に失敗しました");
+ let body=null;if(result.isBinary&&result.bodyBase64){const raw=atob(result.bodyBase64),out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);body=out;}else if(result.bodyText!==undefined&&![204,205,304].includes(result.status))body=result.bodyText;
+ return new Response(body,{status:result.status,headers:result.headers||{"Content-Type":"application/json"}});
+}
+const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},global:{fetch:kuroCloudflareFetch}});
+async function studioD1(action,session,extra){if(!session?.access_token)throw new Error("ログインしてください。");const response=await fetch("/api/kuro-d1/studio",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Authorization":"Bearer "+session.access_token,"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(Object.assign({action},extra||{}))});const result=await response.json().catch(()=>null);if(!response.ok||result?.error)throw new Error(result?.error||"Cloudflare D1との通信に失敗しました。");return result;}
+
+let currentSession=null;
+const statusEl=document.getElementById("status");
+const grid=document.getElementById("games");
+function setStatus(message,kind){statusEl.textContent=message;statusEl.className="status"+(kind?" "+kind:"");}
+async function settingsD1(action,gameId,session,extra){
+ if(!session?.access_token)throw new Error("ログインしてください。");
+ const response=await fetch("/api/kuro-d1/game-settings",{
+  method:"POST",credentials:"same-origin",cache:"no-store",
+  headers:{"Authorization":"Bearer "+session.access_token,"Content-Type":"application/json","Accept":"application/json"},
+  body:JSON.stringify(Object.assign({action,gameId},extra||{}))
+ });
+ const data=await response.json().catch(()=>null);
+ if(!response.ok||data?.error)throw new Error(data?.error||"Cloudflare D1のオンライン設定を保存できませんでした。");
+ return data;
+}
+function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function makeSnippet(game){
+return [
+'<script src="/game-studio/kurog-online.js?v=20261129-cloudflare-d1-save">'+'</'+'script>',
+'<script>',
+'(async function () {',
+'  // KUROGAMESのゲームプレイヤー内で実行してください。',
+'  const { features } = await KuroGames.init({ gameId: "'+game.id+'" });',
+'',
+'  // 個人クラウドセーブ（Studioで「クラウドセーブ」をON）',
+'  if (features.cloudSave) {',
+'    await KuroGames.save.set("progress", { level: 3 });',
+'    const progress = await KuroGames.save.get("progress");',
+'    const saveKeys = await KuroGames.save.list();',
+'    console.log(progress, saveKeys);',
+'    // await KuroGames.save.delete("progress");',
+'    // KuroGames.storage.get/set/remove/list も同じセーブ機能です。',
+'  }',
+'',
+'  // ランキング（Studioで「ランキング」をON）',
+'  // ゲーム終了時に submitRanking(finalScore) を呼び出してください。',
+'  async function submitRanking(finalScore) {',
+'    if (!features.ranking) return;',
+'    await KuroGames.ranking.submit(finalScore, { mode: "default", metric: "score" });',
+'  }',
+'  // const topScores = await KuroGames.ranking.get({ mode: "default", limit: 20 });',
+'',
+'  // マルチプレイ（Studioで「マルチプレイ」をON）',
+'  // 新規作成：最大35人。参加側は joinRoom("6文字コード") を使用。',
+'  // const room = await KuroGames.multiplayer.createRoom({ maxPlayers: 35 });',
+'  // const room = await KuroGames.multiplayer.joinRoom("ABC234");',
+'  // console.log("ルームコード:", room.room.room_code);',
+'  // room.onPlayersChange(players => renderPlayers(players));',
+'  // room.onMessage(event => {',
+'  //   if (event.type === "player-action") handlePlayerAction(event.data);',
+'  // });',
+'  // await room.send("player-action", { x: 10, y: 20 });',
+'',
+'  // ルーム全員で共有する保存状態（イベント通知とは別に永続化）',
+'  // const snapshot = await room.getState();',
+'  // const result = await room.updateState({ phase: "lobby" }, snapshot.updatedAt);',
+'  // if (result.conflict) { /* 最新状態を getState() で再取得して更新 */ }',
+'  // 退出時：購読解除関数を呼び、最後に await room.leave();',
+'})().catch(error => console.error("KUROGAMES ONLINE:", error));',
+'</'+'script>'
+].join("\n");
+}
+function renderGame(game,features){
+ const card=document.createElement("article");card.className="card";card.dataset.gameId=game.id;card.dataset.gameStatus=game.status||"";
+ const statusText=game.status==="published"?"公開中":"非公開";
+ const canFeatureRanking=game.status==="published"&&features.ranking===true;
+ const showcaseHint=game.status!=="published"?"公開後に選択できます":features.ranking?"ランキング欄にこのゲームのTOP3を掲載します":"先に「ランキング」をONにしてください";
+ card.innerHTML=
+ '<div class="card-head"><div class="glyph">🎮</div><div><h2>'+escapeHtml(game.title||"無題のゲーム")+' <span class="pill">'+statusText+'</span></h2><div class="meta">ID: '+escapeHtml(game.id)+'</div></div></div>'+
+ '<div class="features">'+
+ '<label class="feature"><span><strong>ランキング</strong><small>スコア送信・世界ランキング取得</small></span><input class="switch" type="checkbox" data-feature="ranking" '+(features.ranking?'checked':'')+'></label>'+
+ '<label class="feature showcase-feature"><span><strong>ランキング欄に表示</strong><small>'+escapeHtml(showcaseHint)+'</small></span><input class="switch" type="checkbox" data-feature="rankingShowcase" '+(features.rankingShowcase===true&&canFeatureRanking?'checked':'')+' '+(!canFeatureRanking?'disabled':'')+'></label>'+
+ '<label class="feature"><span><strong>クラウドセーブ</strong><small>ユーザーごとに最大64KBのデータを保存</small></span><input class="switch" type="checkbox" data-feature="cloudSave" '+(features.cloudSave?'checked':'')+'></label>'+
+ '<label class="feature"><span><strong>マルチプレイ</strong><small>ルーム作成・6文字コード参加・リアルタイム同期（最大35人）</small></span><input class="switch" type="checkbox" data-feature="multiplayer" '+(features.multiplayer?'checked':'')+'></label>'+
+ '</div>'+
+ '<div class="card-foot"><span class="copy-status" aria-live="polite"></span><button class="btn primary copy-snippet" type="button">SDKコードをコピー</button></div>'+
+ '<details class="snippet"><summary>SDKの使用例を表示</summary><pre></pre></details>';
+ card.querySelector(".snippet pre").textContent=makeSnippet(game);
+ grid.appendChild(card);
+ }
+async function load(){
+try{
+const {data:{session},error:sessionError}=await db.auth.getSession();
+if(sessionError)throw sessionError;
+if(!session){setStatus("KUROアカウントでログインしてから、このページを開いてください。ログイン後に再読み込みすると制作ゲームが表示されます。","error");return;}
+currentSession=session;
+await window.KuroSecurityGate.verify(db,"game-studio");
+setStatus("ゲーム一覧を取得しています…");
+const result=await studioD1("list",session);
+const games=result.data||[];
+if(!games||!games.length){setStatus("まだ公開ゲームがありません。KURO GAME STUDIOからゲームを公開すると、ここでオンライン機能を設定できます。");return;}
+for(const game of games){
+const data=await settingsD1("settings_get",game.id,session);
+renderGame(game,data.features||{});
+}
+setStatus(games.length+"件のゲームを読み込みました。変更はゲーム単位で保存されます。","good");
+}catch(error){setStatus("読み込みに失敗しました: "+(error.message||"通信エラー"),"error");}
+}
+grid.addEventListener("change",async function(event){
+ const input=event.target.closest("input[data-feature]");
+ if(!input)return;
+ const card=input.closest(".card"),gameId=card.dataset.gameId,feature=input.dataset.feature;
+ const previous=!input.checked;input.disabled=true;
+ try{
+  const data=await settingsD1("settings_update",gameId,currentSession,{features:{[feature]:input.checked}});
+  const saved=data?.features||{};
+  const rankingInput=card.querySelector('[data-feature="ranking"]');
+  const showcaseInput=card.querySelector('[data-feature="rankingShowcase"]');
+  if(rankingInput)rankingInput.checked=saved.ranking===true;
+  if(showcaseInput){
+   showcaseInput.checked=saved.rankingShowcase===true;
+   showcaseInput.disabled=card.dataset.gameStatus!=="published"||saved.ranking!==true;
+  }
+  card.querySelector(".copy-status").textContent=data.replicaSyncPending
+   ?"D1に保存済み（ミラー同期に未完了があります）":"Cloudflare D1に保存しました";
+ }catch(error){
+  input.checked=previous;
+  card.querySelector(".copy-status").textContent="保存失敗: "+(error.message||"通信エラー");
+ }finally{
+  if(input.isConnected){
+   const ranking=card.querySelector('[data-feature="ranking"]');
+   input.disabled=feature==="rankingShowcase"&&(card.dataset.gameStatus!=="published"||ranking?.checked!==true);
+   if(feature!=="rankingShowcase")input.disabled=false;
+  }
+ }
+});
+grid.addEventListener("click",async function(event){
+const button=event.target.closest(".copy-snippet");if(!button)return;
+const card=button.closest(".card"),gameId=card.dataset.gameId;
+const gameTitle=card.querySelector("h2").childNodes[0].textContent.trim();
+const snippet=makeSnippet({id:gameId,title:gameTitle});
+try{await navigator.clipboard.writeText(snippet);card.querySelector(".copy-status").textContent="SDKコードをコピーしました";}
+catch(_){card.querySelector(".copy-status").textContent="コピーできませんでした。使用例を開いて手動でコピーしてください。";}
+});
+load();
+})();
+</script>
+</body></html>

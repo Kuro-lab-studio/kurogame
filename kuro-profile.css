@@ -21,6 +21,13 @@
 .kuro-profile-bio h3,.kuro-profile-section-head h3{margin:0;color:#dce9fb;font-size:13px;font-weight:900}
 .kuro-profile-bio p{margin:9px 0 0;color:#d2d9e5;font-size:13px;line-height:1.8;overflow-wrap:anywhere}
 .kuro-profile-muted{color:#8796ad}
+.kuro-profile-external-links{margin-top:16px;padding:14px 16px;border:1px solid rgba(148,163,184,.17);border-radius:16px;background:rgba(255,255,255,.035)}
+.kuro-profile-external-links h3{margin:0 0 10px;color:#dce9fb;font-size:13px;font-weight:900}
+.kuro-profile-external-links>div{display:flex;flex-wrap:wrap;gap:8px}
+.kuro-profile-external-links a,.kuro-profile-external-label{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:8px 11px;border:1px solid rgba(148,163,184,.2);border-radius:10px;background:rgba(255,255,255,.045);color:#dbeafe;font-size:11px;font-weight:800;overflow-wrap:anywhere}
+.kuro-profile-external-links a{text-decoration:none}
+.kuro-profile-external-links a:hover{border-color:rgba(141,183,245,.55);background:rgba(141,183,245,.1)}
+.kuro-profile-external-links a span,.kuro-profile-external-label span{flex:0 0 auto}
 .kuro-profile-records{margin-top:20px}
 .kuro-profile-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .kuro-profile-section-head span{color:#8598b3;font-size:10px}
