@@ -59,3 +59,21 @@ export async function readOwnAccountSuspension(token, userId, { includeHistory =
   if (!Array.isArray(rows)) throw accountError(503, "アカウントの利用状態を読み取れませんでした。", "SUSPENSION_CHECK_INVALID_RESPONSE");
   return rows[0] || null;
 }
+
+export async function readSupabaseProfile(token, profileId) {
+  if (typeof token !== "string" || token.length > 8192 || token.split(".").length !== 3 ||
+      !UUID_RE.test(String(profileId || ""))) {
+    throw accountError(400, "プロフィールIDが正しくありません。", "INVALID_PROFILE_ID");
+  }
+  const query = new URLSearchParams({
+    select: "id,username,display_name,kuro_id,avatar_url,bio",
+    id: "eq." + profileId,
+    limit: "1"
+  });
+  const response = await supabaseFetch("/rest/v1/profiles?" + query.toString(), token);
+  if (!response.ok) throw accountError(503, "共通プロフィールを確認できません。", "PROFILE_READ_UNAVAILABLE");
+  let rows;
+  try { rows = await response.json(); } catch (_) { rows = null; }
+  if (!Array.isArray(rows)) throw accountError(503, "共通プロフィールを読み取れませんでした。", "PROFILE_READ_INVALID_RESPONSE");
+  return rows[0] || null;
+}
