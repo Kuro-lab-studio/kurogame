@@ -4,7 +4,7 @@
 const DEFAULT_URL = "https://cprvpphlfpmiegjiutjn.supabase.co";
 const DEFAULT_KEY = "sb_publishable_BYPUfB0lrh26jV8_6ZQnpQ_wfAKOVyn";
 const FUNCTION_NAME = "kurogames-online";
-const DEFAULT_DURABLE_ENDPOINT = "https://kuro-online-room.kurogamesmaker.workers.dev";
+const DEFAULT_DURABLE_ENDPOINT = "https://realtime.kurogame.cc.cd";
 
 let gameId = null;
 let gameConfig = null;
