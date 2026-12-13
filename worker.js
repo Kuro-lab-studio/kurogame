@@ -5525,7 +5525,7 @@ export default {
       return new Response(null, {
         status: 302,
         headers: {
-          "Location": "/games/" + url.search,
+          "Location": "/" + url.search,
           "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
           "Pragma": "no-cache"
         }
@@ -6036,7 +6036,7 @@ export default {
       return new Response(null, {
         status: 302,
         headers: {
-          "Location": "/games/",
+          "Location": "/",
           "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
           "Pragma": "no-cache"
         }
