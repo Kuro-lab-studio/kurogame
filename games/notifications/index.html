@@ -143,7 +143,7 @@ function render(){
  unreadCount.textContent="未読 "+unread+" 件";
  markAll.disabled=!unread||!user;
  status.textContent=user?items.length+" 件の通知":"ログインすると通知が表示されます";
- if(!user){list.innerHTML='<div class="state"><strong>ログインが必要です</strong>KURO GAMESでログインすると、全サービス共通の通知を確認できます。<br><a class="action primary" href="/games/">ゲーム一覧へ戻る</a></div>';return;}
+ if(!user){list.innerHTML='<div class="state"><strong>ログインが必要です</strong>KURO GAMESでログインすると、全サービス共通の通知を確認できます。<br><a class="action primary" href="/">ゲーム一覧へ戻る</a></div>';return;}
  if(!shown.length){list.innerHTML='<div class="state"><strong>'+(filter==="all"?"通知はまだありません":"この種類の通知はありません")+'</strong>新しい通知が届くと、ここに表示されます。</div>';return;}
  list.innerHTML=shown.map(item=>{
   const unread=!item.read;
