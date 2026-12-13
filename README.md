@@ -7,6 +7,7 @@ This repository is the independent source for KURO Games.
 - Store and Studio UI: `games/store/`, `shop-studio/`
 - Game online, rankings, activity, AI matchmaking, and D1/Supabase modules: root game modules, `kuro-ai/`, `supabase/`, `migrations/`
 - Shared KURO account/profile UI is retained for compatibility with KURO Lab.
+- Supabase Auth is the shared identity provider. `public.profiles` and `public.account_suspensions` are the canonical account/profile records; D1 copies are projections only. Game scores, saves, rooms, balances, and other game-domain data remain in the dedicated KURO Games D1 databases.
 
 The KURO Lab account remains the shared identity provider during the staged migration. Game D1 APIs are routed to `https://api.kurogame.cc.cd`, and the Durable Object realtime endpoint is `https://realtime.kurogame.cc.cd`. Non-game `/api/*` routes remain on the legacy KURO Lab gateway until its secret bindings and service dependencies have been provisioned in the `kurogame` account.
 
