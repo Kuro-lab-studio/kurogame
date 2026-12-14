@@ -1,4 +1,5 @@
 // KURO Games realtime Worker — production target: kurogame Cloudflare account.
+// WebSocket room membership is authorized exclusively by KURO GAME ONLINE D1.
 const encoder = new TextEncoder();
 import { adaptUnoSnapshot, chooseUnoAction, createSeededRandom } from "./kuro-ai/index.mjs";
 import { KURO_AI_PLAYER_ID } from "./kuro-ai/d1-runner.mjs";
