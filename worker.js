@@ -5303,7 +5303,9 @@ async function handleOnlineRoom(request) {
       const origin = request.headers.get("Origin") || "";
       const allowed = origin === "null" ||
         origin === "https://kurolab.cc.cd" ||
-        origin === "https://www.kurolab.cc.cd";
+        origin === "https://www.kurolab.cc.cd" ||
+        origin === "https://kurogame.cc.cd" ||
+        origin === "https://www.kurogame.cc.cd";
       return new Response(null, {
         status: allowed ? 204 : 403,
         headers: {
