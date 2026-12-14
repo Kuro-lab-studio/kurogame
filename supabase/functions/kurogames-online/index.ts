@@ -20,7 +20,7 @@ const CORS_HEADERS = {
 };
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const UNON_GAME_ID = "faa155cb-2143-4361-9a96-dc759d334e46";
-const ONLINE_ROOM_WORKER_URL = "https://kuro-online-room.kurogamesmaker.workers.dev";
+const ONLINE_ROOM_WORKER_URL = "https://realtime.kurogame.cc.cd";
 const DEFAULT_FEATURES = { ranking: false, cloudSave: false, multiplayer: false, rankingShowcase: false };
 const KNOWN_RANKING_MODES: Record<string, string[]> = {
   "faa155cb-2143-4361-9a96-dc759d334e46": ["wins-online", "wins-solo"],
@@ -156,7 +156,7 @@ async function getGame(gameId: unknown) {
   }
   let upstream: Response;
   try {
-    const url = new URL("https://kurolab.cc.cd/api/kuro-d1/game-catalog-item");
+    const url = new URL("https://api.kurogame.cc.cd/api/kuro-d1/game-catalog-item");
     url.searchParams.set("gameId", gameId);
     upstream = await fetch(url.toString(), {
       headers: { "Accept": "application/json" },
@@ -176,7 +176,7 @@ async function getGame(gameId: unknown) {
 }
 
 async function getD1PlayerGameStats(req: Request, userId: string) {
-  const url = new URL("https://kurolab.cc.cd/api/kuro-d1/player-game-stats");
+  const url = new URL("https://api.kurogame.cc.cd/api/kuro-d1/player-game-stats");
   url.searchParams.set("userId", userId);
   let response: Response;
   try {
@@ -203,7 +203,7 @@ async function getD1PlayerGameStats(req: Request, userId: string) {
 async function getFeatures(gameId: string) {
   let response: Response;
   try {
-    const url = new URL("https://kurolab.cc.cd/api/kuro-d1/game-settings");
+    const url = new URL("https://api.kurogame.cc.cd/api/kuro-d1/game-settings");
     url.searchParams.set("gameId", gameId);
     response = await fetch(url.toString(), {
       headers: { "Accept": "application/json" },
@@ -255,7 +255,7 @@ async function getEquippedCosmeticsForUsers(userIds: string[]) {
   let upstream: Response;
   try {
     const query = new URLSearchParams({ userIds: ids.join(",") });
-    upstream = await fetch("https://kurolab.cc.cd/api/kuro-economy/public-cosmetics?" + query.toString(), {
+    upstream = await fetch("https://api.kurogame.cc.cd/api/kuro-economy/public-cosmetics?" + query.toString(), {
       headers: { "Accept": "application/json" },
       signal: AbortSignal.timeout(8000)
     });
@@ -330,7 +330,7 @@ async function requestDaifugoD1Matchmaking(
 ) {
   let upstream: Response;
   try {
-    upstream = await fetch("https://kurolab.cc.cd/api/kuro-d1/online-room", {
+    upstream = await fetch("https://api.kurogame.cc.cd/api/kuro-d1/online-room", {
       method: "POST",
       headers: {
         "Authorization": req.headers.get("Authorization") || "",
@@ -371,7 +371,7 @@ async function requestNativeD1Matchmaking(
 ) {
   let upstream: Response;
   try {
-    upstream = await fetch("https://kurolab.cc.cd/api/kuro-d1/online-room", {
+    upstream = await fetch("https://api.kurogame.cc.cd/api/kuro-d1/online-room", {
       method: "POST",
       headers: {
         "Authorization": req.headers.get("Authorization") || "",
@@ -415,7 +415,7 @@ async function requestSevensD1Action(
   delete payload.gameId;
   let upstream: Response;
   try {
-    upstream = await fetch("https://kurolab.cc.cd/api/kuro-d1/online-room", {
+    upstream = await fetch("https://api.kurogame.cc.cd/api/kuro-d1/online-room", {
       method: "POST",
       headers: {
         "Authorization": req.headers.get("Authorization") || "",
@@ -474,7 +474,7 @@ async function requestNativeD1GameAction(
   delete payload.gameId;
   let upstream: Response;
   try {
-    upstream = await fetch("https://kurolab.cc.cd/api/kuro-d1/online-room", {
+    upstream = await fetch("https://api.kurogame.cc.cd/api/kuro-d1/online-room", {
       method: "POST",
       headers: {
         "Authorization": req.headers.get("Authorization") || "",
@@ -734,7 +734,7 @@ function cloneGameState<T>(value: T): T {
 async function requestD1GameResult(action: string, payload: Record<string, unknown>) {
   let response: Response;
   try {
-    response = await fetch("https://kurolab.cc.cd/api/kuro-d1/game-result", {
+    response = await fetch("https://api.kurogame.cc.cd/api/kuro-d1/game-result", {
       method: "POST",
       headers: {
         "x-kuro-service-key": SERVICE_ROLE_KEY,
@@ -759,7 +759,7 @@ async function requestD1GameResult(action: string, payload: Record<string, unkno
 async function requestD1VerificationSession(action: string, payload: Record<string, unknown>) {
   let response: Response;
   try {
-    response = await fetch("https://kurolab.cc.cd/api/kuro-d1/verification-session", {
+    response = await fetch("https://api.kurogame.cc.cd/api/kuro-d1/verification-session", {
       method: "POST",
       headers: {
         "x-kuro-service-key": SERVICE_ROLE_KEY,
@@ -1285,7 +1285,7 @@ async function handle(req: Request) {
     const authorization = req.headers.get("Authorization") || "";
     let upstream: Response;
     try {
-      upstream = await fetch("https://kurolab.cc.cd/api/kuro-d1/coin-summary", {
+      upstream = await fetch("https://api.kurogame.cc.cd/api/kuro-d1/coin-summary", {
         headers: { "Authorization": authorization, "Accept": "application/json" },
         signal: AbortSignal.timeout(10000)
       });
@@ -1309,11 +1309,11 @@ async function handle(req: Request) {
   if (["settings_get", "settings_update", "ranking_showcase_config_update", "leaderboard_modes"].includes(action)) {
     let upstream: Response;
     try {
-      upstream = await fetch("https://kurolab.cc.cd/api/kuro-d1/game-settings", {
+      upstream = await fetch("https://api.kurogame.cc.cd/api/kuro-d1/game-settings", {
         method: "POST",
         headers: {
           "Authorization": req.headers.get("Authorization") || "",
-          "Origin": "https://kurolab.cc.cd",
+          "Origin": "https://kurogame.cc.cd",
           "Content-Type": "application/json",
           "Accept": "application/json"
         },
@@ -1343,7 +1343,7 @@ async function handle(req: Request) {
     }
     let upstream: Response;
     try {
-      upstream = await fetch("https://kurolab.cc.cd/api/kuro-d1/online-room", {
+      upstream = await fetch("https://api.kurogame.cc.cd/api/kuro-d1/online-room", {
         method: "POST",
         headers: {
           "Authorization": req.headers.get("Authorization") || "",
@@ -1506,7 +1506,7 @@ async function handle(req: Request) {
       throw new HttpError(400, "ランキングルールが正しくありません。");
     }
 
-    const rankingUrl = new URL("https://kurolab.cc.cd/api/kuro-d1/leaderboard");
+    const rankingUrl = new URL("https://api.kurogame.cc.cd/api/kuro-d1/leaderboard");
     rankingUrl.searchParams.set("gameId", game.id);
     rankingUrl.searchParams.set("mode", mode);
     rankingUrl.searchParams.set("limit", String(limit));
@@ -1548,7 +1548,7 @@ async function handle(req: Request) {
     }
     const viewer = await getOptionalUser(req);
     if (viewer) await reconcilePendingVerifiedSessions(viewer.id, game.id);
-    const rankingUrl = new URL("https://kurolab.cc.cd/api/kuro-d1/leaderboard");
+    const rankingUrl = new URL("https://api.kurogame.cc.cd/api/kuro-d1/leaderboard");
     rankingUrl.searchParams.set("gameId", game.id);
     rankingUrl.searchParams.set("mode", rule);
     rankingUrl.searchParams.set("metric", metric);
@@ -2074,7 +2074,7 @@ async function handle(req: Request) {
     }
     let recentScoreCountResponse: Response;
     try {
-      const countUrl = new URL("https://kurolab.cc.cd/api/kuro-d1/recent-score-count");
+      const countUrl = new URL("https://api.kurogame.cc.cd/api/kuro-d1/recent-score-count");
       countUrl.searchParams.set("gameId", game.id);
       recentScoreCountResponse = await fetch(countUrl.toString(), {
         method: "GET",
@@ -2129,7 +2129,7 @@ async function handle(req: Request) {
     // Supabase game/economy tables were retired. Persist verified results in D1.
     let d1ResultResponse: Response;
     try {
-      d1ResultResponse = await fetch("https://kurolab.cc.cd/api/kuro-d1/game-result", {
+      d1ResultResponse = await fetch("https://api.kurogame.cc.cd/api/kuro-d1/game-result", {
         method: "POST",
         headers: {
           "x-kuro-service-key": SERVICE_ROLE_KEY,
@@ -2187,7 +2187,7 @@ async function handle(req: Request) {
 
     let upstream: Response;
     try {
-      upstream = await fetch("https://kurolab.cc.cd/api/kuro-d1/game-save", {
+      upstream = await fetch("https://api.kurogame.cc.cd/api/kuro-d1/game-save", {
         method: "POST",
         headers: {
           "Authorization": req.headers.get("Authorization") || "",
@@ -2321,7 +2321,7 @@ async function handle(req: Request) {
     if (game.id !== SEVENS_GAME_ID) {
       throw new HttpError(404, "七並べのランキングではありません。");
     }
-    const rankingUrl = new URL("https://kurolab.cc.cd/api/kuro-d1/leaderboard");
+    const rankingUrl = new URL("https://api.kurogame.cc.cd/api/kuro-d1/leaderboard");
     rankingUrl.searchParams.set("gameId", game.id);
     rankingUrl.searchParams.set("mode", "online");
     rankingUrl.searchParams.set("limit", "100");
@@ -2714,7 +2714,7 @@ async function handle(req: Request) {
     if (!D1_ROOM_SUPABASE_NATIVE_GAMES.has(game.id)) {
       let upstream: Response;
       try {
-        upstream = await fetch("https://kurolab.cc.cd/api/kuro-d1/online-room", {
+        upstream = await fetch("https://api.kurogame.cc.cd/api/kuro-d1/online-room", {
           method: "POST",
           headers: {
             "Authorization": req.headers.get("Authorization") || "",
