@@ -5430,6 +5430,7 @@ async function cleanupExpiredAdminTelemetry(env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // Retired on 2026-12-14: the 3D World realtime relay is no longer deployed.
     // The dedicated 3D World realtime feature has been retired.
     // Saved world and block data remains in D1.
     if (url.pathname === "/world-realtime" || url.pathname.startsWith("/world-realtime/")) {
