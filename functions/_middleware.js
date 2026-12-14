@@ -20,7 +20,6 @@ const KURO_GAME_API_PREFIXES = [
 // Worker on that gateway until their credentials are provisioned in kurogame.
 const KURO_LAB_SECRET_DEPENDENCIES = new Set([
   "/api/kuro-d1/push",
-  "/api/kuro-d1/studio",
   "/api/turnstile/verify",
   "/api/web-search",
   "/api/kuro-sns-notifications"
