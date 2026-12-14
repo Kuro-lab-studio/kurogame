@@ -2339,6 +2339,27 @@ initKuroRankingShowcase();
  const showMessage=(message,isError)=>{
   list.innerHTML='<div class="kuro-level-ranking-message'+(isError?' error':'')+'">'+escapeHtml(message)+'</div>';
  };
+ const createFallbackIcon=()=>{
+  const svgNs="http://www.w3.org/2000/svg";
+  const svg=document.createElementNS(svgNs,"svg");
+  svg.setAttribute("viewBox","0 0 24 24");
+  svg.setAttribute("width","100%");
+  svg.setAttribute("height","100%");
+  svg.setAttribute("fill","none");
+  svg.setAttribute("stroke","currentColor");
+  svg.setAttribute("stroke-width","1.7");
+  svg.setAttribute("stroke-linecap","round");
+  svg.setAttribute("stroke-linejoin","round");
+  svg.setAttribute("aria-hidden","true");
+  const circle=document.createElementNS(svgNs,"circle");
+  circle.setAttribute("cx","12");
+  circle.setAttribute("cy","8");
+  circle.setAttribute("r","3.2");
+  const path=document.createElementNS(svgNs,"path");
+  path.setAttribute("d","M5.2 20c.6-3.2 3-5.2 6.8-5.2s6.2 2 6.8 5.2");
+  svg.append(circle,path);
+  return svg;
+ };
  const render=rows=>{
   if(!rows.length){
    count.textContent="0 人";
@@ -2358,10 +2379,9 @@ initKuroRankingShowcase();
    const name=String(profile.display_name||profile.username||"KUROユーザー");
    const username=profile.username?"@"+String(profile.username):"KURO GAMES プレイヤー";
    const avatarUrl=safeAvatar(profile.avatar_url);
-   const fallbackIcon="<svg viewBox=\"0 0 24 24\" width=\"100%\" height=\"100%\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"8\" r=\"3.2\"></circle><path d=\"M5.2 20c.6-3.2 3-5.2 6.8-5.2s6.2 2 6.8 5.2\"></path></svg>";
    const avatar=avatarUrl
-    ?'<img src="'+escapeHtml(avatarUrl)+'" alt="" loading="lazy" onerror="this.outerHTML=\''+fallbackIcon.replace(/'/g,"\\'")+'\'">'
-    :fallbackIcon;
+    ?'<img src="'+escapeHtml(avatarUrl)+'" alt="" loading="lazy" decoding="async">'
+    :'<span class="kuro-level-ranking-avatar-fallback" aria-hidden="true"></span>';
    const position=medals[index]&&rank===index+1?medals[index]:String(rank);
    return '<button class="kuro-level-ranking-row" type="button" data-user-id="'+escapeHtml(row.user_id)+'" data-rank="'+rank+'" aria-label="プロフィールを見る：'+escapeHtml(name)+'">'+
     '<span class="kuro-level-ranking-position'+(index<3?' medal':'')+'">'+position+'</span>'+
@@ -2371,6 +2391,12 @@ initKuroRankingShowcase();
     '<span class="kuro-level-ranking-xp">'+totalXp.toLocaleString("ja-JP")+' XP</span>'+
    '</button>';
   }).join("");
+  list.querySelectorAll(".kuro-level-ranking-avatar-fallback").forEach(node=>{
+   node.replaceWith(createFallbackIcon());
+  });
+  list.querySelectorAll(".kuro-level-ranking-avatar img").forEach(image=>{
+   image.addEventListener("error",()=>image.replaceWith(createFallbackIcon()),{once:true});
+  });
   count.textContent=rows.length.toLocaleString("ja-JP")+" 人";
   hasRendered=true;
   void decorateLevelRankingFrames();
