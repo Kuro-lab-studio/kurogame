@@ -5,11 +5,12 @@ function isKuroLabApiPath(pathname) {
   return pathname === "/api" || pathname.startsWith("/api/");
 }
 
+// KURO MARKET stays on KURO Lab until its active D1/Turso data has been
+// verified and copied. Its target D1 is currently empty.
 const KURO_GAME_API_PREFIXES = [
   "/api/kuro-d1",
   "/api/kuro-economy",
   "/api/online-room",
-  "/api/kuro-market",
   "/api/kuro-auth",
   "/api/kuro-storage-relay",
   "/api/migration"
