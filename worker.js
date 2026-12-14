@@ -5430,13 +5430,14 @@ async function cleanupExpiredAdminTelemetry(env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    // Same-origin entry for KURO WORLD. Browser reques    // The dedicated 3D World realtime feature has been retired.
+    // The dedicated 3D World realtime feature has been retired.
     // Saved world and block data remains in D1.
     if (url.pathname === "/world-realtime" || url.pathname.startsWith("/world-realtime/")) {
       return json({ error: "world_realtime_retired" }, 410);
     }
 
-eturn await handleKuroD1Push(request, env);
+    if (url.pathname === "/api/kuro-d1/push") {
+      return await handleKuroD1Push(request, env);
     }
 
     // KURO SNS API requests are relayed through this Worker to the separate SNS backend account.
