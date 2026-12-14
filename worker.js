@@ -41,7 +41,6 @@ const UUID_RE = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const FORCE_MARU_ICON_VERSION = "20261122forcefavicon3";
 const FORCE_SECURITY_GATE_VERSION = "20261128gate5";
 const FORCE_KURO_CONSOLE_SECURITY_VERSION = "20261201-discordtype1";
-const WORLD_REALTIME_PROXY_PREFIX = "/world-realtime";
 // 20261130: Deploy published Daifugo client optimistic-card UX changes.
 
 function applyKuroOnlineSdkVersion(html) {
@@ -5431,40 +5430,13 @@ async function cleanupExpiredAdminTelemetry(env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    // Same-origin entry for KURO WORLD. Browser requests stay on kurolab.cc.cd;
-    // this Worker forwards them to the dedicated realtime Worker through a
-    // Cloudflare Service binding (including WebSocket upgrades).
-    if (url.pathname === WORLD_REALTIME_PROXY_PREFIX ||
-        url.pathname.startsWith(WORLD_REALTIME_PROXY_PREFIX + "/")) {
-      if (url.origin !== "https://kurolab.cc.cd") {
-        return json({ error: "WORLD_ORIGIN_NOT_ALLOWED" }, 403);
-      }
-      const incomingOrigin = request.headers.get("Origin");
-      if (incomingOrigin && incomingOrigin !== url.origin) {
-        return json({ error: "WORLD_ORIGIN_NOT_ALLOWED" }, 403);
-      }
-      if (!env?.KURO_WORLD_REALTIME || typeof env.KURO_WORLD_REALTIME.fetch !== "function") {
-        return json({ error: "WORLD_REALTIME_BINDING_UNAVAILABLE" }, 503);
-      }
-
-      const targetUrl = new URL(request.url);
-      targetUrl.hostname = "kuro-world-realtime.internal";
-      targetUrl.pathname = url.pathname.slice(WORLD_REALTIME_PROXY_PREFIX.length) || "/";
-      const baseRequest = new Request(targetUrl.toString(), request);
-      const headers = new Headers(baseRequest.headers);
-      // Same-origin GET requests do not always carry an Origin header. Set the
-      // canonical site origin for the downstream Worker's explicit allowlist.
-      headers.set("Origin", url.origin);
-      try {
-        return await env.KURO_WORLD_REALTIME.fetch(new Request(baseRequest, { headers }));
-      } catch (error) {
-        console.error("KURO WORLD realtime service binding failed", error?.message || error);
-        return json({ error: "WORLD_REALTIME_UNAVAILABLE" }, 503);
-      }
+    // Same-origin entry for KURO WORLD. Browser reques    // The dedicated 3D World realtime feature has been retired.
+    // Saved world and block data remains in D1.
+    if (url.pathname === "/world-realtime" || url.pathname.startsWith("/world-realtime/")) {
+      return json({ error: "world_realtime_retired" }, 410);
     }
 
-    if (url.pathname === "/api/kuro-d1/push") {
-      return await handleKuroD1Push(request, env);
+eturn await handleKuroD1Push(request, env);
     }
 
     // KURO SNS API requests are relayed through this Worker to the separate SNS backend account.
