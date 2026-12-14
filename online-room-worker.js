@@ -1,6 +1,5 @@
 // KURO Games realtime Worker — production target: kurogame Cloudflare account.
 const encoder = new TextEncoder();
-const SUPABASE_FUNCTION = "kurogames-online";
 import { adaptUnoSnapshot, chooseUnoAction, createSeededRandom } from "./kuro-ai/index.mjs";
 import { KURO_AI_PLAYER_ID } from "./kuro-ai/d1-runner.mjs";
 import { readKuroAiRuntimeSettings, getKuroAiGameSettings, reserveKuroAiRoom, setKuroAiRoomStatus, releaseKuroAiRoom } from "./kuro-ai/runtime-config.mjs";
@@ -119,61 +118,38 @@ async function getSupabaseUser(env, accessToken) {
   const user = await response.json();
   return user && typeof user.id === "string" && user.is_anonymous !== true ? user : null;
 }
-async function verifyRoomMembership(env, accessToken, gameId, roomId, userId) {
-  const nativeGames = new Set([
-    "faa155cb-2143-4361-9a96-dc759d334e46",
-    "903a4c45-37bb-4a4b-a259-a5a8245de998",
-    "2eb37847-1b7e-43e4-ad98-901d5b830ac4",
-    "4ccccb72-d5db-4098-a7d4-1c28a0755e7b"
-  ]);
-
-  if (!nativeGames.has(gameId)) {
-    try {
-      const d1Response = await fetch("https://api.kurogame.cc.cd/api/kuro-d1/online-room", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          authorization: "Bearer " + accessToken,
-        },
-        body: JSON.stringify({ action: "member_check", gameId, roomId }),
-        signal: AbortSignal.timeout(8000),
-      });
-      if (d1Response.ok) {
-        const d1Data = await d1Response.json();
-        if (d1Data && d1Data.useLegacy !== true) {
-          if (d1Data.roomStatus === "closed" || !Array.isArray(d1Data.members) ||
-              typeof d1Data.hostUserId !== "string" || !d1Data.hostUserId) return null;
-          const d1Member = d1Data.members.find(member =>
-            member && String(member.userId || member.user_id || "") === userId
-          );
-          return d1Member
-            ? { ...d1Member, isHost: d1Data.hostUserId === userId, hostUserId: d1Data.hostUserId }
-            : null;
-        }
-      } else if (d1Response.status === 401 || d1Response.status === 403) {
-        return null;
-      }
-    } catch (_) {
-      // A D1 outage falls back to the existing membership authority for older rooms.
-    }
+async function verifyRoomMembership(_env, accessToken, gameId, roomId, userId) {
+  let response;
+  try {
+    response = await fetch("https://api.kurogame.cc.cd/api/kuro-d1/online-room", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer " + accessToken,
+      },
+      body: JSON.stringify({ action: "member_check", gameId, roomId }),
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch (error) {
+    console.error("[kuro-online-room] D1 membership check failed:", error?.message || error);
+    throw new Error("room_membership_unavailable");
   }
+  if ([401, 403, 404, 410].includes(response.status)) return null;
+  if (!response.ok) throw new Error("room_membership_unavailable");
 
-  const response = await fetch(env.SUPABASE_URL.replace(/\/$/, "") + "/functions/v1/" + SUPABASE_FUNCTION, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      apikey: env.SUPABASE_ANON_KEY,
-      authorization: "Bearer " + accessToken,
-    },
-    body: JSON.stringify({ action: "room_poll", gameId, roomId, afterId: null }),
-  });
-  if (!response.ok) return false;
-  const data = await response.json();
-  if (!data || data.error || data.roomStatus === "closed" || !Array.isArray(data.members) ||
-      typeof data.hostUserId !== "string" || !data.hostUserId) return null;
-  const member = data.members.find(member => member && String(member.userId || member.user_id || "") === userId);
-  return member ? { ...member, isHost: data.hostUserId === userId, hostUserId: data.hostUserId } : null;
-}async function createTicket(request, env) {
+  const data = await response.json().catch(() => null);
+  if (!data || data.error || data.useLegacy === true || data.roomStatus === "closed" ||
+      !Array.isArray(data.members) || typeof data.hostUserId !== "string" || !data.hostUserId) {
+    return null;
+  }
+  const member = data.members.find(row =>
+    row && String(row.userId || row.user_id || "") === userId
+  );
+  return member
+    ? { ...member, isHost: data.hostUserId === userId, hostUserId: data.hostUserId }
+    : null;
+}
+async function createTicket(request, env) {
   const headers = corsHeaders(request, env);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (!originAllowed(request, env)) return json({ error: "origin_not_allowed" }, 403, headers);
@@ -1225,7 +1201,7 @@ export default {
       } catch (error) {
         console.warn("[kuro-online-room] AI health settings unavailable", error?.message || error);
       }
-      return json({ ok: true, service: "kuro-online-room", transport: "cloudflare-durable-objects", auth: "signed-in-kurolab-account-only", aiEnabled });
+      return json({ ok: true, service: "kuro-online-room", transport: "cloudflare-durable-objects", auth: "signed-in-account-only", aiEnabled });
     }
     if (url.pathname === "/guest-token" || url.pathname === "/guest/verify") {
       const headers = corsHeaders(request, env);
