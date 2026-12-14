@@ -18,6 +18,16 @@ function json(data, status = 200) {
   });
 }
 
+async function resolveProjectKey(env) {
+  const configured = env?.KURO_STUDIO_PROJECT_KEY;
+  if (!configured) throw new Error("KuroGame Studio project key is unavailable.");
+  if (typeof configured !== "string") return configured;
+  const binary = atob(configured);
+  const raw = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+  if (raw.byteLength !== 32) throw new Error("KuroGame Studio project key must be a 256-bit raw key.");
+  return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+}
+
 async function encryptProjectBackup(value, key) {
   if (!key) throw new Error("KuroGame Studio project key is unavailable.");
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -49,8 +59,8 @@ export async function handleKuroStudioProjectRekeyImport(request, env) {
     return json({ ok: false, error: "unauthorized" }, 401);
   }
   const database = env?.KURO_GAME_CODE_DB;
-  const key = env?.KURO_STUDIO_PROJECT_KEY;
-  if (!database || !key) return json({ ok: false, error: "studio_database_or_key_unavailable" }, 503);
+  if (!database || !env?.KURO_STUDIO_PROJECT_KEY) return json({ ok: false, error: "studio_database_or_key_unavailable" }, 503);
+  const key = await resolveProjectKey(env);
 
   const raw = await request.text();
   if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
