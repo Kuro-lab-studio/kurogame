@@ -41,7 +41,7 @@ Deno.serve(async (req: Request) => {
     const userId = typeof (body as Record<string, unknown>).userId === "string" ? String((body as Record<string, unknown>).userId).trim() : "";
     if (!UUID_RE.test(userId)) return reply(400, { error: "プロフィールIDが正しくありません。" });
 
-    const upstream = await fetch("https://kurolab.cc.cd/api/kuro-d1/public-player-summary?userId=" + encodeURIComponent(userId), {
+    const upstream = await fetch("https://api.kurogame.cc.cd/api/kuro-d1/public-player-summary?userId=" + encodeURIComponent(userId), {
       method: "GET",
       headers: { "Accept": "application/json" },
       signal: AbortSignal.timeout(10000)
