@@ -8,7 +8,8 @@
   "workers_dev": false,
   "preview_urls": false,
   "vars": {
-    "KURO_AI_ENABLED": "true"
+    "KURO_AI_ENABLED": "true",
+    "KURO_STUDIO_MIGRATION_TOKEN_SHA256": "4c55935e305b0ce85626f7148cde18d121ed8b2687740481166a333a11e811f9"
   },
   "ai": {
     "binding": "AI"
