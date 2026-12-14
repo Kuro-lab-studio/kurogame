@@ -13,6 +13,14 @@
   "ai": {
     "binding": "AI"
   },
+  "durable_objects": {
+    "bindings": [
+      { "name": "KURO_MARKET_REALTIME", "class_name": "KuroMarketRealtime" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["KuroMarketRealtime"] }
+  ],
   "d1_databases": [
     { "binding": "KURO_STORE_DB", "database_name": "kuro-store-data", "database_id": "46a5d5aa-69fd-4425-a982-2ec034e4e4af" },
     { "binding": "KURO_APP_DB", "database_name": "kuro-app-data-mirror", "database_id": "52564336-4321-4c33-8fc8-caaa23ef8505" },
