@@ -2,12 +2,12 @@
 
 ## Live deployment
 - Worker: `kuro-online-room`
-- Public endpoint: `https://kuro-online-room.kurogamesmaker.workers.dev`
+- Public endpoint: `https://realtime.kurogame.cc.cd`
 - Health path: `/health`
 - Durable Object class: `Room`
-- Namespace ID: `9633b9fd379f4e0690c398d3933b8dcd`
+- Namespace ID: `07197fc4ae8446d7b48c9f81802ee3be`
 - Namespace storage: SQLite
-- Latest verified Cloudflare deployment: `8fc55fde-969f-4139-b7ce-757ba27fc819` (version `3d8d4c69-7d04-409b-b4a0-0b5e6497fa81`, 100% traffic)
+- Latest verified Cloudflare deployment: `19b0a568-a7bb-4acb-adce-fec05749c80a` (version `f374731a-62cf-4d9b-ba4d-5d616f8154e0`, 100% traffic)
 - Secret binding configured: `TICKET_SECRET` (value is not stored in GitHub)
 
 ## Authentication policy
@@ -21,7 +21,7 @@ All online features require a signed-in KURO account authenticated by Supabase A
 - The retired `/guest-token` and `/guest/verify` routes return HTTP 410 and never issue or validate guest credentials.
 - Existing historical guest records are not deleted. Old room entries naturally expire; they cannot authenticate, create new rooms, or rejoin.
 
-- Supabase Edge Function `kurogames-online`: deployed version 35. The room-poll response includes the trusted room host ID; optional host-only state writes are checked against `game_online_rooms.host_user_id`.
+- Supabase Edge Function `kurogames-online`: deployed version 159. The room-poll response includes the trusted room host ID; optional host-only state writes are checked against `game_online_rooms.host_user_id`.
 
 ## Runtime flow
 1. The KuroGames SDK obtains the signed-in account session from the game player or Studio parent page.
@@ -36,7 +36,7 @@ All online features require a signed-in KURO account authenticated by Supabase A
 
 ## SDK behavior
 - `game-studio/kurog-online.js` sends generic room create/join/list/leave/heartbeat/state/message/poll operations directly to `/api/kuro-d1/online-room`.
-- Shared 3D-world join and block read/write operations also use the D1 Worker endpoint directly.
+- Shared 3D-world join and block read/write operations use the D1 Worker endpoint directly. The separate 3D World realtime relay has been retired; saved world and block data are retained in D1.
 - If the Worker returns `useLegacy: true`, the SDK retains the `kurogames-online` Edge Function compatibility path. Native UNON, Werewolf, Daifugo and Seven-specific game-state logic is not switched by this generic room migration.
 - Generic room-state APIs use GAME ONLINE D1 for D1-backed rooms. UNON uses the additional `startUnoGame()`, `submitUnoAction()`, `getUnoSnapshot()`, and `removeUnoPlayer()` WebSocket methods.
 - The Worker derives a signed `host` claim from the authenticated room's `host_user_id`. Only the host ticket can start a game or request removal of a departed player. Every player's turn action is authenticated from the WebSocket ticket and validated inside the DO.
