@@ -52,7 +52,7 @@ async function resolveUser(req: Request, required: boolean) {
 async function callD1PublicStoreCatalog() {
   let upstream: Response;
   try {
-    upstream = await fetch("https://kuro-lab.kurogamesmaker.workers.dev/api/kuro-economy/store", {
+    upstream = await fetch("https://api.kurogame.cc.cd/api/kuro-economy/store", {
       method: "GET",
       headers: { "Accept": "application/json" },
       signal: AbortSignal.timeout(10000)
@@ -81,7 +81,7 @@ async function callD1Store(req: Request, payload: Record<string, unknown>, studi
   if (studio) headers["X-KURO-Store-Tool"] = "shop-studio";
   let upstream: Response;
   try {
-    upstream = await fetch("https://kuro-lab.kurogamesmaker.workers.dev/api/kuro-economy/store", {
+    upstream = await fetch("https://api.kurogame.cc.cd/api/kuro-economy/store", {
       method: "POST",
       headers,
       body: JSON.stringify(payload),
