@@ -17,7 +17,6 @@ import { handleKuroD1PortalAnnouncements } from "./kuro-portal-announcements-d1.
 import { handleKuroD1UsageEvents } from "./kuro-usage-events-d1.js";
 import { handleKuroAuthGate } from "./kuro-auth-gate-d1.js";
 import { handleKuroD1Studio, handleKuroD1GameSettings, normalizeKuroGameSettingsFeatures } from "./kuro-studio-d1.js";
-import { handleKuroStudioProjectRekeyImport } from "./kuro-studio-project-rekey.js";
 import { handleKuroD1GameActivity } from "./kuro-game-activity-d1.js";
 import { SevensD1Error, runKuroD1SevensGameAction, ensureKuroD1SevensMatchRoom } from "./kuro-sevens-game-d1.js";
 import { readKuroD1SevensLeaderboard } from "./kuro-sevens-leaderboard-d1.js";
@@ -5433,9 +5432,6 @@ async function cleanupExpiredAdminTelemetry(env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/kuro-d1/studio-migration-import") {
-      return await handleKuroStudioProjectRekeyImport(request, env);
-    }
     // Retired on 2026-12-14: the 3D World realtime relay is no longer deployed.
     // The dedicated 3D World realtime feature has been retired.
     // Saved world and block data remains in D1.
