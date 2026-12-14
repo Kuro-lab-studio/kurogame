@@ -1076,7 +1076,7 @@ test("UNON Durable Objects reject a fifth distinct socket even though shared roo
   assert.equal((await response.json()).error, "room_full");
 });
 
-test("room host role refresh is verified against Supabase before granting host privileges", async () => {
+test("room host role refresh is verified against kurogame D1 before granting host privileges", async () => {
   const fixture = createRoom();
   fixture.room.loaded = true;
   fixture.room.env = {
@@ -1092,7 +1092,7 @@ test("room host role refresh is verified against Supabase before granting host p
     if (String(url).endsWith("/auth/v1/user")) {
       return new Response(JSON.stringify({ id: "new-host", is_anonymous: false }), { status: 200 });
     }
-    if (String(url).endsWith("/functions/v1/kurogames-online")) {
+    if (String(url).endsWith("/api/kuro-d1/online-room")) {
       return new Response(JSON.stringify({
         roomStatus: "waiting",
         hostUserId: "new-host",
@@ -1117,7 +1117,7 @@ test("room host role refresh is verified against Supabase before granting host p
   assert.deepEqual(messages[0].result, { ok: true, isHost: true, hostUserId: "new-host" });
 });
 
-test("room host role refresh cannot promote a member who is not the database host", async () => {
+test("room host role refresh cannot promote a member who is not the D1 room host", async () => {
   const fixture = createRoom();
   fixture.room.loaded = true;
   fixture.room.env = {
@@ -1133,7 +1133,7 @@ test("room host role refresh cannot promote a member who is not the database hos
     if (String(url).endsWith("/auth/v1/user")) {
       return new Response(JSON.stringify({ id: "guest", is_anonymous: false }), { status: 200 });
     }
-    if (String(url).endsWith("/functions/v1/kurogames-online")) {
+    if (String(url).endsWith("/api/kuro-d1/online-room")) {
       return new Response(JSON.stringify({
         roomStatus: "waiting",
         hostUserId: "real-host",
