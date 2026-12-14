@@ -53,11 +53,25 @@ async function decryptProjectBackup(value, key) {
 
 export async function handleKuroStudioProjectRekeyImport(request, env) {
   if (request.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
-  const expected = String(env?.KURO_STUDIO_MIGRATION_TOKEN || "");
   const authorization = String(request.headers.get("Authorization") || "");
-  if (!expected || authorization !== "Bearer " + expected) {
-    return json({ ok: false, error: "unauthorized" }, 401);
+  const suppliedToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  let authorized = false;
+  const expectedToken = String(env?.KURO_STUDIO_MIGRATION_TOKEN || "");
+  if (expectedToken) {
+    authorized = suppliedToken === expectedToken;
+  } else {
+    const expectedHash = String(env?.KURO_STUDIO_MIGRATION_TOKEN_SHA256 || "").toLowerCase();
+    if (/^[a-f0-9]{64}$/.test(expectedHash) && suppliedToken) {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(suppliedToken));
+      const actualHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+      let difference = actualHash.length ^ expectedHash.length;
+      for (let index = 0; index < 64; index++) {
+        difference |= actualHash.charCodeAt(index) ^ expectedHash.charCodeAt(index);
+      }
+      authorized = difference === 0;
+    }
   }
+  if (!authorized) return json({ ok: false, error: "unauthorized" }, 401);
   const database = env?.KURO_GAME_CODE_DB;
   if (!database || !env?.KURO_STUDIO_PROJECT_KEY) return json({ ok: false, error: "studio_database_or_key_unavailable" }, 503);
   const key = await resolveProjectKey(env);
