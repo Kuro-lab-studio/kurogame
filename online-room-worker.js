@@ -1254,7 +1254,22 @@ export default {
       headers.set("x-kuro-room-id", roomId);
       const forwarded = new Request(request, { headers });
       const roomKey = claims.game + ":" + roomId;
-      return env.ROOMS.get(env.ROOMS.idFromName(roomKey)).fetch(forwarded);
+      console.info("[kuro-online-room] WebSocket ticket accepted; dispatching to Durable Object");
+      try {
+        const response = await env.ROOMS.get(env.ROOMS.idFromName(roomKey)).fetch(forwarded);
+        if (response.status >= 500) {
+          console.error("[kuro-online-room] Durable Object returned server error", {
+            status: response.status,
+          });
+        }
+        return response;
+      } catch (error) {
+        console.error("[kuro-online-room] Durable Object dispatch failed", {
+          name: error?.name || "Error",
+          message: String(error?.message || error).slice(0, 240),
+        });
+        throw error;
+      }
     }
     return json({ error: "not_found" }, 404);
   },
