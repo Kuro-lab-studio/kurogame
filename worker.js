@@ -1826,6 +1826,7 @@ export async function runKuroAiAutonomousMatches(env, runtimeOverride = undefine
 }
 
 async function handleKuroD1OnlineRoom(request, env) {
+  const now = new Date().toISOString();
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (Number.isFinite(contentLength) && contentLength > 50000) return json({ error: "request_too_large" }, 413);
