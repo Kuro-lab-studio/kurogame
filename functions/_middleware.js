@@ -5,8 +5,29 @@ function isKuroLabApiPath(pathname) {
   return pathname === "/api" || pathname.startsWith("/api/");
 }
 
+const KURO_GAME_API_PREFIXES = [
+  "/api/kuro-d1",
+  "/api/kuro-economy",
+  "/api/online-room",
+  "/api/kuro-market",
+  "/api/kuro-auth",
+  "/api/kuro-storage-relay",
+  "/api/migration"
+];
+
+// Keep endpoints that still require secrets held only by the shared KURO Lab
+// Worker on that gateway until their credentials are provisioned in kurogame.
+const KURO_LAB_SECRET_DEPENDENCIES = new Set([
+  "/api/kuro-d1/push",
+  "/api/kuro-d1/studio",
+  "/api/turnstile/verify",
+  "/api/web-search",
+  "/api/kuro-sns-notifications"
+]);
+
 function isKuroGameApiPath(pathname) {
-  return ["/api/kuro-d1", "/api/kuro-economy", "/api/online-room"].some(
+  if (KURO_LAB_SECRET_DEPENDENCIES.has(pathname)) return false;
+  return KURO_GAME_API_PREFIXES.some(
     prefix => pathname === prefix || pathname.startsWith(prefix + "/")
   );
 }
@@ -19,8 +40,9 @@ export async function onRequest(context) {
     return next();
   }
 
-  // Game D1, economy, and online-room APIs run in the kurogame account.
-  // Shared KURO Lab account/SNS API routes remain on the existing gateway.
+  // Game D1, economy, market, account-gate, storage, and migration APIs run in
+  // the kurogame account. Secret-dependent adapters remain on the shared gateway
+  // until their credentials are provisioned in kurogame.
   const gameApi = isKuroGameApiPath(incoming.pathname);
   const upstreamOrigin = gameApi ? KURO_GAME_API_ORIGIN : KURO_LAB_ORIGIN;
   const upstreamUrl = new URL(incoming.pathname + incoming.search, upstreamOrigin);
