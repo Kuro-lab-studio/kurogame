@@ -6,7 +6,9 @@ function isKuroLabApiPath(pathname) {
 }
 
 function isKuroGameApiPath(pathname) {
-  return pathname === "/api/kuro-d1" || pathname.startsWith("/api/kuro-d1/");
+  return ["/api/kuro-d1", "/api/kuro-economy", "/api/online-room"].some(
+    prefix => pathname === prefix || pathname.startsWith(prefix + "/")
+  );
 }
 
 export async function onRequest(context) {
@@ -17,8 +19,8 @@ export async function onRequest(context) {
     return next();
   }
 
-  // Game D1 APIs run in the new kurogame Cloudflare account. Other KURO Lab
-  // API routes remain on the existing gateway until their own migration.
+  // Game D1, economy, and online-room APIs run in the kurogame account.
+  // Shared KURO Lab account/SNS API routes remain on the existing gateway.
   const gameApi = isKuroGameApiPath(incoming.pathname);
   const upstreamOrigin = gameApi ? KURO_GAME_API_ORIGIN : KURO_LAB_ORIGIN;
   const upstreamUrl = new URL(incoming.pathname + incoming.search, upstreamOrigin);
