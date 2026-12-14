@@ -59,7 +59,7 @@ async function trackLastActivity(req: Request) {
 async function proxyD1Activity(req: Request, body: Record<string, unknown>) {
   let upstream: Response;
   try {
-    upstream = await fetch("https://kurolab.cc.cd/api/kuro-d1/game-activity", {
+    upstream = await fetch("https://api.kurogame.cc.cd/api/kuro-d1/game-activity", {
       method: "POST",
       headers: {
         "Authorization": req.headers.get("Authorization") || "",
