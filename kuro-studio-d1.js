@@ -294,9 +294,18 @@ function decodeStudioBase64(value) {
   return bytes;
 }
 
+async function resolveStudioProjectKey(env) {
+  const configured = env?.KURO_STUDIO_PROJECT_KEY;
+  if (!configured) throw new Error("KURO Studio project encryption key is unavailable.");
+  if (typeof configured !== "string") return configured;
+  const binary = atob(configured);
+  const raw = Uint8Array.from(binary, character => character.charCodeAt(0));
+  if (raw.byteLength !== 32) throw new Error("KURO Studio project key must be a 256-bit raw key.");
+  return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+}
+
 async function encryptStudioProject(value, env) {
-  const key = env?.KURO_STUDIO_PROJECT_KEY;
-  if (!key) throw new Error("KURO Studio project encryption key is unavailable.");
+  const key = await resolveStudioProjectKey(env);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const plaintext = new TextEncoder().encode(JSON.stringify(value));
   const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plaintext);
@@ -309,8 +318,7 @@ async function encryptStudioProject(value, env) {
 }
 
 async function decryptStudioProject(value, env) {
-  const key = env?.KURO_STUDIO_PROJECT_KEY;
-  if (!key) throw new Error("KURO Studio project encryption key is unavailable.");
+  const key = await resolveStudioProjectKey(env);
   let record;
   try { record = JSON.parse(String(value || "")); } catch (_) { throw new Error("Invalid encrypted project backup."); }
   if (!record || record.schemaVersion !== 1 || record.algorithm !== "AES-GCM" ||
