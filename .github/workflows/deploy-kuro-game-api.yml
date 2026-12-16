@@ -70,3 +70,27 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_DEPLOY_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: "ab9753767d2a55a5c12c7fe726f63473"
+      - name: Verify live KUROLAB CORS preflight endpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          check_preflight() {
+            local endpoint="$1"
+            local request_method="$2"
+            local response
+            response="$(curl --silent --show-error --max-time 20 -D - -o /dev/null -X OPTIONS \
+              "https://api.kurogame.cc.cd/api/kuro-d1/${endpoint}" \
+              -H "Origin: https://kurolab.cc.cd" \
+              -H "Access-Control-Request-Method: ${request_method}" \
+              -H "Access-Control-Request-Headers: authorization,content-type")"
+            printf '%s\n' "$response"
+            printf '%s\n' "$response" | grep -Eiq '^HTTP/[0-9.]+ 204'
+            printf '%s\n' "$response" | grep -Fqi 'Access-Control-Allow-Origin: https://kurolab.cc.cd'
+            printf '%s\n' "$response" | grep -Fqi 'Access-Control-Allow-Methods: GET, POST, OPTIONS'
+            printf '%s\n' "$response" | grep -Eiq 'Access-Control-Allow-Headers:.*authorization'
+            printf '%s\n' "$response" | grep -Eiq 'Access-Control-Allow-Headers:.*content-type'
+            echo "PASS: ${endpoint}"
+          }
+          check_preflight admin-activity POST
+          check_preflight admin-check GET
+          check_preflight security-gate POST
