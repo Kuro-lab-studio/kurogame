@@ -26,7 +26,7 @@ function corsHeaders(origin = null) {
   const headers = { "Vary": "Origin" };
   if (origin && ALLOWED_ORIGINS.has(origin)) {
     headers["Access-Control-Allow-Origin"] = origin;
-    headers["Access-Control-Allow-Headers"] = "authorization, apikey, content-type, x-client-info";
+    headers["Access-Control-Allow-Headers"] = "authorization, apikey, content-type, x-client-info, accept";
     headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
   }
   return headers;
