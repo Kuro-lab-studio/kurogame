@@ -22,17 +22,30 @@ function canAccessAdminTool(permission, tool) {
 }
 const encoder = new TextEncoder();
 
-function json(body, status = 200, origin = null) {
-  const headers = {
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store",
-    "Vary": "Origin"
-  };
+function corsHeaders(origin = null) {
+  const headers = { "Vary": "Origin" };
   if (origin && ALLOWED_ORIGINS.has(origin)) {
     headers["Access-Control-Allow-Origin"] = origin;
     headers["Access-Control-Allow-Headers"] = "authorization, apikey, content-type, x-client-info";
     headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
   }
+  return headers;
+}
+
+function preflight(request) {
+  const origin = request.headers.get("Origin");
+  if (!origin || !ALLOWED_ORIGINS.has(origin)) {
+    return new Response(null, { status: 403, headers: { "Vary": "Origin" } });
+  }
+  return new Response(null, { status: 204, headers: corsHeaders(origin) });
+}
+
+function json(body, status = 200, origin = null) {
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    ...corsHeaders(origin)
+  };
   return new Response(JSON.stringify(body), { status, headers });
 }
 
@@ -87,7 +100,7 @@ async function getToolRole(db, tool, userId, env) {
 
 export async function handleKuroD1AdminCheck(request, env) {
   const origin = request.headers.get("Origin");
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: json({}, 204, origin).headers });
+  if (request.method === "OPTIONS") return preflight(request);
   if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, origin);
   const auth = await authenticate(request);
   if (auth.error) return auth.error;
@@ -112,7 +125,7 @@ export async function handleKuroD1AdminCheck(request, env) {
 
 export async function handleKuroD1AdminActivity(request, env) {
   const origin = request.headers.get("Origin");
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: json({}, 204, origin).headers });
+  if (request.method === "OPTIONS") return preflight(request);
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
   if (!origin || !ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed" }, 403, origin);
 
@@ -1020,7 +1033,7 @@ async function decideAccess(db, env, request, user, claims, tool) {
 
 export async function handleKuroD1SecurityGate(request, env) {
   const origin = request.headers.get("Origin");
-  if (request.method === "OPTIONS") return new Response(null,{status:204,headers:json({},204,origin).headers});
+  if (request.method === "OPTIONS") return preflight(request);
   if (request.method !== "POST") return json({error:"Method not allowed"},405,origin);
   if (!origin || !ALLOWED_ORIGINS.has(origin)) return json({error:"Origin not allowed"},403,origin);
   const auth = await authenticate(request);
