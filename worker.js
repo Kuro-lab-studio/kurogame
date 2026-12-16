@@ -722,44 +722,89 @@ async function handleRelay(request, env) {
 }
 
 
-async function handleStorageRelay(request, env) {
-  const url = new URL(request.url);
-  if (request.method === "GET" && url.searchParams.get("health") === "1") {
-    return json({ ready: true, service: "KURO Supabase Storage Relay", onlyStorage: true });
-  }
-  if (request.method === "GET") {
-    const resource = url.searchParams.get("resource");
-    let target;
-    try {
-      target = targetFor(resource);
-    } catch (_) {
-      return json({ error: "Storage resource is required" }, 400);
-    }
-    if (!target.pathname.startsWith("/storage/v1/")) {
-      return json({ error: "Only Supabase Storage resources are allowed" }, 403);
-    }
-    // handleRelay enforces public-object or token-signed KURO SNS private-media reads.
-    return handleRelay(request, env);
-  }
-  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  let payload;
-  try {
-    payload = await request.json();
-  } catch (_) {
-    return json({ error: "Invalid JSON" }, 400);
-  }
-  let target;
-  try {
-    target = targetFor(payload?.path);
-  } catch (_) {
-    return json({ error: "Storage path is invalid" }, 400);
-  }
-  if (!target.pathname.startsWith("/storage/v1/")) {
-    return json({ error: "Only Supabase Storage operations are allowed" }, 403);
-  }
-  return json(await proxy(payload, request.headers.get("CF-Connecting-IP"), env, request));
+const KURO_STORAGE_RELAY_ALLOWED_ORIGINS = new Set([
+  "https://kurolab.cc.cd",
+  "https://www.kurolab.cc.cd",
+  "https://admin.kurolab.cc.cd",
+  "https://kurogame.cc.cd",
+  "https://www.kurogame.cc.cd",
+  "https://kurosns.cc.cd",
+  "https://www.kurosns.cc.cd"
+]);
+
+function withKuroStorageRelayCors(response, origin) {
+  if (!origin || !KURO_STORAGE_RELAY_ALLOWED_ORIGINS.has(origin)) return response;
+  const headers = new Headers(response.headers);
+  headers.set("Access-Control-Allow-Origin", origin);
+  headers.set("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS");
+  headers.set("Access-Control-Allow-Headers", "authorization, apikey, content-type, accept, prefer, range, x-client-info, x-upsert, x-storage-api-version");
+  headers.set("Access-Control-Max-Age", "600");
+  headers.set("Vary", "Origin");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
 }
 
+async function handleStorageRelay(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  if (origin && !KURO_STORAGE_RELAY_ALLOWED_ORIGINS.has(origin)) {
+    return json({ error: "Origin not allowed" }, 403);
+  }
+
+  if (request.method === "OPTIONS") {
+    if (!origin) return json({ error: "Origin not allowed" }, 403);
+    return withKuroStorageRelayCors(new Response(null, { status: 204 }), origin);
+  }
+
+  try {
+    const url = new URL(request.url);
+    if (request.method === "GET" && url.searchParams.get("health") === "1") {
+      return withKuroStorageRelayCors(json({ ready: true, service: "KURO Supabase Storage Relay", onlyStorage: true }), origin);
+    }
+
+    if (request.method === "GET") {
+      const resource = url.searchParams.get("resource");
+      let target;
+      try {
+        target = targetFor(resource);
+      } catch (_) {
+        return withKuroStorageRelayCors(json({ error: "Storage resource is required" }, 400), origin);
+      }
+      if (!target.pathname.startsWith("/storage/v1/")) {
+        return withKuroStorageRelayCors(json({ error: "Only Supabase Storage resources are allowed" }, 403), origin);
+      }
+      // handleRelay enforces public-object or token-signed KURO SNS private-media reads.
+      return withKuroStorageRelayCors(await handleRelay(request, env), origin);
+    }
+
+    if (request.method !== "POST") {
+      return withKuroStorageRelayCors(json({ error: "Method not allowed" }, 405), origin);
+    }
+
+    let payload;
+    try {
+      payload = await request.json();
+    } catch (_) {
+      return withKuroStorageRelayCors(json({ error: "Invalid JSON" }, 400), origin);
+    }
+    let target;
+    try {
+      target = targetFor(payload?.path);
+    } catch (_) {
+      return withKuroStorageRelayCors(json({ error: "Storage path is invalid" }, 400), origin);
+    }
+    if (!target.pathname.startsWith("/storage/v1/")) {
+      return withKuroStorageRelayCors(json({ error: "Only Supabase Storage operations are allowed" }, 403), origin);
+    }
+    return withKuroStorageRelayCors(json(await proxy(payload, request.headers.get("CF-Connecting-IP"), env, request)), origin);
+  } catch (error) {
+    return withKuroStorageRelayCors(json({
+      error: error?.message || "KURO Supabase Storage Relay failed"
+    }, Number(error?.status) || 502), origin);
+  }
+}
 
 const KURO_POSTGRES_SCHEMA_BASELINE = Object.freeze({
   capturedAt: "2026-11-28",
@@ -1163,7 +1208,7 @@ async function getKuroD1OnlineRoomMembers(db, roomId, includeInactive = false) {
   const ids = members.map(member => member.userId).filter(Boolean);
   if (ids.length) {
     try {
-      const url = "https://kurolab.cc.cd/api/kuro-economy/public-cosmetics?userIds=" + encodeURIComponent(ids.join(","));
+      const url = "https://api.kurogame.cc.cd/api/kuro-economy/public-cosmetics?userIds=" + encodeURIComponent(ids.join(","));
       const response = await fetch(url, { headers: { "Accept": "application/json" }, signal: AbortSignal.timeout(5000) });
       const data = response.ok ? await response.json() : null;
       if (data?.users && typeof data.users === "object") {
