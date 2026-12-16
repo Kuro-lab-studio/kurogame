@@ -14,11 +14,15 @@ const TOKEN_TTL_MS = 2 * 60 * 1000;
 
 function json(data,status=200,origin="") {
   const headers={"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Vary":"Origin"};
-  if(origin&&ALLOWED_ORIGINS.has(origin)) headers["Access-Control-Allow-Origin"]=origin;
+  if(origin&&ALLOWED_ORIGINS.has(origin)) {
+    headers["Access-Control-Allow-Origin"]=origin;
+    headers["Access-Control-Allow-Methods"]="POST, OPTIONS";
+    headers["Access-Control-Allow-Headers"]="authorization, content-type, accept";
+  }
   return new Response(JSON.stringify(data),{status,headers});
 }
 function corsHeaders(origin) {
-  const headers=new Headers({"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"content-type","Access-Control-Max-Age":"600","Vary":"Origin"});
+  const headers=new Headers({"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"authorization, content-type, accept","Access-Control-Max-Age":"600","Vary":"Origin"});
   if(origin&&ALLOWED_ORIGINS.has(origin)) headers.set("Access-Control-Allow-Origin",origin);
   return headers;
 }
