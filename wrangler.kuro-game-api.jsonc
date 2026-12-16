@@ -6,6 +6,9 @@
   "compatibility_date": "2026-11-15",
   "compatibility_flags": [],
   "workers_dev": false,
+  "routes": [
+    { "pattern": "api.kurogame.cc.cd/*", "zone_name": "kurogame.cc.cd" }
+  ],
   "preview_urls": false,
   "vars": {
     "KURO_AI_ENABLED": "true"
