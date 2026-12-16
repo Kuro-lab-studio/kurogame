@@ -19,7 +19,7 @@ for (const [name, handler] of handlers) {
       headers: {
         Origin: "https://kurolab.cc.cd",
         "Access-Control-Request-Method": name === "admin-check" ? "GET" : "POST",
-        "Access-Control-Request-Headers": "authorization,content-type"
+        "Access-Control-Request-Headers": "accept,authorization,content-type"
       }
     }), {});
 
@@ -29,6 +29,7 @@ for (const [name, handler] of handlers) {
     assert.equal(response.headers.get("Access-Control-Allow-Methods"), "GET, POST, OPTIONS");
     assert.match(response.headers.get("Access-Control-Allow-Headers") || "", /authorization/i);
     assert.match(response.headers.get("Access-Control-Allow-Headers") || "", /content-type/i);
+    assert.match(response.headers.get("Access-Control-Allow-Headers") || "", /accept/i);
     assert.equal(response.headers.get("Vary"), "Origin");
   });
 
