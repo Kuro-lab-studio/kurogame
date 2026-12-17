@@ -202,7 +202,7 @@ export async function handleKuroD1AdminActivity(request, env) {
     if (!db) return json({ error: "Cloudflare D1に接続できません。" }, 503, origin);
 
     const publicAccountActions = new Set(["suspension-check", "support-overview", "support-create-appeal", "support-reply", "report-create"]);
-    const permission = await getToolRole(db, "admin", auth.user.id, env);
+    const permission = await getToolRole(db, "admin", auth.user.id, env, request);
     const permissionLevel = ADMIN_ROLE_LEVEL[String(permission?.role || "").toLowerCase()] || 0;
     const minimumLevel = publicAccountActions.has(action) ? 0
       : action === "admin-role-list" ? 4
