@@ -90,7 +90,7 @@ async function authenticate(request) {
 // receives an asynchronous mirror, so it must never be used for live access checks.
 async function fetchCanonicalAdminPermission(request, userId) {
   const authorization = String(request?.headers?.get("Authorization") || "");
-  const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1]?.trim() || "";
+  const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() || "";
   if (!token || token.length > 8192) return null;
 
   let response;
