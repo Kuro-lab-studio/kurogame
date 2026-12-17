@@ -86,9 +86,49 @@ async function authenticate(request) {
   return { user, claims, token };
 }
 
-async function getToolRole(db, tool, userId, env) {
+// Supabase public.admin_users is the canonical role authority. ADMIN D1 only
+// receives an asynchronous mirror, so it must never be used for live access checks.
+async function fetchCanonicalAdminPermission(request, userId) {
+  const authorization = String(request?.headers?.get("Authorization") || "");
+  const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1]?.trim() || "";
+  if (!token || token.length > 8192) return null;
+
+  let response;
+  try {
+    response = await fetch(SUPABASE_URL + "/functions/v1/admin-console", {
+      method: "POST",
+      headers: {
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + token,
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify({ action: "check_admin_access" }),
+      signal: AbortSignal.timeout(10000)
+    });
+  } catch (_) {
+    const error = new Error("Supabaseの管理者権限を確認できません。");
+    error.status = 503;
+    throw error;
+  }
+
+  const payload = await response.json().catch(() => null);
+  if (response.status === 401 || response.status === 403) return null;
+  if (!response.ok) {
+    const error = new Error("Supabaseの管理者権限を確認できません。");
+    error.status = 503;
+    throw error;
+  }
+
+  const role = String(payload?.role || "").trim().toLowerCase();
+  if (payload?.isAdmin !== true || payload?.userId !== userId ||
+      !Object.prototype.hasOwnProperty.call(ADMIN_ROLE_LEVEL, role)) return null;
+  return { user_id: userId, role };
+}
+
+async function getToolRole(db, tool, userId, env, request) {
   if (["admin", "center", "security-monitor", "game-studio"].includes(tool)) {
-    return await db.prepare("SELECT user_id, role FROM admin_users WHERE user_id = ? LIMIT 1").bind(userId).first();
+    return await fetchCanonicalAdminPermission(request, userId);
   }
   if (tool === "shop-studio") {
     const storeDb = env?.KURO_STORE_DB;
@@ -104,21 +144,15 @@ export async function handleKuroD1AdminCheck(request, env) {
   if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, origin);
   const auth = await authenticate(request);
   if (auth.error) return auth.error;
-  const db = env?.KURO_ADMIN_DB;
-  if (!db) return json({ error: "Cloudflare D1に接続できません。" }, 503, origin);
   try {
-    // admin_users is the explicit allowlist. A row with an unknown, empty, or
-    // retired role must never grant entry to the Admin UI.
-    const admin = await db.prepare("SELECT user_id, role FROM admin_users WHERE user_id = ? LIMIT 1").bind(auth.user.id).first();
-    const role = String(admin?.role || "").trim().toLowerCase();
-    const isAdmin = Boolean(admin && Object.prototype.hasOwnProperty.call(ADMIN_ROLE_LEVEL, role));
-    if (!isAdmin) {
-      return json({ error: "このアカウントは管理画面へのアクセスを許可されていません。", isAdmin: false, userId: auth.user.id, source: "cloudflare-d1" }, 403, origin);
+    const admin = await fetchCanonicalAdminPermission(request, auth.user.id);
+    if (!admin) {
+      return json({ error: "このアカウントは管理画面へのアクセスを許可されていません。", isAdmin: false, userId: auth.user.id, source: "supabase" }, 403, origin);
     }
-    return json({ admin: { user_id: auth.user.id, role }, isAdmin: true, role, userId: auth.user.id, source: "cloudflare-d1" }, 200, origin);
+    return json({ admin, isAdmin: true, role: admin.role, userId: auth.user.id, source: "supabase" }, 200, origin);
   } catch (error) {
-    console.error("KURO D1 admin check failed", error?.message || error);
-    return json({ error: "管理者権限を確認できませんでした。" }, 503, origin);
+    console.error("KURO canonical admin check failed", error?.message || error);
+    return json({ error: "Supabaseの管理者権限を確認できませんでした。" }, 503, origin);
   }
 }
 
@@ -958,7 +992,7 @@ async function decideAccess(db, env, request, user, claims, tool) {
     return json({allowed:false,decision:"deny",risk_score:100,message:"KUROアカウントでログインしてください。"},200,origin);
   }
 
-  const permission = await getToolRole(db, tool, user.id, env);
+  const permission = await getToolRole(db, tool, user.id, env, request);
   if (!canAccessAdminTool(permission, tool)) {
     await recordEvent(db, {
       userId:user.id,tool,decision:"deny",riskScore:100,
@@ -1057,7 +1091,7 @@ export async function handleKuroD1SecurityGate(request, env) {
   try {
     if (action==="events") {
       if (tool!=="security-monitor") return json({error:"この操作は許可されていません。"},403,origin);
-      const permission=await getToolRole(db,tool,auth.user.id,env);
+      const permission=await getToolRole(db,tool,auth.user.id,env,request);
       if (!canAccessAdminTool(permission,tool)) return json({error:"このアカウントの階級ではセキュリティ監視を利用できません。"},403,origin);
       const result=await db.prepare("SELECT id,user_id,tool,decision,risk_score,reasons,created_at FROM kuro_security_events ORDER BY created_at DESC LIMIT 100").all();
       const events=(result?.results||[]).map(row=>({...row,reasons:(()=>{try{return JSON.parse(row.reasons||"[]")}catch(_){return []}})()}));
