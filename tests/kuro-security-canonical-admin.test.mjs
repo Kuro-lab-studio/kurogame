@@ -11,8 +11,8 @@ const ORIGIN = "https://kurogame.cc.cd";
 function tokenFor() {
   const encode = value => btoa(JSON.stringify(value))
     .replace(/=/g, "")
-    .replace(/\\+/g, "-")
-    .replace(/\\//g, "_");
+    .replaceAll("+", "-")
+    .replaceAll("/", "_");
   const now = Math.floor(Date.now() / 1000);
   return encode({ alg: "HS256", typ: "JWT" }) + "." + encode({
     sub: USER_ID,
