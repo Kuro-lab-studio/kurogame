@@ -2,7 +2,7 @@ const KURO_LAB_ORIGIN = "https://kurolab.cc.cd";
 const KURO_GAME_API_ORIGIN = "https://api.kurogame.cc.cd";
 
 const CREDIT_CSS = '<link rel="stylesheet" href="/assets/css/kuro-development-credit.css?v=20261219">';
-const CREDIT_JS = '<script defer src="/assets/js/kuro-development-credit.js?v=20261219"><\/script>';
+const CREDIT_MARKUP = "<footer class=\"kuro-development-credit\">\n  <span>開発元：<strong>KUROLAB</strong></span>\n  <a href=\"https://kurolab.cc.cd/about/\" aria-label=\"KUROLABの開発元・サービス情報\">KUROLABについて</a>\n</footer>";
 
 function isKuroLabApiPath(pathname) {
   return pathname === "/api" || pathname.startsWith("/api/");
@@ -46,7 +46,11 @@ function addDeveloperCredit(response, request, pathname) {
     .on("head", {
       element(element) {
         element.append(CREDIT_CSS, { html: true });
-        element.append(CREDIT_JS, { html: true });
+      }
+    })
+    .on("body", {
+      element(element) {
+        element.append(CREDIT_MARKUP, { html: true });
       }
     })
     .transform(response);
