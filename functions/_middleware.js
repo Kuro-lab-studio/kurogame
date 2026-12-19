@@ -1,6 +1,9 @@
 const KURO_LAB_ORIGIN = "https://kurolab.cc.cd";
 const KURO_GAME_API_ORIGIN = "https://api.kurogame.cc.cd";
 
+const CREDIT_CSS = '<link rel="stylesheet" href="/assets/css/kuro-development-credit.css?v=20261219">';
+const CREDIT_JS = '<script defer src="/assets/js/kuro-development-credit.js?v=20261219"><\/script>';
+
 function isKuroLabApiPath(pathname) {
   return pathname === "/api" || pathname.startsWith("/api/");
 }
@@ -32,15 +35,33 @@ function isKuroGameApiPath(pathname) {
   );
 }
 
+function addDeveloperCredit(response, request, pathname) {
+  if (request.method !== "GET") return response;
+  if (response.status < 200 || response.status >= 400) return response;
+  if (!(response.headers.get("content-type") || "").toLowerCase().includes("text/html")) return response;
+  // Published games are isolated content; keep their game canvas untouched.
+  if (pathname.startsWith("/game-source/published/")) return response;
+
+  return new HTMLRewriter()
+    .on("head", {
+      element(element) {
+        element.append(CREDIT_CSS, { html: true });
+        element.append(CREDIT_JS, { html: true });
+      }
+    })
+    .transform(response);
+}
+
 export async function onRequest(context) {
   const { request, next } = context;
   const incoming = new URL(request.url);
 
   if (!isKuroLabApiPath(incoming.pathname)) {
-    return next();
+    const response = await next();
+    return addDeveloperCredit(response, request, incoming.pathname);
   }
 
-  // Game D1, economy, market, account-gate, storage, and migration APIs run in
+  // Game D1, economy, account-gate, storage, and migration APIs run in
   // the kurogame account. Secret-dependent adapters remain on the shared gateway
   // until their credentials are provisioned in kurogame.
   const gameApi = isKuroGameApiPath(incoming.pathname);
