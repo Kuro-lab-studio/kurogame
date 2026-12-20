@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin/
+Disallow: /auth/
+Disallow: /api/
+Disallow: /functions/
+Disallow: /game-studio/
+Disallow: /games/play/
+
+Sitemap: https://kurogame.cc.cd/sitemap.xml
