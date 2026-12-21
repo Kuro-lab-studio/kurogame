@@ -230,9 +230,9 @@ function kuroEnsureThreeRuntime(html,gameJs){
 function kuroPatchBlockFpsTouch(html,gameId){
  const source=String(html||"");
  if(String(gameId||"")!=="804a2b62-28e5-4e4a-a60e-f6c0386e819b")return source;
- const marker='id="kuro-fps-sniper-touch-fix"';
+ const marker='id="kuro-fps-sniper-scope-fix-v2"';
  if(source.indexOf(marker)!==-1)return source;
- const style='<style id="kuro-fps-sniper-touch-fix">#scope{pointer-events:none!important}</style>';
+ const style='<style id="kuro-fps-sniper-scope-fix-v2">#scope{pointer-events:none!important;background:radial-gradient(circle at center,rgba(0,0,0,0) 0 40vmin,rgba(0,0,0,.10) 40.6vmin,rgba(0,0,0,.58) 41vmin)!important}#scope::before,#scope::after{background:rgba(255,255,255,.88)!important;box-shadow:0 0 2px rgba(0,0,0,.95)}#scope::before{width:80vmin!important;height:1px!important}#scope::after{width:1px!important;height:80vmin!important}</style>';
  if(/<\/head\s*>/i.test(source))return source.replace(/<\/head\s*>/i,style+"</head>");
  if(/<head\b[^>]*>/i.test(source))return source.replace(/<head\b[^>]*>/i,head=>head+style);
  return source;
