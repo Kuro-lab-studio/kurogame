@@ -5,6 +5,7 @@ import vm from "node:vm";
 
 const launcher = readFileSync(new URL("../games/play/launcher.js", import.meta.url), "utf8");
 const studio = readFileSync(new URL("../game-studio/code-core-v4.js", import.meta.url), "utf8");
+const studioPage = readFileSync(new URL("../game-studio/code-v5.html", import.meta.url), "utf8");
 
 function sourceBlock(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -160,4 +161,56 @@ test("D1 AI opponent runtime returns a properly closed script element", () => {
   assert.ok(html.startsWith("<script>"));
   assert.ok(html.endsWith("</script>"));
   assert.equal(html.slice(-9), "</script>");
+});
+
+
+test("Three.js global runtime is injected before FPS code executes", () => {
+  const helperBlock = sourceBlock(
+    launcher,
+    "function kuroEnsureThreeRuntime",
+    "function kuroPreparePcGameHtml"
+  );
+  const context = {};
+  vm.runInNewContext(
+    helperBlock + "\nglobalThis.ensureThreeRuntime = kuroEnsureThreeRuntime;",
+    context
+  );
+  const html = '<!doctype html><html><head><style>body{margin:0}</style></head><body><canvas id="c"></canvas></body></html>';
+  const gameJs = "if (typeof THREE === 'undefined') throw new Error('missing'); new THREE.WebGLRenderer();";
+  const result = context.ensureThreeRuntime(html, gameJs);
+  const scriptPosition = result.indexOf("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js");
+  assert.ok(scriptPosition >= 0, "Three.js CDN script should be injected");
+  assert.ok(scriptPosition < result.indexOf("</head>"), "Three.js must load in the head before game scripts");
+  assert.ok(result.indexOf("<style>") < scriptPosition, "Existing head markup must be preserved");
+  const duplicateCheck = context.ensureThreeRuntime(result, gameJs);
+  assert.equal((duplicateCheck.match(/three@0\.160\.0\/build\/three\.min\.js/g) || []).length, 1);
+  assert.equal(context.ensureThreeRuntime(html, "console.log('plain game');"), html);
+});
+
+test("FPS runtime and editor previews receive Three.js and Pointer Lock permissions", () => {
+  assert.match(launcher, /allow-scripts allow-forms allow-modals allow-pointer-lock/);
+  assert.match(launcher, /autoplay; fullscreen; pointer-lock/);
+  assert.match(studioPage, /sandbox="allow-scripts allow-modals allow-pointer-lock"/);
+  assert.match(studioPage, /allow="autoplay; fullscreen; pointer-lock"/);
+  const publishedHtml = readFileSync(new URL("../game-source/published/fps-v23--804a2b62-28e5-4e4a-a60e-f6c0386e819b/index.html", import.meta.url), "utf8");
+  const fpsJs = readFileSync(new URL("../game-source/published/fps-v23--804a2b62-28e5-4e4a-a60e-f6c0386e819b/shared.js", import.meta.url), "utf8");
+  assert.match(publishedHtml, /three@0\.160\.0\/build\/three\.min\.js/);
+  assert.match(fpsJs, /new THREE\.WebGLRenderer/);
+  assert.match(fpsJs, /requestPointerLock/);
+});
+
+test("Studio core injects Three.js for projects using the global THREE namespace", () => {
+  const helperBlock = sourceBlock(
+    studio,
+    "function kuroEnsureThreeRuntime",
+    "function kuroNeedsModuleScript"
+  );
+  const context = {};
+  vm.runInNewContext(
+    helperBlock + "\nglobalThis.ensureThreeRuntime = kuroEnsureThreeRuntime;",
+    context
+  );
+  const html = "<html><head></head><body><canvas></canvas></body></html>";
+  const result = context.ensureThreeRuntime(html, "new THREE.WebGLRenderer();");
+  assert.ok(result.indexOf("three@0.160.0/build/three.min.js") < result.indexOf("</head>"));
 });
