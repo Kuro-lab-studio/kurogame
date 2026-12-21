@@ -214,6 +214,18 @@ function kuroInsertGameRuntimeMarkup(html,markup){
  if(/<head\b[^>]*>/i.test(source))return source.replace(/<head\b[^>]*>/i,head=>head+markup);
  return '<!doctype html><html lang="ja"><head>'+markup+'</head><body>'+source+'</body></html>';
 }
+function kuroEnsureThreeRuntime(html,gameJs){
+ const source=String(html||"");
+ const code=String(gameJs||"");
+ if(!/\bTHREE\s*\./.test(code))return source;
+ const hasThreeScript=/<script\b(?=[^>]*\bsrc\s*=\s*["'][^"']*three(?:\.min)?\.js(?:[?#][^"']*)?["'])[^>]*>/i.test(source);
+ if(hasThreeScript)return source;
+ const tag='<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>';
+ if(/<\/head>/i.test(source))return source.replace(/<\/head>/i,tag+"</head>");
+ if(/<head\b[^>]*>/i.test(source))return source.replace(/<head\b[^>]*>/i,head=>head+tag);
+ if(/<html\b[^>]*>/i.test(source))return source.replace(/<html\b[^>]*>/i,root=>root+"<head>"+tag+"</head>");
+ return '<!doctype html><html lang="ja"><head>'+tag+'</head><body>'+source+'</body></html>';
+}
 function kuroPreparePcGameHtml(html){
  let source=String(html||"");
  // These Studio patches were authored for the removed mobile-only layout.
@@ -717,6 +729,7 @@ async function loadKuroGameRewards(gameId, db){const bar=document.getElementById
   const sharedGameJs=String(data.shared_js_content||"");
   const platformGameJs=String(data.extra_js_content||"");
   const combinedGameJs=[sharedGameJs,platformGameJs].filter(value=>String(value||"").trim()).join("\n\n");
+  selectedGameHtml=kuroEnsureThreeRuntime(selectedGameHtml,combinedGameJs);
   if(combinedGameJs){
    const safeGameJs=combinedGameJs.replace(/<\/script/gi,"<\\/script");
    const moduleGameJs=kuroNeedsModuleScript(safeGameJs);
@@ -738,7 +751,7 @@ async function loadKuroGameRewards(gameId, db){const bar=document.getElementById
   document.documentElement.dataset.kuroGamesPlatform="pc";
   $("gameTitle").textContent=data.title;loadKuroGameRewards(id,db);const gameDescription=String(data.description||"").trim();$("gameDescription").textContent=gameDescription;$("gameDescriptionBox").hidden=!gameDescription;const iconValue=data.icon||"🎮",iconNode=$("gameIcon");if(/^data:image\//i.test(iconValue)||/^https?:\/\//i.test(iconValue)){const img=document.createElement("img");img.src=iconValue;img.alt="";img.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:inherit";iconNode.replaceChildren(img);}else iconNode.textContent=iconValue;$("gameInfo").hidden=false;
   const launchGame=(guest)=>{kuroGameGuestMode=!!guest;
-  const frame=document.createElement("iframe");frame.className="game-frame";frame.title=data.title;frame.setAttribute("sandbox","allow-scripts allow-forms allow-modals");frame.setAttribute("allow","autoplay; fullscreen");frame.referrerPolicy="no-referrer";
+  const frame=document.createElement("iframe");frame.className="game-frame";frame.title=data.title;frame.setAttribute("sandbox","allow-scripts allow-forms allow-modals allow-pointer-lock");frame.setAttribute("allow","autoplay; fullscreen; pointer-lock");frame.referrerPolicy="no-referrer";
   const frameMeta=String(selectedGameHtml||"").match(/<meta\s+name=["']kuro-game-frame["']\s+content=["'](\d{3,4})x(\d{3,4})["'][^>]*>/i);
   const frameWidth=frameMeta?Math.max(240,Math.min(3840,Number(frameMeta[1]))):960;
    const frameHeight=frameMeta?Math.max(160,Math.min(2160,Number(frameMeta[2]))):540;
