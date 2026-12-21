@@ -335,6 +335,18 @@ function splitMixedCode(source){
  return {parts,notes};
 }
 function safeScript(source){return String(source||"").replace(/<\/script/gi,"<\\/script");}
+function kuroEnsureThreeRuntime(html,gameJs){
+ const source=String(html||"");
+ const code=String(gameJs||"");
+ if(!/\bTHREE\s*\./.test(code))return source;
+ const hasThreeScript=/<script\b(?=[^>]*\bsrc\s*=\s*["'][^"']*three(?:\.min)?\.js(?:[?#][^"']*)?["'])[^>]*>/i.test(source);
+ if(hasThreeScript)return source;
+ const tag='<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>';
+ if(/<\/head>/i.test(source))return source.replace(/<\/head>/i,tag+"</head>");
+ if(/<head\b[^>]*>/i.test(source))return source.replace(/<head\b[^>]*>/i,head=>head+tag);
+ if(/<html\b[^>]*>/i.test(source))return source.replace(/<html\b[^>]*>/i,root=>root+"<head>"+tag+"</head>");
+ return '<!doctype html><html lang="ja"><head>'+tag+'</head><body>'+source+'</body></html>';
+}
 function kuroNeedsModuleScript(source) {
  const original=String(source||"");
  if(/^\s*\/\*\s*@kuro-module\s*\*\//m.test(original))return true;
@@ -390,6 +402,7 @@ function makeDocument(sourceCode,targetPlatform,includeGameScripts){
  });
  const css=String(code.css||"").replace(/<\/style/gi,"<\\/style");
  const rawJs=safeScript([code.js,code.platformJs].filter(value=>String(value||"").trim()).join("\n\n"));
+ html=kuroEnsureThreeRuntime(html,rawJs);
  const frameWidth=Math.max(240,Math.min(3840,Number(project.settings&&project.settings.gameFrameWidth)||960));
  const frameHeight=Math.max(160,Math.min(2160,Number(project.settings&&project.settings.gameFrameHeight)||540));
  const frameScale=Math.max(25,Math.min(300,Number(project.settings&&project.settings.gameFrameScale)||100));
