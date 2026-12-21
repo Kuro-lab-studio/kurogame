@@ -78,7 +78,7 @@ body {
 #cross i:nth-child(3) { width: 9px; height: 2px; left: -16px; top: -1px; }
 #cross i:nth-child(4) { width: 9px; height: 2px; left: 7px; top: -1px; }
 
-#scope { position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(0,0,0,0) 0, rgba(0,0,0,0) 30vmin, #000 30.4vmin); }
+#scope { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at center, rgba(0,0,0,0) 0, rgba(0,0,0,0) 30vmin, #000 30.4vmin); }
 #scope::before, #scope::after { content: ""; position: absolute; left: 50%; top: 50%; background: #000; transform: translate(-50%, -50%); }
 #scope::before { width: 60vmin; height: 2px; }
 #scope::after { width: 2px; height: 60vmin; }
