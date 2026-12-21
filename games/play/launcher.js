@@ -226,6 +226,18 @@ function kuroEnsureThreeRuntime(html,gameJs){
  if(/<html\b[^>]*>/i.test(source))return source.replace(/<html\b[^>]*>/i,root=>root+"<head>"+tag+"</head>");
  return '<!doctype html><html lang="ja"><head>'+tag+'</head><body>'+source+'</body></html>';
 }
+
+function kuroPatchBlockFpsTouch(html,gameId){
+ const source=String(html||"");
+ if(String(gameId||"")!=="804a2b62-28e5-4e4a-a60e-f6c0386e819b")return source;
+ const marker='id="kuro-fps-sniper-touch-fix"';
+ if(source.indexOf(marker)!==-1)return source;
+ const style='<style id="kuro-fps-sniper-touch-fix">#scope{pointer-events:none!important}</style>';
+ if(/<\/head\s*>/i.test(source))return source.replace(/<\/head\s*>/i,style+"</head>");
+ if(/<head\b[^>]*>/i.test(source))return source.replace(/<head\b[^>]*>/i,head=>head+style);
+ return source;
+}
+
 function kuroPreparePcGameHtml(html){
  let source=String(html||"");
  // These Studio patches were authored for the removed mobile-only layout.
@@ -725,6 +737,7 @@ async function loadKuroGameRewards(gameId, db){const bar=document.getElementById
    else selectedGameHtml=onlineSdkTag+selectedGameHtml;
   }
   selectedGameHtml=kuroPreparePcGameHtml(selectedGameHtml);
+  selectedGameHtml=kuroPatchBlockFpsTouch(selectedGameHtml,id);
   if(!selectedGameHtml){fail("ゲームの画面コードが登録されていません。");return;}
   const sharedGameJs=String(data.shared_js_content||"");
   const platformGameJs=String(data.extra_js_content||"");
