@@ -258,9 +258,24 @@ test("published Block FPS receives a scoped mobile sniper touch-layer patch", ()
   const gameId = "804a2b62-28e5-4e4a-a60e-f6c0386e819b";
   const html = '<html><head><style>#scope{position:absolute;inset:0}</style></head><body><div id="scope"></div></body></html>';
   const patched = context.patch(html, gameId);
-  assert.ok(patched.includes("#scope{pointer-events:none!important}"));
-  assert.equal((patched.match(/kuro-fps-sniper-touch-fix/g) || []).length, 1);
+  assert.ok(patched.includes("rgba(0,0,0,0) 0 40vmin"));
+  assert.ok(patched.includes("rgba(0,0,0,.58) 41vmin"));
+  assert.ok(patched.includes("width:80vmin!important"));
+  assert.ok(patched.includes("pointer-events:none!important"));
+  assert.equal((patched.match(/kuro-fps-sniper-scope-fix-v2/g) || []).length, 1);
   assert.equal(context.patch(patched, gameId), patched);
   assert.equal(context.patch(html, "another-game-id"), html);
   assert.ok(launcher.includes("selectedGameHtml=kuroPatchBlockFpsTouch(selectedGameHtml,id);"));
+});
+test("Block FPS sniper scope keeps the center transparent and dims only the outside", () => {
+  const patchBlock = sourceBlock(launcher, "function kuroPatchBlockFpsTouch", "function kuroPreparePcGameHtml");
+  const context = {};
+  vm.runInNewContext(patchBlock + "; globalThis.patch = kuroPatchBlockFpsTouch;", context);
+  const gameId = "804a2b62-28e5-4e4a-a60e-f6c0386e819b";
+  const html = '<html><head></head><body><div id="scope"></div></body></html>';
+  const patched = context.patch(html, gameId);
+  assert.match(patched, /radial-gradient\\(circle at center,rgba\\(0,0,0,0\\) 0 40vmin,rgba\\(0,0,0,\\.10\\) 40\\.6vmin,rgba\\(0,0,0,\\.58\\) 41vmin\\)/);
+  assert.ok(patched.includes("rgba(255,255,255,.88)"));
+  assert.ok(patched.includes("width:80vmin!important"));
+  assert.equal(context.patch(patched, gameId), patched);
 });
