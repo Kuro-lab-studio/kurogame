@@ -274,7 +274,7 @@ test("Block FPS sniper scope keeps the center transparent and dims only the outs
   const gameId = "804a2b62-28e5-4e4a-a60e-f6c0386e819b";
   const html = '<html><head></head><body><div id="scope"></div></body></html>';
   const patched = context.patch(html, gameId);
-  assert.match(patched, /radial-gradient\\(circle at center,rgba\\(0,0,0,0\\) 0 40vmin,rgba\\(0,0,0,\\.10\\) 40\\.6vmin,rgba\\(0,0,0,\\.58\\) 41vmin\\)/);
+  assert.ok(patched.includes("radial-gradient(circle at center,rgba(0,0,0,0) 0 40vmin,rgba(0,0,0,.10) 40.6vmin,rgba(0,0,0,.58) 41vmin)"));
   assert.ok(patched.includes("rgba(255,255,255,.88)"));
   assert.ok(patched.includes("width:80vmin!important"));
   assert.equal(context.patch(patched, gameId), patched);
