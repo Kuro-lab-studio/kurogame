@@ -218,7 +218,7 @@ test("Studio core injects Three.js for projects using the global THREE namespace
 test("FPS sniper scope overlay cannot block touch controls and mobile ADS can be toggled off", () => {
   const html = readFileSync(new URL("../game-source/published/fps-v23--804a2b62-28e5-4e4a-a60e-f6c0386e819b/index.html", import.meta.url), "utf8");
   const fpsJs = readFileSync(new URL("../game-source/published/fps-v23--804a2b62-28e5-4e4a-a60e-f6c0386e819b/shared.js", import.meta.url), "utf8");
-  assert.match(html, /#scope \\{[^}]*pointer-events:\\s*none/s);
+  assert.ok(html.includes("#scope { position: absolute; inset: 0; pointer-events: none;"));
 
   const toggleBlock = sourceBlock(fpsJs, "function setTouchAds", "function resetTouch");
   const classes = new Set();
@@ -233,7 +233,7 @@ test("FPS sniper scope overlay cannot block touch controls and mobile ADS can be
     setAttribute(name, value) { this.attributes[name] = value; }
   };
   const context = { mouse: { right: false }, $: () => button };
-  vm.runInNewContext(toggleBlock + "\\nglobalThis.setTouchAds = setTouchAds;", context);
+  vm.runInNewContext(toggleBlock + "; globalThis.setTouchAds = setTouchAds;", context);
 
   context.setTouchAds(true);
   assert.equal(context.mouse.right, true);
@@ -246,6 +246,7 @@ test("FPS sniper scope overlay cannot block touch controls and mobile ADS can be
   assert.equal(classes.has("on"), false);
   assert.equal(button.attributes["aria-pressed"], "false");
   assert.equal(button.attributes["aria-label"], "構え");
-  assert.match(fpsJs, /tapBtn\\('tAds', function \\(\\) \\{ setTouchAds\\(!mouse\\.right\\); \\}\\)/);
-  assert.match(fpsJs, /function resetTouch\\(\\) \\{[\\s\\S]*?setTouchAds\\(false\\)/);
+  assert.ok(fpsJs.includes("tapBtn('tAds', function () { setTouchAds(!mouse.right); });"));
+  const resetBlock = sourceBlock(fpsJs, "function resetTouch", "tpad.addEventListener('pointerdown'");
+  assert.ok(resetBlock.includes("setTouchAds(false)"));
 });
