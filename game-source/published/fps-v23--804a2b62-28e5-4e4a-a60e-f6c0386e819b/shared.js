@@ -2811,10 +2811,17 @@ window.KURO_GAMES_PLATFORM="pc";
     setCtrl(s);
   })();
   var tpad = $('tpad'), joyEl = $('joy'), knob = $('joyKnob'), ghost = $('joyGhost'), jid = null, jx0 = 0, jy0 = 0, lid = null, lx = 0, ly = 0, JR = 56;
+  function setTouchAds(active) {
+    mouse.right = !!active;
+    var button = $('tAds');
+    button.classList.toggle('on', mouse.right);
+    button.setAttribute('aria-pressed', mouse.right ? 'true' : 'false');
+    button.setAttribute('aria-label', mouse.right ? '構え解除' : '構え');
+  }
   function resetTouch() {
     jid = null; lid = null; joyEl.hidden = true; ghost.hidden = false; TOUCH.moving = false; TOUCH.mx = TOUCH.my = 0; TOUCH.sprint = false;
-    mouse.down = false; mouse.right = false; keys.Space = false; keys.KeyE = false;
-    ['tAds', 'tSprint', 'tFire', 'tFire2', 'tHook', 'tJump'].forEach(function (id) { $(id).classList.remove('on'); });
+    mouse.down = false; setTouchAds(false); keys.Space = false; keys.KeyE = false;
+    ['tSprint', 'tFire', 'tFire2', 'tHook', 'tJump'].forEach(function (id) { $(id).classList.remove('on'); });
   }
   tpad.addEventListener('pointerdown', function (e) {
     e.preventDefault(); if (state !== 'playing') return;
@@ -2859,7 +2866,7 @@ window.KURO_GAMES_PLATFORM="pc";
   holdBtn('tSb', function () { $('sb').hidden = false; }, function () { $('sb').hidden = true; });
   tapBtn('tReload', function () { startReload(); });
   tapBtn('tWeapon', function () { switchWeapon(P.w + 1); });
-  tapBtn('tAds', function (b) { mouse.right = !mouse.right; b.classList.toggle('on', mouse.right); });
+  tapBtn('tAds', function () { setTouchAds(!mouse.right); });
   tapBtn('tSprint', function (b) { TOUCH.sprint = !TOUCH.sprint; b.classList.toggle('on', TOUCH.sprint); });
   tapBtn('tPause', function () { pauseGame(); });
   tapBtn('tNade', function () { throwNade(); });
