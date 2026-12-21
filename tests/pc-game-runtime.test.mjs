@@ -250,3 +250,17 @@ test("FPS sniper scope overlay cannot block touch controls and mobile ADS can be
   const resetBlock = sourceBlock(fpsJs, "function resetTouch", "tpad.addEventListener('pointerdown'");
   assert.ok(resetBlock.includes("setTouchAds(false)"));
 });
+
+test("published Block FPS receives a scoped mobile sniper touch-layer patch", () => {
+  const patchBlock = sourceBlock(launcher, "function kuroPatchBlockFpsTouch", "function kuroPreparePcGameHtml");
+  const context = {};
+  vm.runInNewContext(patchBlock + "; globalThis.patch = kuroPatchBlockFpsTouch;", context);
+  const gameId = "804a2b62-28e5-4e4a-a60e-f6c0386e819b";
+  const html = '<html><head><style>#scope{position:absolute;inset:0}</style></head><body><div id="scope"></div></body></html>';
+  const patched = context.patch(html, gameId);
+  assert.ok(patched.includes("#scope{pointer-events:none!important}"));
+  assert.equal((patched.match(/kuro-fps-sniper-touch-fix/g) || []).length, 1);
+  assert.equal(context.patch(patched, gameId), patched);
+  assert.equal(context.patch(html, "another-game-id"), html);
+  assert.ok(launcher.includes("selectedGameHtml=kuroPatchBlockFpsTouch(selectedGameHtml,id);"));
+});
