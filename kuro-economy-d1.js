@@ -398,6 +398,8 @@ async function handleAdmin(action, body, db, user) {
     };
   }
 
+  // KURO COIN admin totals and recent transactions must come from the authoritative
+  // Cloudflare D1 store. Do not let the legacy Supabase points summary gate this read.
   if (action === "get_coin_economy") {
     const [balances, totals, rewards, ledger, games] = await Promise.all([
       db.prepare("SELECT COALESCE(SUM(balance),0) AS total_balance, COUNT(*) AS funded_users FROM kuro_coin_balances WHERE balance > 0").first(),
