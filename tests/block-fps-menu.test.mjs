@@ -62,6 +62,7 @@ test("lobby actions are serialized and their buttons are restored", async () => 
   const block = sourceBlock(js, "var lobbyActionBusy = false;", "function setLobbyConnected(connected) {");
   const ids = ["btnQuick", "btnJoin", "btnCreate", "crOk", "btnRefresh", "rmStart", "rmLeave", "roomRow"];
   const elements = Object.fromEntries(ids.map(id => [id, { disabled: false }]));
+  elements.rmStart.disabled = true;
   const context = {
     $: id => elements[id],
     setMsg: () => {}
@@ -86,7 +87,9 @@ test("lobby actions are serialized and their buttons are restored", async () => 
 
   finishFirst();
   assert.equal(await first, true);
-  for (const id of ids) assert.equal(elements[id].disabled, false, id + " should be enabled again");
+  for (const id of ids) {
+    assert.equal(elements[id].disabled, id === "rmStart", id + " should restore its original disabled state");
+  }
 });
 
 test("reopening the online lobby refreshes room availability and join errors remain visible", () => {
