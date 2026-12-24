@@ -178,23 +178,25 @@ test("Three.js global runtime is injected before FPS code executes", () => {
   const html = '<!doctype html><html><head><style>body{margin:0}</style></head><body><canvas id="c"></canvas></body></html>';
   const gameJs = "if (typeof THREE === 'undefined') throw new Error('missing'); new THREE.WebGLRenderer();";
   const result = context.ensureThreeRuntime(html, gameJs);
-  const scriptPosition = result.indexOf("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js");
+  const scriptPosition = result.indexOf("https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js");
   assert.ok(scriptPosition >= 0, "Three.js CDN script should be injected");
   assert.ok(scriptPosition < result.indexOf("</head>"), "Three.js must load in the head before game scripts");
   assert.ok(result.indexOf("<style>") < scriptPosition, "Existing head markup must be preserved");
   const duplicateCheck = context.ensureThreeRuntime(result, gameJs);
-  assert.equal((duplicateCheck.match(/three@0\.160\.0\/build\/three\.min\.js/g) || []).length, 1);
+  assert.equal((duplicateCheck.match(/three@0\.149\.0\/build\/three\.min\.js/g) || []).length, 1);
   assert.equal(context.ensureThreeRuntime(html, "console.log('plain game');"), html);
 });
 
 test("FPS runtime and editor previews receive Three.js and Pointer Lock permissions", () => {
   assert.match(launcher, /allow-scripts allow-forms allow-modals allow-pointer-lock/);
-  assert.match(launcher, /autoplay; fullscreen; pointer-lock/);
+  assert.match(launcher, /allow="autoplay; fullscreen"/);
+  assert.doesNotMatch(launcher, /allow="autoplay; fullscreen; pointer-lock"/);
   assert.match(studioPage, /sandbox="allow-scripts allow-modals allow-pointer-lock"/);
-  assert.match(studioPage, /allow="autoplay; fullscreen; pointer-lock"/);
+  assert.match(studioPage, /allow="autoplay; fullscreen"/);
+  assert.doesNotMatch(studioPage, /allow="autoplay; fullscreen; pointer-lock"/);
   const publishedHtml = readFileSync(new URL("../game-source/published/fps-v23--804a2b62-28e5-4e4a-a60e-f6c0386e819b/index.html", import.meta.url), "utf8");
   const fpsJs = readFileSync(new URL("../game-source/published/fps-v23--804a2b62-28e5-4e4a-a60e-f6c0386e819b/shared.js", import.meta.url), "utf8");
-  assert.match(publishedHtml, /three@0\.160\.0\/build\/three\.min\.js/);
+  assert.match(publishedHtml, /three@0\.149\.0\/build\/three\.min\.js/);
   assert.match(fpsJs, /new THREE\.WebGLRenderer/);
   assert.match(fpsJs, /requestPointerLock/);
 });
