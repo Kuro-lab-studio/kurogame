@@ -2903,11 +2903,33 @@ window.KURO_GAMES_PLATFORM="pc";
     playersOff: null, messageOff: null, closedOff: null, rooms: []
   };
   var FPS_GAME_ID = '804a2b62-28e5-4e4a-a60e-f6c0386e819b';
-  var MENU_TEXT = $('ovText').textContent, SCRS = ['scrConnect', 'scrMain', 'scrCreate', 'scrRoom'];
+  var MENU_TEXT = $('ovText').textContent, SCRS = ['scrMain', 'scrRoom'];
   function setMsg(id, t) { $(id).textContent = t || ''; }
-  function lobbyScr(n) { for (var i = 0; i < SCRS.length; i++) $(SCRS[i]).hidden = SCRS[i] !== n; }
-  function showLobby(scr) { overlay.hidden = true; $('lobby').hidden = false; hud.hidden = true; state = 'menu'; unlockPointer(); mouse.down = false; mouse.right = false; lobbyScr(scr); }
-  function backToMenu() { void netLeaveRoom(); $('lobby').hidden = true; state = 'menu'; showOverlay('menu', 'ブロックFPS', MENU_TEXT, best > 0 ? 'ハイスコア ' + best : '', 'ゲーム開始'); }
+  function setLobbyConnected(connected) {
+    connected = !!connected;
+    $('connectBadge').className = connected ? 'tag' : 'tag play';
+    $('connectBadge').textContent = connected ? '接続済み' : '未接続';
+    $('connectText').textContent = connected
+      ? 'KUROアカウントでログイン中です。ルームを選んで対戦できます。'
+      : 'KUROアカウントでログインすると、ルーム作成やオンライン対戦が利用できます。';
+    $('mainName').textContent = connected ? NET.name : 'KUROアカウント未接続';
+    $('lbConnect').textContent = connected ? 'アカウントを再確認' : 'アカウントを接続';
+    $('onlineActions').hidden = !connected;
+  }
+  function lobbyScr(n) {
+    var screen = SCRS.indexOf(n) >= 0 ? n : 'scrMain';
+    for (var i = 0; i < SCRS.length; i++) $(SCRS[i]).hidden = SCRS[i] !== screen;
+  }
+  function showLobby(scr) {
+    overlay.hidden = true; $('lobby').hidden = false; hud.hidden = true; state = 'menu';
+    unlockPointer(); mouse.down = false; mouse.right = false;
+    lobbyScr(scr || 'scrMain');
+    if (!scr || scr !== 'scrRoom') setLobbyConnected(!!NET.id);
+  }
+  function backToMenu() {
+    void netLeaveRoom(); $('lobby').hidden = true; state = 'menu';
+    showOverlay('menu', 'ブロックFPS', MENU_TEXT, best > 0 ? 'ハイスコア ' + best : '', 'ソロで遊ぶ');
+  }
   function netSafeSend(type, data) {
     if (!NET.connection || typeof NET.connection.send !== 'function') return;
     try {
@@ -3179,6 +3201,8 @@ window.KURO_GAMES_PLATFORM="pc";
     setMsg('mainMsg', 'ルームを作成しています…');
     try {
       var connection = await window.KuroGames.multiplayer.createRoom({ maxPlayers: maxPlayers || 8 });
+      $('crPanel').hidden = true;
+      $('btnCreate').setAttribute('aria-expanded', 'false');
       netAttachRoom(connection);
       lobbyScr('scrRoom');
     } catch (error) {
@@ -3230,7 +3254,8 @@ window.KURO_GAMES_PLATFORM="pc";
       // Do not block here on a stale client-side get_config cache.
       $('mainName').textContent = NET.name;
       try { localStorage.setItem('bfps-net', JSON.stringify({ n: NET.name })); } catch (e) {}
-      lobbyScr('scrMain');
+      setLobbyConnected(true);
+      setMsg('lbMsg', 'KUROアカウントに接続しました。');
       showLobby('scrMain');
       await netRefreshRooms();
     } catch (error) {
@@ -3289,30 +3314,47 @@ window.KURO_GAMES_PLATFORM="pc";
     });
   }
 
-  // --- Online lobby controls ---
+  // --- Unified online lobby controls ---
   $('goNet').addEventListener('click', function () {
     initAudio();
-    if (NET.connection) showLobby('scrMain');
-    else showLobby('scrConnect');
+    showLobby('scrMain');
   });
   try { var savedNet = JSON.parse(localStorage.getItem('bfps-net') || '{}'); if (savedNet.n) NET.name = savedNet.n; } catch (e) {}
   $('lbConnect').addEventListener('click', function () { void netConnect(); });
   $('lbBack').addEventListener('click', backToMenu);
-  $('btnDisc').addEventListener('click', function () { void netLeaveRoom(); backToMenu(); });
+  $('btnDisc').addEventListener('click', backToMenu);
   $('btnQuick').addEventListener('click', function () { void netQuickMatch(); });
-  $('btnCreate').addEventListener('click', function () { setMsg('mainMsg', ''); lobbyScr('scrCreate'); });
-  $('crBack').addEventListener('click', function () { lobbyScr('scrMain'); });
+  $('btnCreate').addEventListener('click', function () {
+    var panel = $('crPanel');
+    panel.hidden = !panel.hidden;
+    $('btnCreate').setAttribute('aria-expanded', String(!panel.hidden));
+    setMsg('mainMsg', '');
+    if (!panel.hidden) $('crMax').focus();
+  });
+  $('crBack').addEventListener('click', function () {
+    $('crPanel').hidden = true;
+    $('btnCreate').setAttribute('aria-expanded', 'false');
+  });
   $('crOk').addEventListener('click', function () { void netCreateRoom(+$('crMax').value); });
   $('btnJoin').addEventListener('click', function () {
     var code = $('jcCode').value.trim().toUpperCase();
     if (code) void netJoinRoom(code);
+    else { $('jcCode').focus(); setMsg('mainMsg', '6文字のルームコードを入力してください。'); }
+  });
+  $('jcCode').addEventListener('input', function () {
+    $('jcCode').value = $('jcCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  });
+  $('jcCode').addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') { event.preventDefault(); $('btnJoin').click(); }
   });
   $('btnRefresh').addEventListener('click', function () { void netRefreshRooms(); });
   $('rmStart').addEventListener('click', function () { void netHostStartGame(); });
   $('rmLeave').addEventListener('click', function () {
-    void netLeaveRoom().then(function () { lobbyScr('scrMain'); void netRefreshRooms(); });
+    void netLeaveRoom().then(function () { lobbyScr('scrMain'); setLobbyConnected(!!NET.id); void netRefreshRooms(); });
   });
-  $('leaveNet').addEventListener('click', function () { void netLeaveRoom().then(function () { showLobby('scrMain'); void netRefreshRooms(); }); });
+  $('leaveNet').addEventListener('click', function () {
+    void netLeaveRoom().then(function () { showLobby('scrMain'); void netRefreshRooms(); });
+  });
 
   /* ---------- waves & loop ---------- */
   function waves(dt) {
@@ -3417,6 +3459,7 @@ window.KURO_GAMES_PLATFORM="pc";
     ovMode = mode;
     $('diffWrap').style.display = mode === 'paused' ? 'none' : '';
     $('meta').hidden = mode === 'paused';
+    $('soloSettings').hidden = mode === 'paused';
     $('leaveNet').hidden = !(NET.on && mode === 'paused'); $('goNet').hidden = (mode === 'paused');
     $('ovTitle').textContent = title; $('ovText').textContent = text; $('ovStats').textContent = stats; $('go').textContent = btn;
     overlay.hidden = false; overlay.scrollTop = 0; overlay.querySelector('.card').scrollTop = 0;
