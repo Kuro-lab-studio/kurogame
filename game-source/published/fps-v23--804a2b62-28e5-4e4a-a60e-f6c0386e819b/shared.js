@@ -2905,6 +2905,21 @@ window.KURO_GAMES_PLATFORM="pc";
   var FPS_GAME_ID = '804a2b62-28e5-4e4a-a60e-f6c0386e819b';
   var MENU_TEXT = $('ovText').textContent, SCRS = ['scrMain', 'scrRoom'];
   function setMsg(id, t) { $(id).textContent = t || ''; }
+  var lobbyActionBusy = false;
+  function runLobbyAction(action, trigger) {
+    if (lobbyActionBusy) return Promise.resolve(false);
+    lobbyActionBusy = true;
+    var controls = ['btnQuick', 'btnJoin', 'btnCreate', 'crOk', 'btnRefresh'].map($);
+    if (trigger && controls.indexOf(trigger) < 0) controls.push(trigger);
+    controls.forEach(function (button) { if (button) button.disabled = true; });
+    return Promise.resolve().then(action).then(function () { return true; }).catch(function (error) {
+      setMsg('mainMsg', error && error.message || '操作を完了できませんでした。');
+      return false;
+    }).finally(function () {
+      lobbyActionBusy = false;
+      controls.forEach(function (button) { if (button) button.disabled = false; });
+    });
+  }
   function setLobbyConnected(connected) {
     connected = !!connected;
     $('connectBadge').className = connected ? 'tag' : 'tag play';
@@ -3133,7 +3148,7 @@ window.KURO_GAMES_PLATFORM="pc";
       row.appendChild(el2('span', '', String(r.player_count || r.n || 0) + ' / ' + String(r.max_players || r.max || 0)));
       row.appendChild(el2('span', 'tag', code));
       var b = el2('button', 'btn sub2', '参加'); b.type = 'button'; b.style.padding = '5px 14px';
-      b.addEventListener('click', function () { void netJoinRoom(code); });
+      b.addEventListener('click', function () { void runLobbyAction(function () { return netJoinRoom(code); }, b); });
       row.appendChild(b); box.appendChild(row);
     });
     if (!box.children.length) box.appendChild(el2('div', 'note', '現在参加できるルームはありません。'));
@@ -3192,9 +3207,10 @@ window.KURO_GAMES_PLATFORM="pc";
       netAttachRoom(connection);
       lobbyScr('scrRoom');
     } catch (error) {
-      setMsg('mainMsg', error && error.message || 'ルームに参加できませんでした。');
+      var joinErrorText = error && error.message || 'ルームに参加できませんでした。';
       await netRefreshRooms();
       lobbyScr('scrMain');
+      setMsg('mainMsg', joinErrorText);
     }
   }
   async function netCreateRoom(maxPlayers) {
@@ -3318,12 +3334,12 @@ window.KURO_GAMES_PLATFORM="pc";
   $('goNet').addEventListener('click', function () {
     initAudio();
     showLobby('scrMain');
+    if (NET.id) void netRefreshRooms();
   });
   try { var savedNet = JSON.parse(localStorage.getItem('bfps-net') || '{}'); if (savedNet.n) NET.name = savedNet.n; } catch (e) {}
   $('lbConnect').addEventListener('click', function () { void netConnect(); });
-  $('lbBack').addEventListener('click', backToMenu);
   $('btnDisc').addEventListener('click', backToMenu);
-  $('btnQuick').addEventListener('click', function () { void netQuickMatch(); });
+  $('btnQuick').addEventListener('click', function () { void runLobbyAction(function () { return netQuickMatch(); }, $('btnQuick')); });
   $('btnCreate').addEventListener('click', function () {
     var panel = $('crPanel');
     panel.hidden = !panel.hidden;
@@ -3335,10 +3351,10 @@ window.KURO_GAMES_PLATFORM="pc";
     $('crPanel').hidden = true;
     $('btnCreate').setAttribute('aria-expanded', 'false');
   });
-  $('crOk').addEventListener('click', function () { void netCreateRoom(+$('crMax').value); });
+  $('crOk').addEventListener('click', function () { void runLobbyAction(function () { return netCreateRoom(+$('crMax').value); }, $('crOk')); });
   $('btnJoin').addEventListener('click', function () {
     var code = $('jcCode').value.trim().toUpperCase();
-    if (code) void netJoinRoom(code);
+    if (code) void runLobbyAction(function () { return netJoinRoom(code); }, $('btnJoin'));
     else { $('jcCode').focus(); setMsg('mainMsg', '6文字のルームコードを入力してください。'); }
   });
   $('jcCode').addEventListener('input', function () {
