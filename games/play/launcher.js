@@ -733,7 +733,7 @@ async function loadKuroGameRewards(gameId, db){const bar=document.getElementById
   const isSharedWorld3d=id==="d5cb7d40-5c7e-4b41-a2a6-f0db55a87b7d";
   const isBlockFps=id==="804a2b62-28e5-4e4a-a60e-f6c0386e819b";
   if((isSharedWorld3d||isBlockFps)&&!/src=["']\/game-studio\/kurog-online\.js(?:\?|["'])/i.test(selectedGameHtml)){
-   const onlineSdkTag='<script src="/game-studio/kurog-online.js?v=20261130-world-sync1"><\/script>';
+   const onlineSdkTag='<script src="/game-studio/kurog-online.js?v=20261224-fps-online-start-fix1"><\/script>';
    if(/<\/head>/i.test(selectedGameHtml))selectedGameHtml=selectedGameHtml.replace(/<\/head>/i,onlineSdkTag+"</head>");
    else selectedGameHtml=onlineSdkTag+selectedGameHtml;
   }
