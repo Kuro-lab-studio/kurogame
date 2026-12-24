@@ -3220,10 +3220,8 @@ window.KURO_GAMES_PLATFORM="pc";
       }
       NET.id = String(user.id);
       NET.name = String(user.user_metadata && (user.user_metadata.display_name || user.user_metadata.username) || user.email || 'プレイヤー').slice(0, 24);
-      if (!config || !config.features || config.features.multiplayer !== true) {
-        setMsg('lbMsg', 'このゲームではオンライン対戦が有効になっていません。');
-        return;
-      }
+      // The authenticated D1 room Worker is the source of truth for multiplayer access.
+      // Do not block here on a stale client-side get_config cache.
       $('mainName').textContent = NET.name;
       try { localStorage.setItem('bfps-net', JSON.stringify({ n: NET.name })); } catch (e) {}
       lobbyScr('scrMain');
