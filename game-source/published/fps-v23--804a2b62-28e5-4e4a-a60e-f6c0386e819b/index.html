@@ -509,6 +509,35 @@ body.touch #pickHint { bottom: 186px; }
   .lobby-card .scr{gap:10px}
   #roomList{max-height:130px}
 }
+
+/* Main menu / pause menu alignment */
+#overlay{z-index:6}
+.menu-card{max-width:680px;gap:14px;background:linear-gradient(145deg,rgba(28,34,44,.98),rgba(15,19,26,.98));}
+.menu-card .head{gap:14px}
+.menu-eyebrow{font-size:10px;font-weight:800;letter-spacing:.2em;color:var(--yellow);opacity:.9}
+.menu-mode{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,.72fr);align-items:center;gap:16px;padding:14px;border:2px solid rgba(246,244,238,.24);border-left:5px solid var(--yellow);background:rgba(255,255,255,.045)}
+.menu-mode-copy{min-width:0}
+.menu-mode-copy strong{display:block;font-family:var(--display);font-size:18px;font-weight:400;margin-top:3px}
+.menu-mode-copy p{font-size:12px;opacity:.78;margin-top:5px;line-height:1.5}
+.menu-mode .mode-picker{min-width:0;letter-spacing:.03em}
+.menu-mode select{width:100%;min-height:44px;padding:8px 10px;border:2px solid rgba(246,244,238,.55);background:#202733;color:var(--paper);font:700 14px var(--body);border-radius:0}
+.menu-mode select:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.menu-actions .btn{min-width:0;min-height:58px}
+.menu-actions .sub2{font-family:var(--body);font-size:15px}
+#returnTitle{background:#262c37;color:var(--paper)}
+#returnTitle:hover{background:#333b49}
+@media(max-width:720px){
+  .menu-card{padding:18px;gap:12px}
+  .menu-mode{grid-template-columns:1fr;gap:10px;padding:12px}
+  .menu-actions{grid-template-columns:1fr}
+  .menu-actions .btn{min-height:52px}
+}
+@media(max-height:560px){
+  .menu-card{max-height:98%;gap:10px;padding:14px}
+  .menu-card .head .noob{transform:scale(.8);transform-origin:left center;margin-right:-8px}
+  .menu-mode{padding:9px 12px}
+}
+
 </style><script>window.KURO_GAMES_PLATFORM="pc";</script><!-- JavaScriptをgame.jsへ分離 --><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><!-- CSSをstyle.cssへ分離 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><!-- CSSをstyle.cssへ分離 --></head><body>
 <title>ブロックFPS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -553,20 +582,23 @@ body.touch #pickHint { bottom: 186px; }
         <div class="noob" aria-hidden="true"><i class="h"></i><i class="al"></i><i class="t"></i><i class="ar"></i><i class="gl"></i><i class="gr"></i></div>
         <h1 id="ovTitle">ブロックFPS</h1>
       </div>
-      <p id="ovText">ヘリからパラシュートで降下し、落ちている銃・パーツ・防具・回復薬を重量制のバックパックに詰めてカスタムしながら、ウェーブを生き残れ。突撃兵・重装兵・狙撃兵、そして5ウェーブごとのボスが襲ってくる。ウェーブを越えるたびに自分を強化しよう。</p>
+      <p id="ovText">ブロックの戦場で戦おう。ソロでウェーブを突破するか、オンラインでほかのプレイヤーと対戦できます。</p>
+      <section class="menu-mode" id="soloModePanel" aria-label="ソロゲームモード">
+        <div class="menu-mode-copy"><div class="lab">SOLO PLAY</div><strong>ゲームモード</strong><p id="modeDesc">ヘリから降下し、装備を集めながら生き残る。</p></div>
+        <label class="fld mode-picker">モードを選択<select id="mode"><option value="drop">降下作戦</option><option value="survival">サバイバル</option><option value="time">タイムアタック（3分）</option><option value="rush">ボスラッシュ</option></select></label>
+      </section>
       <div class="menu-actions">
         <button class="btn menu-primary" id="go" type="button">ソロで遊ぶ</button>
         <button class="btn menu-online" id="goNet" type="button">オンラインで遊ぶ</button>
         <button class="btn sub2" id="leaveNet" type="button" hidden>ロビーへ戻る</button>
+        <button class="btn sub2" id="returnTitle" type="button" hidden>タイトルへ戻る</button>
       </div>
       <div class="stats" id="ovStats"></div>
       <details id="soloSettings" class="menu-settings">
-        <summary>ソロ設定・操作方法</summary>
+        <summary>プロフィール・追加設定・操作方法</summary>
       <div id="meta">
         <div class="stats" id="lvText"></div><div class="bar"><i id="xpFill"></i></div>
         <div class="lrow">
-          <label class="fld">モード(ソロ)<select id="mode"><option value="drop">降下作戦(PUBG風・ヘリから降下)</option><option value="survival">サバイバル</option><option value="time">タイムアタック(3分)</option><option value="rush">ボスラッシュ</option></select></label>
-          
           <label class="fld">武器スキン<select id="skin"></select></label>
         </div>
         <details><summary id="achSum">実績</summary><div id="achList"></div></details>
