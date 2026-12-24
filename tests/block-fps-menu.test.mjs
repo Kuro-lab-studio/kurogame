@@ -60,7 +60,7 @@ test("online account state toggles the authenticated lobby actions", () => {
 
 test("lobby actions are serialized and their buttons are restored", async () => {
   const block = sourceBlock(js, "var lobbyActionBusy = false;", "function setLobbyConnected(connected) {");
-  const ids = ["btnQuick", "btnJoin", "btnCreate", "crOk", "btnRefresh", "roomRow"];
+  const ids = ["btnQuick", "btnJoin", "btnCreate", "crOk", "btnRefresh", "rmStart", "rmLeave", "roomRow"];
   const elements = Object.fromEntries(ids.map(id => [id, { disabled: false }]));
   const context = {
     $: id => elements[id],
