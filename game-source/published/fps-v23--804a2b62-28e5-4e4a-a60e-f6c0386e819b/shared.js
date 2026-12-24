@@ -2911,13 +2911,16 @@ window.KURO_GAMES_PLATFORM="pc";
     lobbyActionBusy = true;
     var controls = ['btnQuick', 'btnJoin', 'btnCreate', 'crOk', 'btnRefresh', 'rmStart', 'rmLeave'].map($);
     if (trigger && controls.indexOf(trigger) < 0) controls.push(trigger);
+    var previousDisabled = controls.map(function (button) { return button ? button.disabled : false; });
     controls.forEach(function (button) { if (button) button.disabled = true; });
     return Promise.resolve().then(action).then(function () { return true; }).catch(function (error) {
       setMsg('mainMsg', error && error.message || '操作を完了できませんでした。');
       return false;
     }).finally(function () {
       lobbyActionBusy = false;
-      controls.forEach(function (button) { if (button) button.disabled = false; });
+      controls.forEach(function (button, index) {
+        if (button) button.disabled = previousDisabled[index];
+      });
     });
   }
   function setLobbyConnected(connected) {
