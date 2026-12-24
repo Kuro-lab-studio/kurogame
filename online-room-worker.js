@@ -7,6 +7,7 @@ import { readKuroAiRuntimeSettings, getKuroAiGameSettings, reserveKuroAiRoom, se
 import { recordKuroAiRuntimeMetric, isKuroAiCircuitOpen } from "./kuro-ai/metrics.mjs";
 
 const UNON_GAME_ID = "faa155cb-2143-4361-9a96-dc759d334e46";
+const BLOCK_FPS_GAME_ID = "804a2b62-28e5-4e4a-a60e-f6c0386e819b";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_MESSAGE_BYTES = 32 * 1024;
 const MAX_PLAYERS = 35;
@@ -1176,6 +1177,62 @@ export class Room {
         // The host client observes this state broadcast and starts via
         // startUnoGame(), which locks the matchmaking room before the DO start.
         return;
+      }
+      if (this.gameId === BLOCK_FPS_GAME_ID) {
+        const data = message.data && typeof message.data === "object" && !Array.isArray(message.data)
+          ? message.data
+          : {};
+        const finite = value => Number.isFinite(Number(value));
+        const vector = value => Array.isArray(value) && value.length === 3 &&
+          value.every(finite) && value.every(item => Math.abs(Number(item)) <= 120);
+        if (eventType === "fps-state") {
+          const valid = ["x", "y", "z", "yaw", "pitch"].every(key => finite(data[key])) &&
+            Math.abs(Number(data.x)) <= 52 && Math.abs(Number(data.z)) <= 52 &&
+            Number(data.y) >= -2 && Number(data.y) <= 20 &&
+            Math.abs(Number(data.yaw)) <= Math.PI * 8 && Math.abs(Number(data.pitch)) <= Math.PI;
+          if (!valid) {
+            this.send(ws, { type: "error", error: "invalid_fps_state" });
+            return;
+          }
+          const now = Date.now();
+          if (Number(player.fpsLastStateAt) && now - player.fpsLastStateAt < 40) return;
+          player.fpsLastStateAt = now;
+          message.data = {
+            x: Number(data.x), y: Number(data.y), z: Number(data.z),
+            yaw: Number(data.yaw), pitch: Number(data.pitch),
+          };
+        } else if (eventType === "fps-shot") {
+          if (!vector(data.a) || !vector(data.b)) {
+            this.send(ws, { type: "error", error: "invalid_fps_shot" });
+            return;
+          }
+          message.data = { a: data.a.map(Number), b: data.b.map(Number) };
+        } else if (eventType === "fps-hit") {
+          const targetId = typeof data.targetId === "string" ? data.targetId : "";
+          const damage = Number(data.damage);
+          const connectedIds = new Set(Array.from(this.sockets.values(), entry => entry.id));
+          if (!targetId || targetId === player.id || !connectedIds.has(targetId) ||
+              !Number.isFinite(damage) || damage < 1 || damage > 100 ||
+              !finite(data.sourceX) || !finite(data.sourceZ) ||
+              Math.abs(Number(data.sourceX)) > 60 || Math.abs(Number(data.sourceZ)) > 60) {
+            this.send(ws, { type: "error", error: "invalid_fps_hit" });
+            return;
+          }
+          message.data = {
+            targetId,
+            damage: Math.round(damage),
+            sourceX: Number(data.sourceX),
+            sourceZ: Number(data.sourceZ),
+          };
+        } else if (eventType === "fps-died") {
+          const killerId = typeof data.killerId === "string" ? data.killerId : "";
+          const connectedIds = new Set(Array.from(this.sockets.values(), entry => entry.id));
+          if (killerId && !connectedIds.has(killerId)) {
+            this.send(ws, { type: "error", error: "invalid_fps_killer" });
+            return;
+          }
+          message.data = { killerId: killerId || null };
+        }
       }
       const item = {
         id: crypto.randomUUID(),
