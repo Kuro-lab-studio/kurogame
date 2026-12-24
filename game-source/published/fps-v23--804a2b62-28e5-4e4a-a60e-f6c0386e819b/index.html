@@ -445,7 +445,71 @@ body.touch #qbar { display: none; }
 #useBar { top: auto; bottom: 84px; } body.touch #useBar { bottom: 146px; } @media (max-width: 860px) { body:not(.touch) #useBar { bottom: 214px; } }
 #pickHint { position: absolute; left: 50%; bottom: 122px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; padding: 3px 10px; background: var(--panel); border: 2px solid var(--yellow); font-size: 12px; font-weight: 700; pointer-events: auto; cursor: pointer; white-space: nowrap; touch-action: none; }
 #pickHint[hidden] { display: none; } #pickHint b { background: var(--yellow); color: var(--ink); padding: 0 6px; font-family: var(--display); }
-body.touch #pickHint { bottom: 186px; }</style><script>window.KURO_GAMES_PLATFORM="pc";</script><!-- JavaScriptをgame.jsへ分離 --><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><!-- CSSをstyle.cssへ分離 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><!-- CSSをstyle.cssへ分離 --></head><body>
+body.touch #pickHint { bottom: 186px; }
+/* Unified Block FPS menu */
+.menu-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 2px}
+.menu-actions .btn{align-self:stretch;min-height:62px;padding:14px 18px;text-align:center}
+.menu-primary{font-size:clamp(18px,3vw,23px)}
+.menu-online{background:#2f7de1;color:#fff;font-size:clamp(18px,3vw,23px);box-shadow:5px 5px 0 #000}
+.menu-online:hover{background:#4a91ed}
+.menu-settings{border:2px solid rgba(246,244,238,.2);background:rgba(255,255,255,.035);padding:0 14px}
+.menu-settings>summary{padding:12px 0;letter-spacing:.02em}
+.menu-settings[open]{padding-bottom:14px}
+.menu-settings #meta{margin-top:8px}
+.lobby-card{max-width:960px;max-height:min(94%,900px);gap:18px}
+.lobby-card .scr{gap:16px}
+.lobby-header,.lobby-section-head,.lobby-create-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lobby-header h2,.room-screen h2{margin:3px 0 5px;font-family:var(--display);font-size:clamp(26px,4vw,38px);font-weight:400}
+.lobby-player{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;opacity:.9}
+.lobby-back{align-self:center;white-space:nowrap}
+.lobby-connect,.lobby-section,.lobby-create,.room-code-panel{border:2px solid rgba(246,244,238,.2);background:rgba(255,255,255,.035);padding:14px}
+.lobby-connect{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.lobby-connect-copy{display:flex;flex-direction:column;gap:4px}
+.lobby-connect-copy span{font-size:12px;opacity:.75}
+.lobby-connect .lrow{align-items:center}
+#onlineActions[hidden],#crPanel[hidden]{display:none!important}
+.quick-match{align-self:stretch;width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:#2f7de1;color:#fff;box-shadow:5px 5px 0 #000;padding:16px 20px}
+.quick-match:hover{background:#4a91ed}
+.quick-match span{font-family:var(--display);font-size:clamp(19px,3vw,26px)}
+.quick-match small{font-family:var(--body);font-size:12px;font-weight:600;opacity:.85}
+.lobby-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:14px}
+.lobby-section{min-width:0;display:flex;flex-direction:column;gap:10px}
+.lobby-section h3{margin:3px 0 0;font-family:var(--display);font-size:20px;font-weight:400}
+.lobby-section-head .btn{align-self:center}
+.lobby-code-row{display:flex;align-items:flex-end;gap:10px}
+.lobby-code-row .fld{min-width:0}
+.lobby-code-row .btn{align-self:flex-end}
+.lobby-create{display:flex;flex-direction:column;gap:12px;padding:12px}
+.lobby-create-head b{font-size:14px}
+#crPanel{display:flex;flex-direction:column;gap:10px}
+#crPanel .fld{max-width:220px}
+#mainMsg{min-height:18px}
+#roomList{max-height:270px}
+#roomList .rm{min-width:0;flex-wrap:wrap}
+#roomList .rm b{white-space:normal}
+.room-screen{min-height:300px}
+.room-code-panel{text-align:center}
+.room-code-panel .code{margin:8px 0}
+.room-status{text-align:center;min-height:22px}
+.room-actions{justify-content:flex-start}
+@media(max-width:720px){
+  .menu-actions{grid-template-columns:1fr}
+  .menu-actions .btn{min-height:54px}
+  .lobby-card{max-height:96%;padding:16px}
+  .lobby-grid{grid-template-columns:1fr}
+  .lobby-connect{align-items:stretch}
+  .lobby-connect .lrow{width:100%}
+  .lobby-connect .lrow .btn{flex:1}
+  .lobby-back{font-size:13px!important;padding:8px 10px!important}
+  .lobby-code-row .btn{padding:10px 14px}
+  .room-actions .btn{flex:1}
+}
+@media(max-height:560px){
+  .lobby-card{max-height:98%;padding:12px;gap:10px}
+  .lobby-card .scr{gap:10px}
+  #roomList{max-height:130px}
+}
+</style><script>window.KURO_GAMES_PLATFORM="pc";</script><!-- JavaScriptをgame.jsへ分離 --><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><!-- CSSをstyle.cssへ分離 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><!-- CSSをstyle.cssへ分離 --></head><body>
 <title>ブロックFPS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -490,7 +554,14 @@ body.touch #pickHint { bottom: 186px; }</style><script>window.KURO_GAMES_PLATFOR
         <h1 id="ovTitle">ブロックFPS</h1>
       </div>
       <p id="ovText">ヘリからパラシュートで降下し、落ちている銃・パーツ・防具・回復薬を重量制のバックパックに詰めてカスタムしながら、ウェーブを生き残れ。突撃兵・重装兵・狙撃兵、そして5ウェーブごとのボスが襲ってくる。ウェーブを越えるたびに自分を強化しよう。</p>
+      <div class="menu-actions">
+        <button class="btn menu-primary" id="go" type="button">ソロで遊ぶ</button>
+        <button class="btn menu-online" id="goNet" type="button">オンラインで遊ぶ</button>
+        <button class="btn sub2" id="leaveNet" type="button" hidden>ロビーへ戻る</button>
+      </div>
       <div class="stats" id="ovStats"></div>
+      <details id="soloSettings" class="menu-settings">
+        <summary>ソロ設定・操作方法</summary>
       <div id="meta">
         <div class="stats" id="lvText"></div><div class="bar"><i id="xpFill"></i></div>
         <div class="lrow">
@@ -543,11 +614,8 @@ body.touch #pickHint { bottom: 186px; }</style><script>window.KURO_GAMES_PLATFOR
         <div><dt><kbd title="一時停止"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 5v14M15.500 5v14"/></svg></kbd></dt><dd>一時停止</dd></div>
       </dl>
       <div class="note">赤いレーザーは狙撃の合図。遮蔽物に隠れれば中断できます。しばらく被弾しないと体力が少し回復します。連続キルでスコア倍率アップ。敵を倒すと体力回復と弾薬が落ちます。ロケットは爆風で自分もダメージを受けるので距離に注意。Escで一時停止。ゲーム中はマウスが画面に完全固定され、動かした分だけ視点が回ります(Escで解除・一時停止)。固定が外れたときは画面をクリックしてください(矢印キーでも視点操作できます)。Fキーでも撃てます。Eキー長押しで立体機動装置のフックを撃ち、狙った場所へ高速で巻き取られます(ガスを消費)。Spaceで離脱ジャンプ。PCのキーボードとマウス向けです。</div></details>
-      <div class="lrow" style="align-items:center">
-        <button class="btn" id="go" type="button">ゲーム開始</button>
-        <button class="btn sub2" id="goNet" type="button">オンライン対戦</button>
-        <button class="btn sub2" id="leaveNet" type="button" hidden>ロビーへ戻る</button>
-      </div>
+      </details>
+
     </div>
   </div>
 
@@ -580,34 +648,84 @@ body.touch #pickHint { bottom: 186px; }</style><script>window.KURO_GAMES_PLATFOR
   <div id="lockGate" hidden><span id="lockGateText">クリックしてマウスを固定</span></div>
 
   <div id="lobby" hidden>
-    <div class="card">
-      <div class="scr" id="scrConnect">
-        <h2>オンライン対戦</h2>
-        <p class="note">KUROアカウントでログインしてオンライン対戦に参加します。アカウントの表示名を使用します。</p>
-        <div class="msg" id="lbMsg"></div>
-        <div class="lrow"><button class="btn" id="lbConnect" type="button">オンラインに接続</button><button class="btn sub2" id="lbBack" type="button">メニューへ戻る</button></div>
+    <div class="card lobby-card">
+      <div class="scr" id="scrMain">
+        <div class="lobby-header">
+          <div>
+            <div class="lab">KUROGAME / MULTIPLAYER</div>
+            <h2>オンラインロビー</h2>
+            <div class="lobby-player"><span class="tag play" id="connectBadge">未接続</span><span id="mainName">KUROアカウント未接続</span></div>
+          </div>
+          <button class="btn sub2 lobby-back" id="btnDisc" type="button">メニューへ戻る</button>
+        </div>
+        <section class="lobby-connect">
+          <div class="lobby-connect-copy">
+            <b>KUROアカウント</b>
+            <span id="connectText">ログインしてオンライン対戦に参加します。</span>
+          </div>
+          <div class="lrow">
+            <button class="btn" id="lbConnect" type="button">アカウントを接続</button>
+            <button class="btn sub2" id="lbBack" type="button">戻る</button>
+          </div>
+          <div class="msg" id="lbMsg" aria-live="polite"></div>
+        </section>
+        <section id="onlineActions" hidden>
+          <button class="btn quick-match" id="btnQuick" type="button">
+            <span>クイックマッチ</span>
+            <small>参加できる対戦ルームを自動で探します</small>
+          </button>
+          <div class="lobby-grid">
+            <section class="lobby-section">
+              <div class="lobby-section-head">
+                <div><div class="lab">MATCH ROOMS</div><h3>ルーム一覧</h3></div>
+                <button class="btn sub2" id="btnRefresh" type="button">更新</button>
+              </div>
+              <div class="rooms" id="roomList"></div>
+            </section>
+            <section class="lobby-section">
+              <div class="lab">JOIN A ROOM</div>
+              <h3>コードで参加</h3>
+              <div class="lobby-code-row">
+                <label class="fld">ルームコード<input id="jcCode" maxlength="6" placeholder="ABC123" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"></label>
+                <button class="btn" id="btnJoin" type="button">参加</button>
+              </div>
+              <div class="lobby-create">
+                <div class="lobby-create-head">
+                  <div><div class="lab">HOST A ROOM</div><b>自分でルームを作る</b></div>
+                  <button class="btn sub2" id="btnCreate" type="button" aria-expanded="false" aria-controls="crPanel">＋ 作成</button>
+                </div>
+                <div id="crPanel" hidden>
+                  <label class="fld">最大参加人数
+                    <select id="crMax"><option>2</option><option>4</option><option selected>8</option><option>12</option><option>16</option></select>
+                  </label>
+                  <div class="lrow">
+                    <button class="btn" id="crOk" type="button">ルームを作成</button>
+                    <button class="btn sub2" id="crBack" type="button">閉じる</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+          <div class="msg" id="mainMsg" aria-live="polite"></div>
+        </section>
       </div>
-      <div class="scr" id="scrMain" hidden>
-        <h2>ロビー</h2>
-        <div class="note">ようこそ、<b id="mainName"></b> さん</div>
-        <div class="lrow"><button class="btn" id="btnQuick" type="button">クイックマッチ</button><button class="btn sub2" id="btnCreate" type="button">部屋を作る</button></div>
-        <div class="lrow"><label class="fld">部屋コードで参加<input id="jcCode" maxlength="6" placeholder="ABC123" style="text-transform:uppercase"></label><button class="btn sub2" id="btnJoin" type="button">参加</button></div>
-        <div class="lrow" style="justify-content:space-between;align-items:center"><div class="big2">部屋一覧</div><button class="btn sub2" id="btnRefresh" type="button">更新</button></div>
-        <div class="rooms" id="roomList"></div>
-        <div class="msg" id="mainMsg"></div>
-        <div class="lrow"><button class="btn sub2" id="btnDisc" type="button">切断してメニューへ</button></div>
-      </div>
-      <div class="scr" id="scrCreate" hidden>
-        <h2>部屋を作る</h2>
-        <div class="lrow"><label class="fld">最大人数<select id="crMax"><option>2</option><option>4</option><option selected>8</option><option>12</option><option>16</option></select></label></div>
-        <div class="lrow"><button class="btn" id="crOk" type="button">作成</button><button class="btn sub2" id="crBack" type="button">戻る</button></div>
-      </div>
-      <div class="scr" id="scrRoom" hidden>
-        <div class="lrow" style="justify-content:space-between;align-items:center"><h2 id="rmName">部屋</h2><span class="tag" id="rmCount"></span></div>
-        <div><div class="lab">部屋コード</div><div class="code" id="rmCode">----</div></div>
-        <div class="msg" id="rmStatus"></div>
+      <div class="scr room-screen" id="scrRoom" hidden>
+        <div class="lobby-section-head">
+          <div><div class="lab">ROOM / WAITING</div><h2 id="rmName">ルーム</h2></div>
+          <span class="tag" id="rmCount"></span>
+        </div>
+        <section class="room-code-panel">
+          <div class="lab">招待コード</div>
+          <div class="code" id="rmCode">------</div>
+          <p class="note">このコードを友達に共有すると、同じルームに参加できます。</p>
+        </section>
+        <div class="room-status msg" id="rmStatus" aria-live="polite"></div>
+        <div class="lab">参加プレイヤー</div>
         <ul class="plist" id="rmPlayers"></ul>
-        <div class="lrow"><button class="btn" id="rmStart" type="button">ゲーム開始</button><button class="btn sub2" id="rmLeave" type="button">退出</button></div>
+        <div class="lrow room-actions">
+          <button class="btn" id="rmStart" type="button">ゲーム開始</button>
+          <button class="btn sub2" id="rmLeave" type="button">ルームを退出</button>
+        </div>
       </div>
     </div>
   </div>
