@@ -99,6 +99,33 @@ header.top.kuro-game-background-legendary{background:linear-gradient(100deg,#4b2
 }
 </style>
 
+
+<style id="kuro-game-fullscreen-style-v1">
+#frameWrap{position:relative}
+#frameWrap:fullscreen,#frameWrap:-webkit-full-screen,#frameWrap.is-pseudo-fullscreen{
+  width:100vw!important;height:100vh!important;height:100dvh!important;
+  max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;
+  overflow:hidden!important;background:#101522!important;box-shadow:none!important;
+  display:grid!important;place-items:center!important;
+}
+#frameWrap:fullscreen .game-frame,#frameWrap:-webkit-full-screen .game-frame,
+#frameWrap.is-pseudo-fullscreen .game-frame{
+  max-width:100vw!important;max-height:100vh!important;max-height:100dvh!important;
+}
+body.kuro-game-fullscreen-open{overflow:hidden!important}
+.game-fullscreen-button{
+  position:absolute;right:12px;bottom:12px;z-index:30;
+  display:grid;place-items:center;width:44px;height:44px;padding:0;
+  border:1px solid #ffffff35;border-radius:11px;
+  background:#101522c9;color:#fff;box-shadow:0 4px 16px #0004;
+  cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.game-fullscreen-button:hover{background:#263650ed;border-color:#ffffff70}
+.game-fullscreen-button:focus-visible{outline:3px solid #7db5ff;outline-offset:3px}
+.game-fullscreen-button svg{display:block;width:21px;height:21px}
+@media(max-width:600px){.game-fullscreen-button{right:10px;bottom:10px;width:42px;height:42px;border-radius:10px}}
+</style>
 </head>
 <body><header class="top"><a class="brand" href="/games/">KURO GAMES</a><span class="game-cosmetic-avatar" id="gameCosmeticAvatar" hidden aria-label="装備中アバター"></span><span class="game-cosmetic-effects" id="gameCosmeticEffects" hidden></span><span class="kuro-play-topbar-level" id="kuroPlayTopLevel" hidden aria-label="プレイヤーレベル"><b id="kuroPlayTopLevelBadge">Lv.1</b><span class="kuro-play-topbar-xp"><small id="kuroPlayTopLevelXp">0 XP</small><i><em id="kuroPlayTopLevelProgress"></em></i></span></span><button class="back game-account-button" id="gameAccountButton" type="button">ログイン / 登録</button><a class="back" href="/games/">← ゲーム一覧へ</a></header>
 <div class="online-auth-backdrop" id="onlineAuthPrompt" hidden>
@@ -132,7 +159,7 @@ header.top.kuro-game-background-legendary{background:linear-gradient(100deg,#4b2
 </div>
 <main class="wrap" id="gamePageWrap"><div class="info" id="gameInfo" hidden><div class="icon" id="gameIcon">🎮</div><div class="copy"><h1 id="gameTitle">読み込み中…</h1></div></div><div class="frame-wrap" id="frameWrap"><div class="state" id="state"><strong>ゲームを読み込んでいます</strong>少しお待ちください。</div></div><div id="kuroGameRewardBar" aria-live="polite" hidden><span id="kuroGameRewardTitle">🪙 ポイント報酬</span><div id="kuroGameRewardList"></div></div><section class="game-description" id="gameDescriptionBox" hidden><p class="game-description-label">ゲーム説明</p><div id="gameDescription"></div></section><p class="hint">このゲームは独立したサンドボックス内で実行されます。</p></main>
 
-<script src="/games/play/launcher.js?v=20261211-signup-email1"></script><script src="/games/recommendations.js?v=20261130-cloudflare-d1-catalog1"></script><script id="kuro-play-topbar-level">
+<script src="/games/play/launcher.js?v=20261224-game-fullscreen1"></script><script src="/games/recommendations.js?v=20261130-cloudflare-d1-catalog1"></script><script id="kuro-play-topbar-level">
 (function(){
  "use strict";
  var host=document.getElementById("kuroPlayTopLevel"),db=window.kuroGamesDB;
