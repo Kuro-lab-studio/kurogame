@@ -776,7 +776,14 @@ async function loadKuroGameRewards(gameId, db){const bar=document.getElementById
   pageWrap.style.maxWidth=Math.min(4200,frameWidth*frameScale+28)+"px";
   kuroGameFrameLayout=()=>{
    const desiredWidth=frameWidth*frameScale;
-    const availableWidth=Math.max(1,Math.min(desiredWidth,Math.max(1,(pageWrap.clientWidth||desiredWidth)-2)));
+   const frameWrap=$("frameWrap");
+   const fullscreenActive=document.fullscreenElement===frameWrap||document.webkitFullscreenElement===frameWrap||!!frameWrap?.classList.contains("is-pseudo-fullscreen");
+   const viewportWidth=Math.max(1,window.innerWidth||document.documentElement.clientWidth||desiredWidth);
+   const viewportHeight=Math.max(1,window.innerHeight||document.documentElement.clientHeight||frameHeight);
+   const fullscreenFitWidth=Math.min(viewportWidth,viewportHeight*frameWidth/frameHeight);
+   const availableWidth=fullscreenActive
+    ?Math.max(1,Math.min(desiredWidth,fullscreenFitWidth))
+    :Math.max(1,Math.min(desiredWidth,Math.max(1,(pageWrap.clientWidth||desiredWidth)-2)));
    const scale=availableWidth/frameWidth;
    frame.style.width=availableWidth+"px";
    frame.style.height=Math.round(frameHeight*scale)+"px";
@@ -787,7 +794,56 @@ async function loadKuroGameRewards(gameId, db){const bar=document.getElementById
   frame.addEventListener("load",()=>{
    startKuroGameActivity(id);
   },{once:true});
-  kuroGameFrame=frame;kuroGameFrameGameId=id;$("frameWrap").replaceChildren(frame);kuroGameFrameLayout();const kuroGameStorageBridge=kuroBuildGameFrameStorageBridge(id);const kuroBridgeScript='<script>window.KURO_GAMES_PLATFORM='+JSON.stringify("pc")+';window.KURO_GUEST_MODE='+guest+';window.KURO_GAMES_ACTIVITY_GAME_ID='+JSON.stringify(id)+';window.KURO_GAMES_SET_ACTIVITY=function(status,opponentType){window.parent.postMessage({type:"kuro-games-activity",gameId:window.KURO_GAMES_ACTIVITY_GAME_ID,status:status,opponentType:opponentType||"unknown"},"*");};document.addEventListener("click",function(event){var control=event.target&&event.target.closest?event.target.closest("button,[role=button],a"):null;if(!control)return;var label=String(control.innerText||control.textContent||"").trim().toLowerCase();if(label.includes("cpu")||label.includes("bot")||label.includes("ボット")||label.includes("コンピューター")||label.includes("コンピュータ")||label.includes("ai対戦")){window.KURO_GAMES_SET_ACTIVITY("playing","bot");return;}if(label.includes("相手を探す")||label.includes("ランダムマッチ")||label.includes("マッチング")||label.includes("オンライン対戦"))window.KURO_GAMES_SET_ACTIVITY("waiting","human");},true);document.addEventListener("change",function(event){var control=event.target;var label=(String(control&&control.value||"")+" "+String(control&&control.selectedOptions&&control.selectedOptions[0]&&control.selectedOptions[0].textContent||"")).toLowerCase();if(label.includes("cpu")||label.includes("bot")||label.includes("ボット")||label.includes("コンピューター")||label.includes("コンピュータ")||label.includes("ai対戦"))window.KURO_GAMES_SET_ACTIVITY("playing","bot");},true);(function(){var previousMode="";function syncOpponentMode(){var cpu=document.getElementById("modeCpuBtn"),pvp=document.getElementById("modePvpBtn"),game=document.getElementById("gameScreen");if(cpu&&pvp&&game&&!game.classList.contains("hidden")){var mode=cpu.classList.contains("bg-blue-500")?"bot":pvp.classList.contains("bg-blue-500")?"human":"";if(mode&&mode!==previousMode){previousMode=mode;window.KURO_GAMES_SET_ACTIVITY("playing",mode);}}var cpuActors=document.querySelector(".cpu-avatar,.cpu-flight,[data-player-type=bot],[data-opponent=bot]");if(cpuActors&&cpuActors.getClientRects().length){if(previousMode!=="bot"){previousMode="bot";window.KURO_GAMES_SET_ACTIVITY("playing","bot");}}}setInterval(syncOpponentMode,1500);})();window.KURO_GAMES_RECORDS_ENABLED=!window.KURO_GUEST_MODE;window.addEventListener("message",event=>{if(event.source===window.parent&&event.data?.type==="kuro-account-auth-state"){window.KURO_GUEST_MODE=!event.data.authenticated;window.KURO_GAMES_RECORDS_ENABLED=!!event.data.authenticated;}});const isKuroAuthCreation=u=>{const s=String(u);if(s.indexOf("/auth/v1/signup")!==-1)return true;try{const x=new URL(s,location.href);return x.pathname.indexOf("/auth/v1/token")!==-1&&x.searchParams.get("grant_type")==="anonymous";}catch(_){return false;}};const needsKuroAccount=u=>{if(!window.KURO_GUEST_MODE)return false;const s=String(u);return ["/rest/v1/game_scores","/rest/v1/game_saves","/rest/v1/game_online_","/rest/v1/werewolf_rooms","/rest/v1/werewolf_chat_messages","/rest/v1/kuro_game_win_events","/rest/v1/rpc/werewolf_join_room","/rest/v1/rpc/werewolf_update_room","/rest/v1/rpc/kuro_join_online_room","/functions/v1/kurogames-online"].some(p=>s.indexOf(p)!==-1);};const nativeFetch=window.fetch.bind(window);window.fetch=function(input,init){const u=typeof input==="string"?input:(input&&input.url)||"";if(isKuroAuthCreation(u)){try{window.parent.postMessage({type:"kuro-online-login-required",action:"signup"},"*");}catch(_){}return Promise.resolve(new Response(JSON.stringify({error:"ゲーム内で匿名KUROアカウントは作成できません。共通アカウント画面からログインしてください。"}),{status:403,headers:{"Content-Type":"application/json"}}));}if(needsKuroAccount(u)){try{window.parent.postMessage({type:"kuro-online-login-required",action:"online"},"*");}catch(_){}return Promise.resolve(new Response(JSON.stringify({error:"オンライン機能にはKUROアカウントへのログインが必要です。"}),{status:401,headers:{"Content-Type":"application/json"}}));}return nativeFetch(input,init);};const NativeWebSocket=window.WebSocket;window.WebSocket=new Proxy(NativeWebSocket,{construct(target,args,newTarget){if(window.KURO_GUEST_MODE&&String(args[0]||"").indexOf(".supabase.co/realtime/v1")!==-1){try{window.parent.postMessage({type:"kuro-online-login-required",action:"realtime"},"*");}catch(_){}throw new Error("KUROアカウントへのログインが必要です。");}return Reflect.construct(target,args,newTarget);}})<\/script>';const kuroTouchInputCompatibility=kuroGameHasTouchInput?'<style id="kuro-touch-input-style">html,body{touch-action:manipulation!important;-webkit-tap-highlight-color:transparent}button,a[href],[role=button],input[type=button],input[type=submit],select{pointer-events:auto!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent}</style>':"";
+  const frameWrap=$("frameWrap");
+  const fullscreenButton=document.createElement("button");
+  fullscreenButton.type="button";
+  fullscreenButton.className="game-fullscreen-button";
+  fullscreenButton.setAttribute("aria-label","全画面表示");
+  fullscreenButton.title="全画面表示";
+  const enterFullscreenIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
+  const exitFullscreenIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3M16 3v3a2 2 0 0 0 2 2h3M21 16h-3a2 2 0 0 0-2 2v3M3 16h3a2 2 0 0 1 2 2v3"/></svg>';
+  const hasNativeFullscreen=()=>document.fullscreenElement===frameWrap||document.webkitFullscreenElement===frameWrap;
+  const syncFullscreenButton=()=>{
+   const active=hasNativeFullscreen()||frameWrap.classList.contains("is-pseudo-fullscreen");
+   fullscreenButton.innerHTML=active?exitFullscreenIcon:enterFullscreenIcon;
+   fullscreenButton.setAttribute("aria-label",active?"全画面表示を終了":"全画面表示");
+   fullscreenButton.title=active?"全画面表示を終了":"全画面表示";
+   if(kuroGameFrameLayout)kuroGameFrameLayout();
+  };
+  const setPseudoFullscreen=active=>{
+   frameWrap.classList.toggle("is-pseudo-fullscreen",!!active);
+   document.body.classList.toggle("kuro-game-fullscreen-open",!!active);
+   syncFullscreenButton();
+  };
+  fullscreenButton.addEventListener("click",async()=>{
+   if(hasNativeFullscreen()){
+    try{
+     if(document.exitFullscreen)await document.exitFullscreen();
+     else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
+    }catch(error){console.warn("KURO GAMES fullscreen exit failed",error);}
+    syncFullscreenButton();
+    return;
+   }
+   if(frameWrap.classList.contains("is-pseudo-fullscreen")){
+    setPseudoFullscreen(false);
+    return;
+   }
+   try{
+    if(frameWrap.requestFullscreen)await frameWrap.requestFullscreen({navigationUI:"hide"});
+    else if(frameWrap.webkitRequestFullscreen)frameWrap.webkitRequestFullscreen();
+    else setPseudoFullscreen(true);
+   }catch(error){
+    console.info("KURO GAMES native fullscreen unavailable; using immersive layout",error?.message||error);
+    setPseudoFullscreen(true);
+   }
+   syncFullscreenButton();
+  });
+  document.addEventListener("fullscreenchange",syncFullscreenButton);
+  document.addEventListener("webkitfullscreenchange",syncFullscreenButton);
+  document.addEventListener("keydown",event=>{
+   if(event.key==="Escape"&&frameWrap.classList.contains("is-pseudo-fullscreen"))setPseudoFullscreen(false);
+  });
+  kuroGameFrame=frame;kuroGameFrameGameId=id;frameWrap.replaceChildren(frame,fullscreenButton);kuroGameFrameLayout();syncFullscreenButton();const kuroGameStorageBridge=kuroBuildGameFrameStorageBridge(id);const kuroBridgeScript='<script>window.KURO_GAMES_PLATFORM='+JSON.stringify("pc")+';window.KURO_GUEST_MODE='+guest+';window.KURO_GAMES_ACTIVITY_GAME_ID='+JSON.stringify(id)+';window.KURO_GAMES_SET_ACTIVITY=function(status,opponentType){window.parent.postMessage({type:"kuro-games-activity",gameId:window.KURO_GAMES_ACTIVITY_GAME_ID,status:status,opponentType:opponentType||"unknown"},"*");};document.addEventListener("click",function(event){var control=event.target&&event.target.closest?event.target.closest("button,[role=button],a"):null;if(!control)return;var label=String(control.innerText||control.textContent||"").trim().toLowerCase();if(label.includes("cpu")||label.includes("bot")||label.includes("ボット")||label.includes("コンピューター")||label.includes("コンピュータ")||label.includes("ai対戦")){window.KURO_GAMES_SET_ACTIVITY("playing","bot");return;}if(label.includes("相手を探す")||label.includes("ランダムマッチ")||label.includes("マッチング")||label.includes("オンライン対戦"))window.KURO_GAMES_SET_ACTIVITY("waiting","human");},true);document.addEventListener("change",function(event){var control=event.target;var label=(String(control&&control.value||"")+" "+String(control&&control.selectedOptions&&control.selectedOptions[0]&&control.selectedOptions[0].textContent||"")).toLowerCase();if(label.includes("cpu")||label.includes("bot")||label.includes("ボット")||label.includes("コンピューター")||label.includes("コンピュータ")||label.includes("ai対戦"))window.KURO_GAMES_SET_ACTIVITY("playing","bot");},true);(function(){var previousMode="";function syncOpponentMode(){var cpu=document.getElementById("modeCpuBtn"),pvp=document.getElementById("modePvpBtn"),game=document.getElementById("gameScreen");if(cpu&&pvp&&game&&!game.classList.contains("hidden")){var mode=cpu.classList.contains("bg-blue-500")?"bot":pvp.classList.contains("bg-blue-500")?"human":"";if(mode&&mode!==previousMode){previousMode=mode;window.KURO_GAMES_SET_ACTIVITY("playing",mode);}}var cpuActors=document.querySelector(".cpu-avatar,.cpu-flight,[data-player-type=bot],[data-opponent=bot]");if(cpuActors&&cpuActors.getClientRects().length){if(previousMode!=="bot"){previousMode="bot";window.KURO_GAMES_SET_ACTIVITY("playing","bot");}}}setInterval(syncOpponentMode,1500);})();window.KURO_GAMES_RECORDS_ENABLED=!window.KURO_GUEST_MODE;window.addEventListener("message",event=>{if(event.source===window.parent&&event.data?.type==="kuro-account-auth-state"){window.KURO_GUEST_MODE=!event.data.authenticated;window.KURO_GAMES_RECORDS_ENABLED=!!event.data.authenticated;}});const isKuroAuthCreation=u=>{const s=String(u);if(s.indexOf("/auth/v1/signup")!==-1)return true;try{const x=new URL(s,location.href);return x.pathname.indexOf("/auth/v1/token")!==-1&&x.searchParams.get("grant_type")==="anonymous";}catch(_){return false;}};const needsKuroAccount=u=>{if(!window.KURO_GUEST_MODE)return false;const s=String(u);return ["/rest/v1/game_scores","/rest/v1/game_saves","/rest/v1/game_online_","/rest/v1/werewolf_rooms","/rest/v1/werewolf_chat_messages","/rest/v1/kuro_game_win_events","/rest/v1/rpc/werewolf_join_room","/rest/v1/rpc/werewolf_update_room","/rest/v1/rpc/kuro_join_online_room","/functions/v1/kurogames-online"].some(p=>s.indexOf(p)!==-1);};const nativeFetch=window.fetch.bind(window);window.fetch=function(input,init){const u=typeof input==="string"?input:(input&&input.url)||"";if(isKuroAuthCreation(u)){try{window.parent.postMessage({type:"kuro-online-login-required",action:"signup"},"*");}catch(_){}return Promise.resolve(new Response(JSON.stringify({error:"ゲーム内で匿名KUROアカウントは作成できません。共通アカウント画面からログインしてください。"}),{status:403,headers:{"Content-Type":"application/json"}}));}if(needsKuroAccount(u)){try{window.parent.postMessage({type:"kuro-online-login-required",action:"online"},"*");}catch(_){}return Promise.resolve(new Response(JSON.stringify({error:"オンライン機能にはKUROアカウントへのログインが必要です。"}),{status:401,headers:{"Content-Type":"application/json"}}));}return nativeFetch(input,init);};const NativeWebSocket=window.WebSocket;window.WebSocket=new Proxy(NativeWebSocket,{construct(target,args,newTarget){if(window.KURO_GUEST_MODE&&String(args[0]||"").indexOf(".supabase.co/realtime/v1")!==-1){try{window.parent.postMessage({type:"kuro-online-login-required",action:"realtime"},"*");}catch(_){}throw new Error("KUROアカウントへのログインが必要です。");}return Reflect.construct(target,args,newTarget);}})<\/script>';const kuroTouchInputCompatibility=kuroGameHasTouchInput?'<style id="kuro-touch-input-style">html,body{touch-action:manipulation!important;-webkit-tap-highlight-color:transparent}button,a[href],[role=button],input[type=button],input[type=submit],select{pointer-events:auto!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent}</style>':"";
   const htmlWithBridge=kuroInsertGameRuntimeMarkup(selectedGameHtml,kuroGameStorageBridge+kuroBridgeScript+kuroTouchInputCompatibility+kuroBuildD1AiOpponentRuntime(id));
   frame.srcdoc=htmlWithBridge;};
   const session=await getKuroGameAuthSession();launchGame(!session||!!session.user?.is_anonymous);
