@@ -1575,15 +1575,6 @@ window.KURO_GAMES_PLATFORM="pc";
     setT($('supText'), RUN.gauge >= 100 ? key + '空爆 準備完了' : (drone ? 'ドローン稼働中 ' + Math.ceil(drone.life) + '秒' : (RUN.gauge >= 50 ? key + 'ドローン使用可' : '支援ゲージ')));
     $('supFill').style.width = RUN.gauge + '%';
   }
-  function updateModeDescription() {
-    var descriptions = {
-      drop: 'ヘリから降下し、装備を集めながら生き残る。',
-      survival: '敵のウェーブを次々に突破し、自己ベストを更新する。',
-      time: '3分以内にできるだけ多くの敵を倒してスコアを稼ぐ。',
-      rush: '強力なボスが次々に登場する高難度モード。'
-    };
-    $('modeDesc').textContent = descriptions[$('mode').value] || descriptions.drop;
-  }
   function drawMenu() {
     var li = levelInfo(PROF.xp);
     $('lvText').textContent = 'Lv.' + li.lv + ' ' + titleOf(li.lv) + '  (次まで ' + (li.need - li.cur) + ' XP)';
@@ -1595,7 +1586,7 @@ window.KURO_GAMES_PLATFORM="pc";
       });
       sel.value = PROF[pair[0]]; if (!sel.value) sel.value = pair[1][0][0];
     });
-    $('mode').value = PROF.mode; if (!$('mode').value) $('mode').value = 'drop'; updateModeDescription();
+    $('mode').value = PROF.mode; if (!$('mode').value) $('mode').value = 'drop';
     var got = 0, box = $('achList'); box.textContent = '';
     ACH.forEach(function (a) { var g = !!PROF.ach[a[0]]; if (g) got++; box.appendChild(el2('div', g ? 'got' : '', (g ? '★ ' : '☆ ') + a[1])); });
     $('achSum').textContent = '実績 ' + got + ' / ' + ACH.length + '  ・  通算撃破 ' + PROF.kills;
@@ -2949,25 +2940,12 @@ window.KURO_GAMES_PLATFORM="pc";
   }
   function showLobby(scr) {
     overlay.hidden = true; $('lobby').hidden = false; hud.hidden = true; state = 'menu';
-    $('upg').hidden = true; $('bag').hidden = true; $('touch').hidden = true;
     unlockPointer(); mouse.down = false; mouse.right = false;
     lobbyScr(scr || 'scrMain');
     if (!scr || scr !== 'scrRoom') setLobbyConnected(!!NET.id);
   }
-  async function backToMenu() {
-    $('lobby').hidden = true;
-    await netLeaveRoom();
-    hud.hidden = true; state = 'menu';
-    showOverlay('menu', 'ブロックFPS', MENU_TEXT, best > 0 ? 'ハイスコア ' + best : '', 'ソロで遊ぶ');
-  }
-  async function returnToTitle() {
-    await netLeaveRoom();
-    keys = {}; mouse.down = false; mouse.right = false;
-    resetTouch(); unlockPointer();
-    $('bag').hidden = true; $('upg').hidden = true; $('sb').hidden = true;
-    $('touch').hidden = true; $('lobby').hidden = true; $('hud').hidden = true;
-    $('scope').hidden = true;
-    state = 'menu';
+  function backToMenu() {
+    void netLeaveRoom(); $('lobby').hidden = true; state = 'menu';
     showOverlay('menu', 'ブロックFPS', MENU_TEXT, best > 0 ? 'ハイスコア ' + best : '', 'ソロで遊ぶ');
   }
   function netSafeSend(type, data) {
@@ -3507,15 +3485,12 @@ window.KURO_GAMES_PLATFORM="pc";
     $('diffWrap').style.display = mode === 'paused' ? 'none' : '';
     $('meta').hidden = mode === 'paused';
     $('soloSettings').hidden = mode === 'paused';
-    $('soloModePanel').hidden = mode === 'paused';
     $('leaveNet').hidden = !(NET.on && mode === 'paused'); $('goNet').hidden = (mode === 'paused');
-    $('returnTitle').hidden = !((mode === 'paused' && !NET.on) || mode === 'over');
     $('ovTitle').textContent = title; $('ovText').textContent = text; $('ovStats').textContent = stats; $('go').textContent = btn;
     overlay.hidden = false; overlay.scrollTop = 0; overlay.querySelector('.card').scrollTop = 0;
   }
   function startGame() {
     initAudio(); resetGame();
-    $('lobby').hidden = true;
     state = 'playing'; overlay.hidden = true; hud.hidden = false;
     steerArmed = false; thirdPerson = false; camera.fov = 75; camera.updateProjectionMatrix(); shownW = -1;
     startRun(); lockPointer(); last = performance.now();
@@ -3549,18 +3524,10 @@ window.KURO_GAMES_PLATFORM="pc";
   $('lockGate').addEventListener('click', function () { lockPointer(); });
   document.addEventListener('pointerlockerror', function () { $('lockGateText').textContent = 'マウスを固定できません。ブラウザでこのファイルを直接開いてください(クリックで再試行)'; });
   document.addEventListener('pointerlockchange', function () { if (document.pointerLockElement === canvas) $('lockGateText').textContent = GATE_TXT; });
-  ['mode', 'skin'].forEach(function (id) { $(id).addEventListener('change', function () { PROF[id] = this.value; saveProf(); if (id === 'skin') applySkin(); if (id === 'mode') updateModeDescription(); }); });
+  ['mode', 'skin'].forEach(function (id) { $(id).addEventListener('change', function () { PROF[id] = this.value; saveProf(); if (id === 'skin') applySkin(); }); });
   drawMenu(); applySkin();
   $('diff').addEventListener('change', function () { try { localStorage.setItem('blockfps-diff', this.value); } catch (e) {} });
-  $('go').addEventListener('click', async function () {
-    if (this.disabled) return;
-    this.disabled = true;
-    try {
-      if (ovMode === 'paused') resumeGame();
-      else { await netLeaveRoom(); startGame(); }
-    } finally { this.disabled = false; }
-  });
-  $('returnTitle').addEventListener('click', function () { void returnToTitle(); });
+  $('go').addEventListener('click', function () { if (ovMode === 'paused') resumeGame(); else { netLeaveRoom(); startGame(); } });
 
   document.addEventListener('pointerlockchange', function () {
     if (document.pointerLockElement === canvas) { lockGranted = true; if (state === 'paused') resumeGame(); }
