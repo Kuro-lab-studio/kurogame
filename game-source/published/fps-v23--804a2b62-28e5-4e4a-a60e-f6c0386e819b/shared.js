@@ -2909,7 +2909,7 @@ window.KURO_GAMES_PLATFORM="pc";
   function runLobbyAction(action, trigger) {
     if (lobbyActionBusy) return Promise.resolve(false);
     lobbyActionBusy = true;
-    var controls = ['btnQuick', 'btnJoin', 'btnCreate', 'crOk', 'btnRefresh'].map($);
+    var controls = ['btnQuick', 'btnJoin', 'btnCreate', 'crOk', 'btnRefresh', 'rmStart', 'rmLeave'].map($);
     if (trigger && controls.indexOf(trigger) < 0) controls.push(trigger);
     controls.forEach(function (button) { if (button) button.disabled = true; });
     return Promise.resolve().then(action).then(function () { return true; }).catch(function (error) {
@@ -3260,6 +3260,8 @@ window.KURO_GAMES_PLATFORM="pc";
       }
       var user = await window.KuroGames.auth.getUser();
       if (!user || !user.id) {
+        NET.id = null;
+        setLobbyConnected(false);
         window.parent.postMessage({ type: 'kuro-online-login-required', action: 'login' }, '*');
         setMsg('lbMsg', 'オンライン対戦にはKUROアカウントへのログインが必要です。');
         return;
@@ -3364,9 +3366,13 @@ window.KURO_GAMES_PLATFORM="pc";
     if (event.key === 'Enter') { event.preventDefault(); $('btnJoin').click(); }
   });
   $('btnRefresh').addEventListener('click', function () { void netRefreshRooms(); });
-  $('rmStart').addEventListener('click', function () { void netHostStartGame(); });
+  $('rmStart').addEventListener('click', function () {
+    void runLobbyAction(function () { return netHostStartGame(); }, $('rmStart'));
+  });
   $('rmLeave').addEventListener('click', function () {
-    void netLeaveRoom().then(function () { lobbyScr('scrMain'); setLobbyConnected(!!NET.id); void netRefreshRooms(); });
+    void runLobbyAction(function () {
+      return netLeaveRoom().then(function () { lobbyScr('scrMain'); setLobbyConnected(!!NET.id); void netRefreshRooms(); });
+    }, $('rmLeave'));
   });
   $('leaveNet').addEventListener('click', function () {
     void netLeaveRoom().then(function () { showLobby('scrMain'); void netRefreshRooms(); });
