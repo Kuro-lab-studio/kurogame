@@ -583,17 +583,15 @@ body.touch #pickHint { bottom: 186px; }</style><script>window.KURO_GAMES_PLATFOR
     <div class="card">
       <div class="scr" id="scrConnect">
         <h2>オンライン対戦</h2>
-        <p class="note">サーバー(server.js)を起動して、そのURLに接続します。</p>
-        <div class="lrow"><label class="fld">なまえ<input id="lbName" maxlength="12" value="player"></label></div>
-        <div class="lrow"><label class="fld">サーバーURL<input id="lbUrl" value="ws://localhost:8080"></label></div>
+        <p class="note">KUROアカウントでログインしてオンライン対戦に参加します。アカウントの表示名を使用します。</p>
         <div class="msg" id="lbMsg"></div>
-        <div class="lrow"><button class="btn" id="lbConnect" type="button">接続</button><button class="btn sub2" id="lbDemo" type="button">デモ(サーバーなし)</button><button class="btn sub2" id="lbBack" type="button">メニューへ戻る</button></div>
+        <div class="lrow"><button class="btn" id="lbConnect" type="button">オンラインに接続</button><button class="btn sub2" id="lbBack" type="button">メニューへ戻る</button></div>
       </div>
       <div class="scr" id="scrMain" hidden>
         <h2>ロビー</h2>
         <div class="note">ようこそ、<b id="mainName"></b> さん</div>
         <div class="lrow"><button class="btn" id="btnQuick" type="button">クイックマッチ</button><button class="btn sub2" id="btnCreate" type="button">部屋を作る</button></div>
-        <div class="lrow"><label class="fld">部屋コードで参加<input id="jcCode" maxlength="4" placeholder="ABCD" style="text-transform:uppercase"></label><button class="btn sub2" id="btnJoin" type="button">参加</button></div>
+        <div class="lrow"><label class="fld">部屋コードで参加<input id="jcCode" maxlength="6" placeholder="ABC123" style="text-transform:uppercase"></label><button class="btn sub2" id="btnJoin" type="button">参加</button></div>
         <div class="lrow" style="justify-content:space-between;align-items:center"><div class="big2">部屋一覧</div><button class="btn sub2" id="btnRefresh" type="button">更新</button></div>
         <div class="rooms" id="roomList"></div>
         <div class="msg" id="mainMsg"></div>
@@ -601,9 +599,7 @@ body.touch #pickHint { bottom: 186px; }</style><script>window.KURO_GAMES_PLATFOR
       </div>
       <div class="scr" id="scrCreate" hidden>
         <h2>部屋を作る</h2>
-        <div class="lrow"><label class="fld">部屋の名前<input id="crName" maxlength="16" placeholder="例: みんなでバトル"></label></div>
-        <div class="lrow"><label class="fld">最大人数<select id="crMax"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
-          <label class="chk"><input type="checkbox" id="crPriv"> 非公開(コードを知る人だけ)</label></div>
+        <div class="lrow"><label class="fld">最大人数<select id="crMax"><option>2</option><option>4</option><option selected>8</option><option>12</option><option>16</option></select></label></div>
         <div class="lrow"><button class="btn" id="crOk" type="button">作成</button><button class="btn sub2" id="crBack" type="button">戻る</button></div>
       </div>
       <div class="scr" id="scrRoom" hidden>
