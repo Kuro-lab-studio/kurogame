@@ -31,7 +31,7 @@ test("Block FPS menu has one online lobby and no obsolete screens or duplicate I
   assert.ok(!ids.includes("scrConnect"), "the separate connection screen should be removed");
   assert.ok(!ids.includes("scrCreate"), "room creation should stay in the lobby");
   assert.ok(!ids.includes("lbBack"), "duplicate back button should be removed");
-  assert.match(js, /var MENU_TEXT = \$('ovText'\)\.textContent, SCRS = \['scrMain', 'scrRoom'\]/);
+  assert.match(js, /var MENU_TEXT = \$\('ovText'\)\.textContent, SCRS = \['scrMain', 'scrRoom'\]/);
   assert.doesNotMatch(js, /\$\('lbBack'\)/);
 });
 
