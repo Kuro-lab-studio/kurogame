@@ -189,7 +189,7 @@ test("Three.js global runtime is injected before FPS code executes", () => {
 
 test("FPS runtime and editor previews receive Three.js and Pointer Lock permissions", () => {
   assert.match(launcher, /allow-scripts allow-forms allow-modals allow-pointer-lock/);
-  assert.match(launcher, /allow="autoplay; fullscreen"/);
+  assert.ok(launcher.includes('frame.setAttribute("allow","autoplay; fullscreen")'));
   assert.doesNotMatch(launcher, /allow="autoplay; fullscreen; pointer-lock"/);
   assert.match(studioPage, /sandbox="allow-scripts allow-modals allow-pointer-lock"/);
   assert.match(studioPage, /allow="autoplay; fullscreen"/);
