@@ -5,6 +5,7 @@ import vm from "node:vm";
 
 const sdk = readFileSync(new URL("../game-studio/kurog-online.js", import.meta.url), "utf8");
 const fps = readFileSync(new URL("../game-source/published/fps-v23--804a2b62-28e5-4e4a-a60e-f6c0386e819b/shared.js", import.meta.url), "utf8");
+const launcher = readFileSync(new URL("../games/play/launcher.js", import.meta.url), "utf8");
 const workerTests = readFileSync(new URL("./online-room-worker.test.mjs", import.meta.url), "utf8");
 
 function block(source, startMarker, endMarker) {
@@ -71,6 +72,10 @@ test("Block FPS clients start when the room durable state changes to playing", (
   assert.ok(handler.includes("message.type === 'room-state-updated'"));
   assert.ok(handler.includes("nextState.phase === 'playing') netStart()"));
   assert.ok(handler.includes("message.type === 'fps-state'"));
+});
+
+test("Block FPS launcher loads the refreshed online SDK cache key", () => {
+  assert.ok(launcher.includes('/game-studio/kurog-online.js?v=20261224-fps-online-start-fix1'));
 });
 
 test("online room worker tests cover host-only state persistence and peer broadcast", () => {
