@@ -68,6 +68,86 @@ function createRoom() {
   };
 }
 
+
+const BLOCK_FPS_GAME_ID = "804a2b62-28e5-4e4a-a60e-f6c0386e819b";
+
+test("Block FPS position events are validated and broadcast to peers", async () => {
+  const fixture = createRoom();
+  fixture.room.loaded = true;
+  fixture.room.gameId = BLOCK_FPS_GAME_ID;
+  const hostMessages = [], peerMessages = [];
+  const hostSocket = { send(payload) { hostMessages.push(JSON.parse(payload)); } };
+  const peerSocket = { send(payload) { peerMessages.push(JSON.parse(payload)); } };
+  const host = { id: "fps-host" };
+  const peer = { id: "fps-peer" };
+  fixture.room.sockets.set(hostSocket, host);
+  fixture.room.sockets.set(peerSocket, peer);
+
+  await fixture.room.onMessage(hostSocket, host, JSON.stringify({
+    type: "message",
+    messageType: "fps-state",
+    data: { x: 12, y: 0, z: -8, yaw: 1.2, pitch: -0.2 },
+  }));
+
+  assert.equal(peerMessages.length, 1);
+  assert.equal(peerMessages[0].type, "message");
+  assert.equal(peerMessages[0].message.type, "fps-state");
+  assert.equal(peerMessages[0].message.from, "fps-host");
+  assert.deepEqual(peerMessages[0].message.data, { x: 12, y: 0, z: -8, yaw: 1.2, pitch: -0.2 });
+});
+
+test("Block FPS rejects out-of-arena position updates", async () => {
+  const fixture = createRoom();
+  fixture.room.loaded = true;
+  fixture.room.gameId = BLOCK_FPS_GAME_ID;
+  const sent = [];
+  const socket = { send(payload) { sent.push(JSON.parse(payload)); } };
+  const player = { id: "fps-player" };
+  fixture.room.sockets.set(socket, player);
+
+  await fixture.room.onMessage(socket, player, JSON.stringify({
+    type: "message",
+    messageType: "fps-state",
+    data: { x: 9999, y: 0, z: 0, yaw: 0, pitch: 0 },
+  }));
+
+  assert.equal(sent[0].type, "error");
+  assert.equal(sent[0].error, "invalid_fps_state");
+});
+
+test("Block FPS only relays bounded damage to a connected room member", async () => {
+  const fixture = createRoom();
+  fixture.room.loaded = true;
+  fixture.room.gameId = BLOCK_FPS_GAME_ID;
+  const attackerMessages = [], targetMessages = [];
+  const attackerSocket = { send(payload) { attackerMessages.push(JSON.parse(payload)); } };
+  const targetSocket = { send(payload) { targetMessages.push(JSON.parse(payload)); } };
+  const attacker = { id: "fps-attacker" };
+  const target = { id: "fps-target" };
+  fixture.room.sockets.set(attackerSocket, attacker);
+  fixture.room.sockets.set(targetSocket, target);
+
+  await fixture.room.onMessage(attackerSocket, attacker, JSON.stringify({
+    type: "message",
+    messageType: "fps-hit",
+    data: { targetId: "fps-target", damage: 120, sourceX: 0, sourceZ: 0 },
+  }));
+  assert.equal(attackerMessages[0].type, "error");
+  assert.equal(attackerMessages[0].error, "invalid_fps_hit");
+  assert.equal(targetMessages.length, 0);
+
+  await fixture.room.onMessage(attackerSocket, attacker, JSON.stringify({
+    type: "message",
+    messageType: "fps-hit",
+    data: { targetId: "fps-target", damage: 45, sourceX: 4, sourceZ: -3 },
+  }));
+  assert.equal(targetMessages[0].type, "message");
+  assert.equal(targetMessages[0].message.type, "fps-hit");
+  assert.deepEqual(targetMessages[0].message.data, {
+    targetId: "fps-target", damage: 45, sourceX: 4, sourceZ: -3,
+  });
+});
+
 test("last socket disconnect schedules a fifteen-minute cleanup alarm", async () => {
   const fixture = createRoom();
   const socket = { send() {} };
