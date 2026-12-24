@@ -3211,7 +3211,13 @@ window.KURO_GAMES_PLATFORM="pc";
     $('lbConnect').disabled = true;
     setMsg('lbMsg', 'KUROアカウントを確認しています…');
     try {
-      var config = await window.KuroGames.init({ gameId: FPS_GAME_ID });
+      try {
+        await window.KuroGames.init({ gameId: FPS_GAME_ID });
+      } catch (configError) {
+        // Room CRUD is authorized directly by the D1 Worker; a stale config endpoint
+        // must not prevent a signed-in player from using the multiplayer service.
+        console.warn('KURO FPS get_config unavailable; continuing with D1 room authorization:', configError);
+      }
       var user = await window.KuroGames.auth.getUser();
       if (!user || !user.id) {
         window.parent.postMessage({ type: 'kuro-online-login-required', action: 'login' }, '*');
