@@ -16,7 +16,7 @@ function sourceBlock(source, startMarker, endMarker) {
 }
 
 test("Block FPS menu has one online lobby and no obsolete screens or duplicate IDs", () => {
-  const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]);
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length, "HTML IDs must be unique");
 
   for (const id of [
@@ -32,7 +32,7 @@ test("Block FPS menu has one online lobby and no obsolete screens or duplicate I
   assert.ok(!ids.includes("scrCreate"), "room creation should stay in the lobby");
   assert.ok(!ids.includes("lbBack"), "duplicate back button should be removed");
   assert.match(js, /var MENU_TEXT = \$('ovText'\)\.textContent, SCRS = \['scrMain', 'scrRoom'\]/);
-  assert.doesNotMatch(js, /\\$\\('lbBack'\\)/);
+  assert.doesNotMatch(js, /\$\('lbBack'\)/);
 });
 
 test("online account state toggles the authenticated lobby actions", () => {
@@ -44,7 +44,7 @@ test("online account state toggles the authenticated lobby actions", () => {
     NET: { name: "Player One" },
     $: id => elements[id]
   };
-  vm.runInNewContext(block + "\\nglobalThis.setLobbyConnected = setLobbyConnected;", context);
+  vm.runInNewContext(block + "\nglobalThis.setLobbyConnected = setLobbyConnected;", context);
 
   context.setLobbyConnected(false);
   assert.equal(elements.connectBadge.textContent, "未接続");
@@ -62,12 +62,11 @@ test("lobby actions are serialized and their buttons are restored", async () => 
   const block = sourceBlock(js, "var lobbyActionBusy = false;", "function setLobbyConnected(connected) {");
   const ids = ["btnQuick", "btnJoin", "btnCreate", "crOk", "btnRefresh", "roomRow"];
   const elements = Object.fromEntries(ids.map(id => [id, { disabled: false }]));
-  const messages = [];
   const context = {
     $: id => elements[id],
-    setMsg: (id, message) => messages.push([id, message])
+    setMsg: () => {}
   };
-  vm.runInNewContext(block + "\\nglobalThis.runLobbyAction = runLobbyAction;", context);
+  vm.runInNewContext(block + "\nglobalThis.runLobbyAction = runLobbyAction;", context);
 
   let finishFirst;
   const first = context.runLobbyAction(
@@ -76,7 +75,7 @@ test("lobby actions are serialized and their buttons are restored", async () => 
   );
   await Promise.resolve();
 
-  for (const id of ["btnQuick", "btnJoin", "btnCreate", "crOk", "btnRefresh", "roomRow"]) {
+  for (const id of ids) {
     assert.equal(elements[id].disabled, true, id + " should be disabled while a room action is active");
   }
 
@@ -91,11 +90,11 @@ test("lobby actions are serialized and their buttons are restored", async () => 
 });
 
 test("reopening the online lobby refreshes room availability and join errors remain visible", () => {
-  assert.match(js, /showLobby\\('scrMain'\\);\\s*if \\(NET\\.id\\) void netRefreshRooms\\(\\);/);
+  assert.match(js, /showLobby\('scrMain'\);\s*if \(NET\.id\) void netRefreshRooms\(\);/);
   assert.match(
     js,
-    /var joinErrorText = error && error\\.message \\|\\| 'ルームに参加できませんでした。';[\\s\\S]*?await netRefreshRooms\\(\\);[\\s\\S]*?setMsg\\('mainMsg', joinErrorText\\);/
+    /var joinErrorText = error && error\.message \|\| 'ルームに参加できませんでした。';[\s\S]*?await netRefreshRooms\(\);[\s\S]*?setMsg\('mainMsg', joinErrorText\);/
   );
-  assert.match(js, /function \\(\\) \\{ void runLobbyAction\\(function \\(\\) \\{ return netQuickMatch\\(\\); \}/);
-  assert.match(js, /return netCreateRoom\\(\\+\\$\\('crMax'\\)\\.value\\)/);
+  assert.match(js, /function \(\) \{ void runLobbyAction\(function \(\) \{ return netQuickMatch\(\); \}/);
+  assert.match(js, /return netCreateRoom\(\+\$\('crMax'\)\.value\)/);
 });
