@@ -220,7 +220,7 @@ function kuroEnsureThreeRuntime(html,gameJs){
  if(!/\bTHREE\s*\./.test(code))return source;
  const hasThreeScript=/<script\b(?=[^>]*\bsrc\s*=\s*["'][^"']*three(?:\.min)?\.js(?:[?#][^"']*)?["'])[^>]*>/i.test(source);
  if(hasThreeScript)return source;
- const tag='<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>';
+ const tag='<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>';
  if(/<\/head>/i.test(source))return source.replace(/<\/head>/i,tag+"</head>");
  if(/<head\b[^>]*>/i.test(source))return source.replace(/<head\b[^>]*>/i,head=>head+tag);
  if(/<html\b[^>]*>/i.test(source))return source.replace(/<html\b[^>]*>/i,root=>root+"<head>"+tag+"</head>");
@@ -706,7 +706,7 @@ window.addEventListener("message", async event => {
  }
 });
 
-async function loadKuroGameRewards(gameId, db){const bar=document.getElementById("kuroGameRewardBar"),list=document.getElementById("kuroGameRewardList");if(!bar||!list)return;try{const {data,error}=await db.from("kuro_public_game_rewards").select("mode,reward_amount,reward_label,reward_type,score_tiers,required_cpu_difficulty").eq("game_id",gameId).eq("enabled",true).gt("reward_amount",0);if(error)throw error;const rows=Array.isArray(data)?data.filter(row=>Number(row.reward_amount)>0):[];if(!rows.length){bar.hidden=true;bar.dataset.visible="false";return;}list.replaceChildren();rows.forEach(row=>{const chip=document.createElement("span");chip.className="kuro-game-reward-chip";const label=String(row.reward_label||"クリア報酬").trim().slice(0,42)||"ゲーム報酬";const txt=document.createElement("span");txt.textContent=label;const amount=document.createElement("strong");amount.textContent="+"+Number(row.reward_amount)+" P";chip.append(txt,amount);list.appendChild(chip);});bar.hidden=false;bar.dataset.visible="true";}catch(error){bar.hidden=true;bar.dataset.visible="false";console.warn("[KURO GAMES rewards] config unavailable",error?.message||error);}}
+async function loadKuroGameRewards(gameId, db){const bar=document.getElementById("kuroGameRewardBar"),list=document.getElementById("kuroGameRewardList");if(!bar||!list)return;try{const {data,error}=await db.from("kuro_public_game_rewards").select("mode,reward_amount,reward_label,reward_type,score_tiers,required_cpu_difficulty").eq("game_id",gameId).eq("enabled",true).gt("reward_amount",0);if(error)throw error;const rows=Array.isArray(data)?data.filter(row=>Number(row.reward_amount)>0):[];if(!rows.length){bar.hidden=true;bar.dataset.visible="false";return;}list.replaceChildren();rows.forEach(row=>{const chip=document.createElement("span");chip.className="kuro-game-reward-chip";const label=String(row.reward_label||"クリア報酬").trim().slice(0,42)||"ゲーム報酬";const txt=document.createElement("span");txt.textContent=label;const amount=document.createElement("strong");amount.textContent="+"+Number(row.reward_amount)+" P";chip.append(txt,amount);list.appendChild(chip);});bar.hidden=false;bar.dataset.visible="true";}catch(error){bar.hidden=true;bar.dataset.visible="false";const message=String(error?.message||error);if(error?.code!=="PGRST205"&&!/kuro_public_game_rewards.*schema cache/i.test(message))console.warn("[KURO GAMES rewards] config unavailable",message);}}
 (async function(){
  const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),id=params.get("id");
  
@@ -765,7 +765,7 @@ async function loadKuroGameRewards(gameId, db){const bar=document.getElementById
   document.documentElement.dataset.kuroGamesPlatform="pc";
   $("gameTitle").textContent=data.title;loadKuroGameRewards(id,db);const gameDescription=String(data.description||"").trim();$("gameDescription").textContent=gameDescription;$("gameDescriptionBox").hidden=!gameDescription;const iconValue=data.icon||"🎮",iconNode=$("gameIcon");if(/^data:image\//i.test(iconValue)||/^https?:\/\//i.test(iconValue)){const img=document.createElement("img");img.src=iconValue;img.alt="";img.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:inherit";iconNode.replaceChildren(img);}else iconNode.textContent=iconValue;$("gameInfo").hidden=false;
   const launchGame=(guest)=>{kuroGameGuestMode=!!guest;
-  const frame=document.createElement("iframe");frame.className="game-frame";frame.title=data.title;frame.setAttribute("sandbox","allow-scripts allow-forms allow-modals allow-pointer-lock");frame.setAttribute("allow","autoplay; fullscreen; pointer-lock");frame.referrerPolicy="no-referrer";
+  const frame=document.createElement("iframe");frame.className="game-frame";frame.title=data.title;frame.setAttribute("sandbox","allow-scripts allow-forms allow-modals allow-pointer-lock");frame.setAttribute("allow","autoplay; fullscreen");frame.referrerPolicy="no-referrer";
   const frameMeta=String(selectedGameHtml||"").match(/<meta\s+name=["']kuro-game-frame["']\s+content=["'](\d{3,4})x(\d{3,4})["'][^>]*>/i);
   const frameWidth=frameMeta?Math.max(240,Math.min(3840,Number(frameMeta[1]))):960;
    const frameHeight=frameMeta?Math.max(160,Math.min(2160,Number(frameMeta[2]))):540;
