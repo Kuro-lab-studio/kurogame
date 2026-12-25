@@ -37,27 +37,28 @@ function fakeDb(name, { failBatch = false, initialProfileIds = [] } = {}) {
   const tombstones = new Map();
   function apply(statement) {
     const sql = statement.sql;
+    const normalizedSql = sql.replace(/\\s+/g, " ").trim();
     const values = statement.values || [];
-    if (/^INSERT INTO profiles/i.test(sql)) {
+    if (/^INSERT INTO profiles/i.test(normalizedSql)) {
       profileRows.set(String(values[0]), { id: String(values[0]) });
-    } else if (/^DELETE FROM profiles WHERE id=\? AND EXISTS/i.test(sql)) {
+    } else if (/^DELETE FROM profiles WHERE id=\\? AND EXISTS/i.test(normalizedSql)) {
       const id = String(values[0]);
       if (Number(tombstones.get(id)?.missing_count || 0) >= 2) profileRows.delete(id);
-    } else if (/^DELETE FROM profiles WHERE id=\?/i.test(sql)) {
+    } else if (/^DELETE FROM profiles WHERE id=\\?/i.test(normalizedSql)) {
       profileRows.delete(String(values[0]));
-    } else if (/^INSERT INTO kuro_profile_sync_tombstones/i.test(sql)) {
+    } else if (/^INSERT INTO kuro_profile_sync_tombstones/i.test(normalizedSql)) {
       const id = String(values[0]);
       const previous = tombstones.get(id);
       tombstones.set(id, previous
         ? { ...previous, missing_count: Math.min(2, previous.missing_count + 1), last_missing_at: String(values[2]) }
         : { id, missing_count: 1, first_missing_at: String(values[1]), last_missing_at: String(values[2]), deleted_at: null });
-    } else if (/^UPDATE kuro_profile_sync_tombstones SET deleted_at/i.test(sql)) {
+    } else if (/^UPDATE kuro_profile_sync_tombstones SET deleted_at/i.test(normalizedSql)) {
       const id = String(values[1]);
       const previous = tombstones.get(id);
       if (previous && previous.missing_count >= 2) {
         tombstones.set(id, { ...previous, deleted_at: previous.deleted_at || String(values[0]) });
       }
-    } else if (/^DELETE FROM kuro_profile_sync_tombstones WHERE id=\?/i.test(sql)) {
+    } else if (/^DELETE FROM kuro_profile_sync_tombstones WHERE id=\\?/i.test(normalizedSql)) {
       tombstones.delete(String(values[0]));
     }
   }
