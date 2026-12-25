@@ -170,6 +170,7 @@ async function cleanupMissingProfiles(db, canonicalIds) {
       deletedAt: row?.deleted_at || null
     }
   ]));
+  const existingIdSet = new Set(existingIds);
   const missingIds = existingIds.filter(id => !canonicalIds.has(id));
   const restoredOrExpiredIds = tombstoneRows
     .filter(row => {
@@ -177,7 +178,8 @@ async function cleanupMissingProfiles(db, canonicalIds) {
       const deletedAt = row?.deleted_at ? Date.parse(row.deleted_at) : NaN;
       const expired = Number.isFinite(deletedAt) &&
         deletedAt < Date.now() - (30 * 24 * 60 * 60 * 1000);
-      return canonicalIds.has(id) || expired;
+      // Keep an old tombstone while a stale projection still exists so it can be removed again.
+      return canonicalIds.has(id) || (expired && !existingIdSet.has(id));
     })
     .map(row => String(row.id));
 
@@ -223,6 +225,11 @@ async function cleanupMissingProfiles(db, canonicalIds) {
  */
 export async function syncKuroGameProfiles(env) {
   const profiles = await fetchCanonicalProfiles();
+  // A zero-row response can also indicate a permissions or source outage issue.
+  // Do not interpret it as an instruction to remove every existing projection.
+  if (profiles.length === 0) {
+    throw new Error("Supabaseプロフィール一覧が空です。誤削除防止のため同期を中止しました。");
+  }
   const targets = [
     ["APP", env?.KURO_APP_DB],
     ["BACKEND", env?.KURO_BACKEND_DB],
