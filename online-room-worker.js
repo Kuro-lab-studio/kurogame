@@ -42,6 +42,14 @@ function applyAction(state,actor,action,ctx={}){
  // A pending Wild Draw Four belongs only to the player who received it.
  // They may accept the draw or challenge it; no other turn action can interrupt.
  if(challenge){
+  if((action.type==="uno"||action.type==="uno_timeout")&&actor===challenge.offenderId){
+   if(s.unoPending!==actor)return fail("NO_UNO_PENDING","UNO宣言の対象ではありません");
+   s.unoPending=null;
+   if(action.type==="uno")ev.push({type:"uno",who:actor});
+   else{give(s,idx,2,rng,ev);ev.push({type:"uno-penalty",who:actor})}
+   s.version++;
+   return{ok:true,state:s,events:ev,result:s.result||null};
+  }
   if(actor!==challenge.challengerId)return fail("W4_CHALLENGE_PENDING","W4のチャレンジ判定中です");
   if(now>Number(challenge.deadlineAt||0)&&action.type!=="challenge_timeout")return fail("W4_CHALLENGE_EXPIRED","W4のチャレンジ期限が過ぎています");
   if(action.type!=="challenge"&&action.type!=="draw"&&action.type!=="challenge_timeout")return fail("W4_CHALLENGE_REQUIRED","W4を受けるか、チャレンジしてください");
@@ -168,7 +176,7 @@ function applyAction(state,actor,action,ctx={}){
  return{ok:true,state:s,events:ev,result:s.result||null};
 }
 function onLeave(state,userId,ctx={}){const rng=ctx.rng||secureRng;if(state.phase!=="playing")return{ok:true,state,events:[],result:state.result||null};const s=clone(state),idx=s.players.findIndex(p=>p.userId===userId);if(idx<0)return{ok:false,code:"NOT_PLAYER",error:"参加者ではありません"};const[left]=s.players.splice(idx,1),ev=[{type:"leave",who:userId}];s.deck=smooth(s.deck.concat(left.hand),rng);if(s.unoPending===userId)s.unoPending=null;if(idx<s.turn)s.turn--;else if(idx===s.turn){s.drawn=null;const n=s.players.length;s.turn=s.direction===1?idx%n:(idx-1+n)%n}if(s.players.length===1){finish(s,0,"forfeit");ev.push({type:"win",by:s.players[0].userId})}else if(s.turn>=s.players.length)s.turn=0;s.version++;return{ok:true,state:s,events:ev,result:s.result||null}}
-function split(s){return{public:{ver:s.ver,version:s.version,phase:s.phase,ruleMode:s.ruleMode,players:s.players.map(p=>({userId:p.userId,name:p.name,handCount:p.hand.length})),turn:s.players[s.turn]?.userId||null,direction:s.direction,activeColor:s.activeColor,top:s.pile[s.pile.length-1],pileCount:s.pile.length,deckCount:s.deck.length,pendingDraw:s.pendingDraw,drawnPending:!!s.drawn,unoPending:s.unoPending||null,result:s.result||null},private:Object.fromEntries(s.players.map(p=>[p.userId,{hand:p.hand,drawn:s.drawn&&p.hand.some(c=>c.id===s.drawn)?s.drawn:null}])),server:{deck:s.deck,pile:s.pile.slice(0,-1)}}}
+function split(s){const challenge=s.challengePending?{offenderId:s.challengePending.offenderId,challengerId:s.challengePending.challengerId,colorAtPlay:s.challengePending.colorAtPlay,deadlineAt:s.challengePending.deadlineAt}:null;return{public:{ver:s.ver,version:s.version,phase:s.phase,ruleMode:s.ruleMode,players:s.players.map(p=>({userId:p.userId,name:p.name,handCount:p.hand.length})),turn:s.players[s.turn]?.userId||null,direction:s.direction,activeColor:s.activeColor,top:s.pile[s.pile.length-1],pileCount:s.pile.length,deckCount:s.deck.length,pendingDraw:s.pendingDraw,drawnPending:!!s.drawn,unoPending:s.unoPending||null,challengePending:challenge,result:s.result||null},private:Object.fromEntries(s.players.map(p=>[p.userId,{hand:p.hand,drawn:s.drawn&&p.hand.some(c=>c.id===s.drawn)?s.drawn:null}])),server:{deck:s.deck,pile:s.pile.slice(0,-1)}}}
 return{COLORS,createGame,applyAction,onLeave,split,points}})();
 
 export { UNON_RULES };
@@ -346,7 +354,8 @@ export class Room {
 
   async scheduleAlarm() {
     const departures = Array.isArray(this.data.disconnectDeadlines) ? this.data.disconnectDeadlines.map(item => item && item.deadline) : [];
-    const deadlines = [this.data.unoDeadline, this.data.idleDeadline, ...departures].filter(value => Number.isFinite(value) && value > 0);
+    const challengeDeadline=Number(this.data.unonGame?.challengePending?.deadlineAt)||null;
+    const deadlines = [this.data.unoDeadline, challengeDeadline, this.data.idleDeadline, ...departures].filter(value => Number.isFinite(value) && value > 0);
     if (deadlines.length) await this.state.storage.setAlarm(Math.min(...deadlines));
     else await this.state.storage.deleteAlarm();
   }
@@ -629,6 +638,26 @@ export class Room {
         const currentPlayer = game.players[game.turn];
         if (!currentPlayer || currentPlayer.userId !== KURO_AI_PLAYER_ID) return;
 
+        if (game.challengePending && game.challengePending.challengerId === KURO_AI_PLAYER_ID) {
+          const previousGame = game;
+          const challengeAction = game.challengePending.wasIllegal === true ? "challenge" : "draw";
+          const applied = UNON_RULES.applyAction(game, KURO_AI_PLAYER_ID, { type: challengeAction });
+          if (!applied || applied.ok !== true) {
+            metricStatus = "error";
+            metricErrorCode = applied && applied.code || "AI_W4_CHALLENGE_REJECTED";
+            return;
+          }
+          this.data.unonGame = applied.state;
+          this.syncUnonRoomMetadata(applied.state);
+          this.data.unoDeadline = applied.state.unoPending ? Date.now() + 3000 : null;
+          this.data.updatedAt = Math.max(Date.now(), (Number(this.data.updatedAt) || 0) + 1);
+          await this.save();
+          await this.scheduleAlarm();
+          actionCount++;
+          await this.broadcastUnonPatch(previousGame, applied.state, applied.events, null, null);
+          continue;
+        }
+
         const split = UNON_RULES.split(game);
         const aiPrivate = split.private && split.private[KURO_AI_PLAYER_ID];
         if (!aiPrivate || !Array.isArray(aiPrivate.hand)) {
@@ -749,7 +778,7 @@ export class Room {
     const action = message.action;
     if (typeof actionId !== "string" || actionId.length < 1 || actionId.length > 80 ||
         !action || typeof action !== "object" || Array.isArray(action) ||
-        !["play", "draw", "pass", "uno"].includes(action.type) ||
+        !["play", "draw", "pass", "uno", "challenge"].includes(action.type) ||
         (action.type === "play" && (!Array.isArray(action.cardIds) || action.cardIds.length < 1 || action.cardIds.length > 12 ||
           action.cardIds.some(id => typeof id !== "string" || id.length > 40) ||
           (action.color !== undefined && !UNON_RULES.COLORS.includes(action.color))))) {
@@ -865,9 +894,27 @@ export class Room {
     }
   }
   async handleUnonAlarm() {
-    const game = this.data.unonGame;
-    if (!game || !game.unoPending || !this.data.unoDeadline || this.data.unoDeadline > Date.now()) return;
-    const applied = UNON_RULES.applyAction(game, game.unoPending, { type: "uno_timeout" });
+    let game = this.data.unonGame;
+    if (!game || game.phase !== "playing") return;
+    const now = Date.now();
+    const challengeDeadline = Number(game.challengePending?.deadlineAt) || 0;
+    if (game.challengePending && challengeDeadline > 0 && challengeDeadline <= now) {
+      const pending = game.challengePending;
+      const applied = UNON_RULES.applyAction(game, pending.challengerId, { type: "challenge_timeout" }, { now });
+      if (applied.ok) {
+        this.data.unonGame = applied.state;
+        this.syncUnonRoomMetadata(applied.state);
+        this.data.updatedAt = Math.max(Date.now(), (Number(this.data.updatedAt) || 0) + 1);
+        await this.save();
+        await this.scheduleAlarm();
+        await this.broadcastUnonPatch(game, applied.state, applied.events, null, null);
+      } else {
+        console.error("[kuro-online-room] W4 challenge timeout could not be resolved", { code: applied.code || "UNKNOWN" });
+      }
+      return;
+    }
+    if (!game.unoPending || !this.data.unoDeadline || this.data.unoDeadline > now) return;
+    const applied = UNON_RULES.applyAction(game, game.unoPending, { type: "uno_timeout" }, { now });
     this.data.unoDeadline = null;
     if (!applied.ok) return;
     this.data.unonGame = applied.state;
