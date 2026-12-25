@@ -1422,7 +1422,7 @@ test("ticket preflight allows the KUROLAB parent portal and rejects broad or opa
 });
 
 test("ticket endpoint does not treat missing or opaque Origin as authentication", async () => {
-  const env = { ALLOWED_ORIGINS: "https://kurolab.cc.cd,https://www.kurolab.cc.cd" };
+  const env = { ALLOWED_ORIGINS: "https://kurolab.cc.cd,https://www.kurolab.cc.cd", TICKET_SECRET: "test-ticket-signing-secret-with-32-plus-characters" };
 
   const noOrigin = await onlineRoomWorker.fetch(new Request("https://realtime.kurogame.cc.cd/ticket", {
     method: "POST",
