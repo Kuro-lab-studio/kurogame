@@ -1540,3 +1540,166 @@ test("sandboxed game iframe can use a parent-issued ticket for its WebSocket wit
     globalThis.fetch = originalFetch;
   }
 });
+
+test("UNON official W4 challenge succeeds when the offender held the previous color", () => {
+  const state = localUnonState({
+    ruleMode: "official",
+    players: [
+      { userId: "p1", name: "P1", hand: [
+        unonCard("illegal-w4", "wild", "W4"),
+        unonCard("same-color-red", "red", "2"),
+        unonCard("spare-blue", "blue", "8"),
+      ] },
+      { userId: "p2", name: "P2", hand: [unonCard("p2-red", "red", "4")] },
+      { userId: "p3", name: "P3", hand: [unonCard("p3-green", "green", "6")] },
+    ],
+    top: unonCard("top", "red", "5"),
+  });
+
+  const played = UNON_RULES.applyAction(state, "p1", {
+    type: "play", cardIds: ["illegal-w4"], color: "blue",
+  }, { now: 1000 });
+  assert.equal(played.ok, true);
+  assert.equal(played.state.challengePending.offenderId, "p1");
+  assert.equal(played.state.challengePending.challengerId, "p2");
+  assert.equal(played.state.challengePending.colorAtPlay, "red");
+  assert.equal(played.state.challengePending.wasIllegal, true);
+  assert.equal(played.state.challengePending.deadlineAt, 11000);
+  assert.equal(played.state.players[1].hand.length, 1, "no penalty is applied before the challenge");
+  assert.equal(played.state.players[0].hand.length, 2);
+
+  const publicState = UNON_RULES.split(played.state).public;
+  assert.equal(publicState.challengePending.offenderId, "p1");
+  assert.equal("wasIllegal" in publicState.challengePending, false);
+  assert.equal(JSON.stringify(publicState).includes("same-color-red"), false);
+
+  const challenged = UNON_RULES.applyAction(played.state, "p2", { type: "challenge" }, { now: 2000 });
+  assert.equal(challenged.ok, true);
+  assert.equal(challenged.state.challengePending, null);
+  assert.equal(challenged.state.players[0].hand.length, 6);
+  assert.equal(challenged.state.players[1].hand.length, 1);
+  assert.equal(challenged.state.players[challenged.state.turn].userId, "p2");
+  assert.ok(challenged.events.some(event => event.type === "w4-challenge-success"));
+});
+
+test("UNON official W4 challenge fails when the offender had no previous-color card", () => {
+  const state = localUnonState({
+    ruleMode: "official",
+    players: [
+      { userId: "p1", name: "P1", hand: [
+        unonCard("legal-w4", "wild", "W4"),
+        unonCard("spare-blue", "blue", "8"),
+      ] },
+      { userId: "p2", name: "P2", hand: [unonCard("p2-red", "red", "4")] },
+      { userId: "p3", name: "P3", hand: [unonCard("p3-green", "green", "6")] },
+    ],
+    top: unonCard("top", "red", "5"),
+  });
+
+  const played = UNON_RULES.applyAction(state, "p1", {
+    type: "play", cardIds: ["legal-w4"], color: "yellow",
+  }, { now: 1000 });
+  assert.equal(played.ok, true);
+  assert.equal(played.state.challengePending.wasIllegal, false);
+
+  const challenged = UNON_RULES.applyAction(played.state, "p2", { type: "challenge" }, { now: 2000 });
+  assert.equal(challenged.ok, true);
+  assert.equal(challenged.state.players[1].hand.length, 7);
+  assert.equal(challenged.state.players[0].hand.length, 1);
+  assert.equal(challenged.state.players[challenged.state.turn].userId, "p3");
+  assert.equal(challenged.state.phase, "playing");
+  assert.ok(challenged.events.some(event => event.type === "w4-challenge-failed"));
+});
+
+test("UNON official W4 challenge fail ends the game when W4 was the offender's last card", () => {
+  const state = localUnonState({
+    ruleMode: "official",
+    players: [
+      { userId: "p1", name: "P1", hand: [unonCard("last-legal-w4", "wild", "W4")] },
+      { userId: "p2", name: "P2", hand: [unonCard("p2-red", "red", "4")] },
+      { userId: "p3", name: "P3", hand: [unonCard("p3-green", "green", "6")] },
+    ],
+    top: unonCard("top", "red", "5"),
+  });
+  const played = UNON_RULES.applyAction(state, "p1", {
+    type: "play", cardIds: ["last-legal-w4"], color: "green",
+  }, { now: 1000 });
+  assert.equal(played.ok, true);
+  assert.equal(played.state.phase, "playing", "win is held until the challenge window resolves");
+
+  const challenged = UNON_RULES.applyAction(played.state, "p2", { type: "challenge" }, { now: 2000 });
+  assert.equal(challenged.ok, true);
+  assert.equal(challenged.state.phase, "finished");
+  assert.equal(challenged.state.result.winnerId, "p1");
+  assert.equal(challenged.state.players[1].hand.length, 7);
+});
+
+test("UNON official W4 accept and expired challenge both draw four and skip the recipient", () => {
+  const makeState = () => localUnonState({
+    ruleMode: "official",
+    players: [
+      { userId: "p1", name: "P1", hand: [
+        unonCard("w4-accept", "wild", "W4"),
+        unonCard("p1-spare", "blue", "8"),
+      ] },
+      { userId: "p2", name: "P2", hand: [unonCard("p2-red", "red", "4")] },
+      { userId: "p3", name: "P3", hand: [unonCard("p3-green", "green", "6")] },
+    ],
+    top: unonCard("top", "red", "5"),
+  });
+  const play = state => UNON_RULES.applyAction(state, "p1", {
+    type: "play", cardIds: ["w4-accept"], color: "yellow",
+  }, { now: 1000 }).state;
+
+  const accepted = UNON_RULES.applyAction(play(makeState()), "p2", { type: "draw" }, { now: 2000 });
+  assert.equal(accepted.ok, true);
+  assert.equal(accepted.state.players[1].hand.length, 5);
+  assert.equal(accepted.state.players[accepted.state.turn].userId, "p3");
+  assert.equal(accepted.state.challengePending, null);
+
+  const timedOut = UNON_RULES.applyAction(play(makeState()), "p2", { type: "challenge_timeout" }, { now: 12000 });
+  assert.equal(timedOut.ok, true);
+  assert.equal(timedOut.state.players[1].hand.length, 5);
+  assert.equal(timedOut.state.players[timedOut.state.turn].userId, "p3");
+
+  const late = UNON_RULES.applyAction(play(makeState()), "p2", { type: "challenge" }, { now: 12001 });
+  assert.equal(late.ok, false);
+  assert.equal(late.code, "W4_CHALLENGE_EXPIRED");
+});
+
+test("UNON W4 challenge rejects the wrong player and blocks unrelated actions", () => {
+  const state = localUnonState({
+    ruleMode: "official",
+    players: [
+      { userId: "p1", name: "P1", hand: [unonCard("w4-wrong", "wild", "W4"), unonCard("p1-red", "red", "3")] },
+      { userId: "p2", name: "P2", hand: [unonCard("p2-red", "red", "4")] },
+      { userId: "p3", name: "P3", hand: [unonCard("p3-green", "green", "6")] },
+    ],
+    top: unonCard("top", "red", "5"),
+  });
+  const played = UNON_RULES.applyAction(state, "p1", {
+    type: "play", cardIds: ["w4-wrong"], color: "blue",
+  }, { now: 1000 });
+  assert.equal(played.ok, true);
+  assert.equal(UNON_RULES.applyAction(played.state, "p3", { type: "challenge" }, { now: 2000 }).code, "W4_CHALLENGE_PENDING");
+  assert.equal(UNON_RULES.applyAction(played.state, "p2", { type: "play", cardIds: ["p2-red"] }, { now: 2000 }).code, "W4_CHALLENGE_REQUIRED");
+});
+
+test("UNON local mode retains immediate W4 draw and skip without challenge state", () => {
+  const state = localUnonState({
+    ruleMode: "local",
+    players: [
+      { userId: "p1", name: "P1", hand: [unonCard("local-w4", "wild", "W4"), unonCard("p1-spare", "blue", "8")] },
+      { userId: "p2", name: "P2", hand: [unonCard("p2-red", "red", "4")] },
+      { userId: "p3", name: "P3", hand: [unonCard("p3-green", "green", "6")] },
+    ],
+    top: unonCard("top", "red", "5"),
+  });
+  const result = UNON_RULES.applyAction(state, "p1", {
+    type: "play", cardIds: ["local-w4"], color: "blue",
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.state.challengePending, null);
+  assert.equal(result.state.players[1].hand.length, 5);
+  assert.equal(result.state.players[result.state.turn].userId, "p3");
+});
