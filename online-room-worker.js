@@ -24,22 +24,149 @@ const points=c=>/^\d$/.test(c.value)?+c.value:c.color==="wild"?50:20,clone=o=>JS
 function createGame({players,rng=secureRng,scoreMultiplier=2,ruleMode="official"}){if(!Array.isArray(players)||players.length<2||players.length>4)throw new Error("players must be 2-4");if(new Set(players.map(p=>p.userId)).size!==players.length)throw new Error("duplicate userId");
  let deck,hands,tries=0;do{deck=smooth(makeDeck(),rng);hands=players.map(()=>[]);for(let r=0;r<7;r++)hands.forEach(h=>h.push(deck.pop()));tries++}while(tries<300&&!hands.every(h=>{const c={};h.forEach(x=>{if(x.color!=="wild")c[x.color]=(c[x.color]||0)+1});const v=Object.values(c);return v.length>=3&&Math.max(...v)<=4}));
  let opening,blocked=["SKIP","REV","D2","W","W4"],guard=0;do{opening=deck.pop();if(blocked.includes(opening.value))deck.unshift(opening);guard++}while(blocked.includes(opening.value)&&guard<deck.length);
- return{ver:1,version:0,phase:"playing",scoreMultiplier,ruleMode:ruleMode==="local"?"local":"official",players:players.map((p,i)=>({userId:p.userId,name:String(p.name||"プレイヤー").slice(0,8),hand:hands[i]})),deck,pile:[opening],turn:0,direction:1,activeColor:opening.color,pendingDraw:0,drawn:null,unoPending:null}}
+ return{ver:1,version:0,phase:"playing",scoreMultiplier,ruleMode:ruleMode==="local"?"local":"official",players:players.map((p,i)=>({userId:p.userId,name:String(p.name||"プレイヤー").slice(0,8),hand:hands[i]})),deck,pile:[opening],turn:0,direction:1,activeColor:opening.color,pendingDraw:0,drawn:null,unoPending:null,challengePending:null}}
 function take(s,rng){if(!s.deck.length&&s.pile.length>1){const top=s.pile.pop();s.deck=smooth(s.pile,rng);s.pile=[top]}return s.deck.pop()||null}
 function give(s,idx,n,rng,ev){let k=0;for(;k<n;k++){const c=take(s,rng);if(!c)break;s.players[idx].hand.push(c)}if(k)ev.push({type:"draw",to:s.players[idx].userId,count:k});return k}
 function advance(s,skip){const n=s.players.length;s.turn=(((s.turn+s.direction*(1+skip))%n)+n)%n;s.drawn=null}
 function finish(s,wi,reason){s.phase="finished";let pts=0;s.players.forEach((p,i)=>{if(i!==wi)p.hand.forEach(c=>pts+=points(c))});const scores={};s.players.forEach(p=>scores[p.userId]=0);scores[s.players[wi].userId]=reason==="forfeit"?0:Math.round((pts+50)*s.scoreMultiplier);s.result={winnerId:s.players[wi].userId,scores,reason}}
-function applyAction(state,actor,action,ctx={}){const rng=ctx.rng||secureRng,fail=(code,error)=>({ok:false,code,error});if(!action||typeof action!=="object")return fail("BAD_ACTION","不正な操作です");if(state.phase!=="playing")return fail("GAME_OVER","ゲームは終了しています");const s=clone(state),idx=s.players.findIndex(p=>p.userId===actor);if(idx<0)return fail("NOT_PLAYER","参加者ではありません");const ev=[];
+function applyAction(state,actor,action,ctx={}){
+ const rng=ctx.rng||secureRng,now=Number.isFinite(Number(ctx.now))?Number(ctx.now):Date.now();
+ const fail=(code,error)=>({ok:false,code,error});
+ if(!action||typeof action!=="object")return fail("BAD_ACTION","不正な操作です");
+ if(state.phase!=="playing")return fail("GAME_OVER","ゲームは終了しています");
+ const s=clone(state),idx=s.players.findIndex(p=>p.userId===actor);
+ if(idx<0)return fail("NOT_PLAYER","参加者ではありません");
+ const ev=[];
+ const challenge=s.challengePending||null;
+
+ // A pending Wild Draw Four belongs only to the player who received it.
+ // They may accept the draw or challenge it; no other turn action can interrupt.
+ if(challenge){
+  if(actor!==challenge.challengerId)return fail("W4_CHALLENGE_PENDING","W4のチャレンジ判定中です");
+  if(now>Number(challenge.deadlineAt||0)&&action.type!=="challenge_timeout")return fail("W4_CHALLENGE_EXPIRED","W4のチャレンジ期限が過ぎています");
+  if(action.type!=="challenge"&&action.type!=="draw"&&action.type!=="challenge_timeout")return fail("W4_CHALLENGE_REQUIRED","W4を受けるか、チャレンジしてください");
+  const offenderIndex=s.players.findIndex(p=>p.userId===challenge.offenderId);
+  if(offenderIndex<0)return fail("W4_OFFENDER_MISSING","W4を出したプレイヤーを確認できません");
+  s.challengePending=null;
+  s.drawn=null;
+  if(action.type==="challenge"&&challenge.wasIllegal===true){
+   const count=give(s,offenderIndex,4,rng,ev);
+   s.unoPending=s.unoPending===challenge.offenderId?null:s.unoPending;
+   ev.push({type:"w4-challenge-success",by:actor,against:challenge.offenderId,count});
+   s.turn=idx;
+  }else{
+   const count=give(s,idx,action.type==="challenge"?6:4,rng,ev);
+   ev.push({type:action.type==="challenge"?"w4-challenge-failed":"w4-accepted",by:actor,against:challenge.offenderId,count});
+   if(s.players[offenderIndex].hand.length===0){
+    finish(s,offenderIndex,"win");
+    ev.push({type:"win",by:challenge.offenderId});
+   }else{
+    // The player who received the challenge penalty loses this turn.
+    advance(s,1);
+   }
+  }
+  s.version++;
+  return{ok:true,state:s,events:ev,result:s.result||null};
+ }
+
  if(s.unoPending&&action.type!=="uno"&&action.type!=="uno_timeout")return fail("UNO_WINDOW","UNO宣言の判定中です。3秒後に続行できます");
- if(action.type==="uno"||action.type==="uno_timeout"){if(s.unoPending!==actor)return fail("NO_UNO_PENDING","UNO宣言の対象ではありません");s.unoPending=null;if(action.type==="uno")ev.push({type:"uno",who:actor});else{give(s,idx,2,rng,ev);ev.push({type:"uno-penalty",who:actor})}s.version++;return{ok:true,state:s,events:ev,result:s.result||null}}
- if(idx!==s.turn)return fail("NOT_YOUR_TURN","あなたの番ではありません");const me=s.players[idx],n=s.players.length,top=()=>s.pile[s.pile.length-1],can=c=>s.ruleMode==="local"&&s.pendingDraw>0?plus(c):(c.color==="wild"||c.color===s.activeColor||c.value===top().value);
- if(action.type==="draw"){if(s.drawn)return fail("ALREADY_DRAWN","すでにカードを引いています");if(s.ruleMode==="local"&&s.pendingDraw>0){const count=s.pendingDraw;s.pendingDraw=0;give(s,idx,count,rng,ev);ev.push({type:"stack-draw",to:actor,count})}else if(s.ruleMode==="local"){let c=null,count=0;while(count<108){c=take(s,rng);if(!c)break;me.hand.push(c);count++;if(can(c))break}if(count)ev.push({type:"draw",to:actor,count});if(c&&can(c))s.drawn=c.id;else advance(s,0)}else{const c=take(s,rng);if(c){me.hand.push(c);ev.push({type:"draw",to:actor,count:1})}if(c&&can(c))s.drawn=c.id;else advance(s,0)}}
- else if(action.type==="pass"){if(s.ruleMode==="local")return fail("LOCAL_NO_PASS","ローカルルールではパスできません");if(!s.drawn)return fail("NOT_DRAWN","カードを引いてからターンを終了できます");advance(s,0)}
- else if(action.type==="play"){const ids=action.cardIds;if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length)return fail("BAD_CARDS","カード指定が不正です");if(s.ruleMode!=="local"&&ids.length!==1)return fail("ONE_CARD_ONLY","公式ルールは1枚ずつ出してください");const cards=ids.map(id=>me.hand.find(c=>c.id===id));if(cards.some(c=>!c))return fail("NO_SUCH_CARD","持っていないカードです");if(!can(cards[0]))return fail("CANNOT_PLAY","そのカードは出せません");const same=cards.every(c=>c.value===cards[0].value),stack=s.ruleMode==="local"&&s.pendingDraw>0&&cards.every(plus);if(!same&&!stack)return fail("SAME_VALUE","同じ数字・記号か、重ね出しできる＋カードを選んでください");if(s.drawn){const drawn=me.hand.find(c=>c.id===s.drawn);if(!ids.includes(s.drawn)&&!(s.ruleMode==="local"&&drawn&&cards.every(c=>c.value===drawn.value)))return fail("ONLY_DRAWN","引いたカード、または同じ数字のカードを出してください")}if(cards.some(c=>c.color==="wild")&&!COLORS.includes(action.color))return fail("NEED_COLOR","色を選んでください");
- me.hand=me.hand.filter(c=>!ids.includes(c.id));let skip=0,extra=0;for(const c of cards){s.pile.push(c);s.activeColor=c.color==="wild"?action.color:c.color;if(c.value==="SKIP")skip++;else if(c.value==="REV"){s.direction*=-1;if(n===2)skip++}else if(c.value==="D2"){extra+=2;skip=1}else if(c.value==="W4"){extra+=4;skip=1}}ev.push({type:"play",by:actor,cards:cards.map(({id,color,value})=>({id,color,value})),color:s.activeColor});s.drawn=null;
- if(me.hand.length===0){const actionCard=cards.some(c=>["SKIP","REV","D2","W4","W"].includes(c.value));if(s.ruleMode==="local"&&actionCard){give(s,idx,2,rng,ev);ev.push({type:"action-finish-penalty",who:actor})}else{finish(s,idx,"win");ev.push({type:"win",by:actor})}}
- if(s.phase!=="finished"){if(extra&&s.ruleMode==="local"){s.pendingDraw+=extra;skip=0}else if(extra){const target=(((idx+s.direction)%n)+n)%n;give(s,target,extra,rng,ev)}if(me.hand.length===1){s.unoPending=actor;ev.push({type:"uno-pending",who:actor})}advance(s,skip)}}
- else return fail("UNKNOWN_ACTION","未対応の操作です");s.version++;return{ok:true,state:s,events:ev,result:s.result||null}}
+ if(action.type==="uno"||action.type==="uno_timeout"){
+  if(s.unoPending!==actor)return fail("NO_UNO_PENDING","UNO宣言の対象ではありません");
+  s.unoPending=null;
+  if(action.type==="uno")ev.push({type:"uno",who:actor});
+  else{give(s,idx,2,rng,ev);ev.push({type:"uno-penalty",who:actor})}
+  s.version++;
+  return{ok:true,state:s,events:ev,result:s.result||null};
+ }
+ if(action.type==="challenge")return fail("NO_W4_CHALLENGE","チャレンジできるW4がありません");
+ if(idx!==s.turn)return fail("NOT_YOUR_TURN","あなたの番ではありません");
+ const me=s.players[idx],n=s.players.length,top=()=>s.pile[s.pile.length-1];
+ const can=c=>s.ruleMode==="local"&&s.pendingDraw>0?plus(c):(c.color==="wild"||c.color===s.activeColor||c.value===top().value);
+
+ if(action.type==="draw"){
+  if(s.drawn)return fail("ALREADY_DRAWN","すでにカードを引いています");
+  if(s.ruleMode==="local"&&s.pendingDraw>0){
+   const count=s.pendingDraw;s.pendingDraw=0;give(s,idx,count,rng,ev);ev.push({type:"stack-draw",to:actor,count});
+  }else if(s.ruleMode==="local"){
+   let card=null,count=0;
+   while(count<108){card=take(s,rng);if(!card)break;me.hand.push(card);count++;if(can(card))break}
+   if(count)ev.push({type:"draw",to:actor,count});
+   if(card&&can(card))s.drawn=card.id;else advance(s,0);
+  }else{
+   const card=take(s,rng);
+   if(card){me.hand.push(card);ev.push({type:"draw",to:actor,count:1})}
+   if(card&&can(card))s.drawn=card.id;else advance(s,0);
+  }
+ }else if(action.type==="pass"){
+  if(s.ruleMode==="local")return fail("LOCAL_NO_PASS","ローカルルールではパスできません");
+  if(!s.drawn)return fail("NOT_DRAWN","カードを引いてからターンを終了できます");
+  advance(s,0);
+ }else if(action.type==="play"){
+  const ids=action.cardIds;
+  if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length)return fail("BAD_CARDS","カード指定が不正です");
+  if(s.ruleMode!=="local"&&ids.length!==1)return fail("ONE_CARD_ONLY","公式ルールは1枚ずつ出してください");
+  const cards=ids.map(cardId=>me.hand.find(card=>card.id===cardId));
+  if(cards.some(card=>!card))return fail("NO_SUCH_CARD","持っていないカードです");
+  if(!can(cards[0]))return fail("CANNOT_PLAY","そのカードは出せません");
+  const same=cards.every(card=>card.value===cards[0].value),stack=s.ruleMode==="local"&&s.pendingDraw>0&&cards.every(plus);
+  if(!same&&!stack)return fail("SAME_VALUE","同じ数字・記号か、重ね出しできる＋カードを選んでください");
+  if(s.drawn){
+   const drawn=me.hand.find(card=>card.id===s.drawn);
+   if(!ids.includes(s.drawn)&&!(s.ruleMode==="local"&&drawn&&cards.every(card=>card.value===drawn.value)))return fail("ONLY_DRAWN","引いたカード、または同じ数字のカードを出してください");
+  }
+  if(cards.some(card=>card.color==="wild")&&!COLORS.includes(action.color))return fail("NEED_COLOR","色を選んでください");
+
+  const previousColor=s.activeColor;
+  const w4=cards.length===1&&cards[0].value==="W4";
+  const officialW4=w4&&s.ruleMode!=="local";
+  const w4WasIllegal=officialW4&&me.hand.some(card=>!ids.includes(card.id)&&card.color===previousColor);
+
+  me.hand=me.hand.filter(card=>!ids.includes(card.id));
+  let skip=0,extra=0;
+  for(const card of cards){
+   s.pile.push(card);
+   s.activeColor=card.color==="wild"?action.color:card.color;
+   if(card.value==="SKIP")skip++;
+   else if(card.value==="REV"){s.direction*=-1;if(n===2)skip++}
+   else if(card.value==="D2"){extra+=2;skip=1}
+   else if(card.value==="W4"){
+    if(s.ruleMode==="local"){extra+=4;skip=1}
+   }
+  }
+  ev.push({type:"play",by:actor,cards:cards.map(({id,color,value})=>({id,color,value})),color:s.activeColor});
+  s.drawn=null;
+
+  if(officialW4){
+   const target=(((idx+s.direction)%n)+n)%n;
+   s.challengePending={
+    offenderId:actor,
+    challengerId:s.players[target].userId,
+    colorAtPlay:previousColor,
+    wasIllegal:w4WasIllegal,
+    deadlineAt:now+10000
+   };
+   if(me.hand.length===1){s.unoPending=actor;ev.push({type:"uno-pending",who:actor})}
+   s.turn=target;
+  }else{
+   if(me.hand.length===0){
+    const actionCard=cards.some(card=>["SKIP","REV","D2","W4","W"].includes(card.value));
+    if(s.ruleMode==="local"&&actionCard){give(s,idx,2,rng,ev);ev.push({type:"action-finish-penalty",who:actor})}
+    else{finish(s,idx,"win");ev.push({type:"win",by:actor})}
+   }
+   if(s.phase!=="finished"){
+    if(extra&&s.ruleMode==="local"){s.pendingDraw+=extra;skip=0}
+    else if(extra){const target=(((idx+s.direction)%n)+n)%n;give(s,target,extra,rng,ev)}
+    if(me.hand.length===1){s.unoPending=actor;ev.push({type:"uno-pending",who:actor})}
+    advance(s,skip);
+   }
+  }
+ }else if(action.type==="challenge_timeout"){
+  return fail("NO_W4_CHALLENGE","チャレンジできるW4がありません");
+ }else return fail("UNKNOWN_ACTION","未対応の操作です");
+
+ s.version++;
+ return{ok:true,state:s,events:ev,result:s.result||null};
+}
 function onLeave(state,userId,ctx={}){const rng=ctx.rng||secureRng;if(state.phase!=="playing")return{ok:true,state,events:[],result:state.result||null};const s=clone(state),idx=s.players.findIndex(p=>p.userId===userId);if(idx<0)return{ok:false,code:"NOT_PLAYER",error:"参加者ではありません"};const[left]=s.players.splice(idx,1),ev=[{type:"leave",who:userId}];s.deck=smooth(s.deck.concat(left.hand),rng);if(s.unoPending===userId)s.unoPending=null;if(idx<s.turn)s.turn--;else if(idx===s.turn){s.drawn=null;const n=s.players.length;s.turn=s.direction===1?idx%n:(idx-1+n)%n}if(s.players.length===1){finish(s,0,"forfeit");ev.push({type:"win",by:s.players[0].userId})}else if(s.turn>=s.players.length)s.turn=0;s.version++;return{ok:true,state:s,events:ev,result:s.result||null}}
 function split(s){return{public:{ver:s.ver,version:s.version,phase:s.phase,ruleMode:s.ruleMode,players:s.players.map(p=>({userId:p.userId,name:p.name,handCount:p.hand.length})),turn:s.players[s.turn]?.userId||null,direction:s.direction,activeColor:s.activeColor,top:s.pile[s.pile.length-1],pileCount:s.pile.length,deckCount:s.deck.length,pendingDraw:s.pendingDraw,drawnPending:!!s.drawn,unoPending:s.unoPending||null,result:s.result||null},private:Object.fromEntries(s.players.map(p=>[p.userId,{hand:p.hand,drawn:s.drawn&&p.hand.some(c=>c.id===s.drawn)?s.drawn:null}])),server:{deck:s.deck,pile:s.pile.slice(0,-1)}}}
 return{COLORS,createGame,applyAction,onLeave,split,points}})();
