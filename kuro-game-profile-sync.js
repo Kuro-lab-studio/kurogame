@@ -191,8 +191,8 @@ async function cleanupMissingProfiles(db, canonicalIds) {
 
   const now = new Date().toISOString();
   let deleted = 0;
-  for (let offset = 0; offset < missingIds.length; offset += 25) {
-    const ids = missingIds.slice(offset, offset + 25);
+  for (let offset = 0; offset < missingIds.length; offset += 250) {
+    const ids = missingIds.slice(offset, offset + 250);
     const batch = [];
     for (const id of ids) {
       batch.push(db.prepare(`INSERT INTO kuro_profile_sync_tombstones (
