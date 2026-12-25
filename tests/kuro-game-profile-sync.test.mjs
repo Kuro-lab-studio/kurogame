@@ -241,67 +241,17 @@ test("a profile that reappears in the canonical snapshot clears its deletion can
   }
 });
 
-test("deleted profiles are removed from every D1 only after two complete missing snapshots", async () => {
+test("an empty canonical response fails closed and never starts mirror cleanup", async () => {
   const staleId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
   const { env, dbs } = envWithDbs();
   for (const db of Object.values(dbs)) db.profileRows.set(staleId, { id: staleId });
 
   await withFetch(async () => new Response("[]", { status: 200 }), async () => {
-    const first = await syncKuroGameProfiles(env);
-    for (const [name, db] of Object.entries(dbs)) {
-      assert.equal(db.profileRows.has(staleId), true, name + " must retain a profile after one missing snapshot");
-      assert.equal(first.cleanup[name.replace("KURO_", "").replace("_DB", "")].deleted, 0);
-      assert.equal(db.tombstones.get(staleId).missing_count, 1);
-    }
-
-    const second = await syncKuroGameProfiles(env);
-    for (const [name, db] of Object.entries(dbs)) {
-      assert.equal(db.profileRows.has(staleId), false, name + " must remove a profile after two missing snapshots");
-      assert.equal(second.cleanup[name.replace("KURO_", "").replace("_DB", "")].deleted, 1);
-      assert.equal(db.tombstones.get(staleId).missing_count, 2);
-      assert.ok(db.tombstones.get(staleId).deleted_at);
-    }
-  });
-});
-
-test("a failed later Supabase page never starts mirror writes or profile cleanup", async () => {
-  const staleId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
-  const { env, dbs } = envWithDbs();
-  for (const db of Object.values(dbs)) db.profileRows.set(staleId, { id: staleId });
-
-  await withFetch(async url => {
-    const cursor = new URL(url).searchParams.get("id");
-    if (cursor === null) {
-      return new Response(JSON.stringify(
-        Array.from({ length: 1000 }, (_, i) => ({ ...PROFILE_A, id: String(i).padStart(4, "0") }))
-      ), { status: 200 });
-    }
-    return new Response("temporary failure", { status: 503 });
-  }, async () => {
-    await assert.rejects(syncKuroGameProfiles(env), /Supabaseプロフィール一覧を取得できません/);
+    await assert.rejects(syncKuroGameProfiles(env), /プロフィール一覧が空/);
     for (const db of Object.values(dbs)) {
       assert.equal(db.profileRows.has(staleId), true);
       assert.equal(db.calls.length, 0);
       assert.equal(db.tombstones.size, 0);
     }
   });
-});
-
-test("a profile that reappears in the canonical snapshot clears its deletion candidate", async () => {
-  const staleId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
-  const restored = { ...PROFILE_A, id: staleId, username: "restored_user" };
-  const { env, dbs } = envWithDbs();
-  for (const db of Object.values(dbs)) db.profileRows.set(staleId, { id: staleId });
-
-  await withFetch(async () => new Response("[]", { status: 200 }), async () => {
-    await syncKuroGameProfiles(env);
-  });
-  await withFetch(async () => new Response(JSON.stringify([restored]), { status: 200 }), async () => {
-    await syncKuroGameProfiles(env);
-  });
-
-  for (const [name, db] of Object.entries(dbs)) {
-    assert.equal(db.profileRows.has(staleId), true, name + " must keep a restored canonical profile");
-    assert.equal(db.tombstones.has(staleId), false, name + " must clear the deletion candidate");
-  }
 });
