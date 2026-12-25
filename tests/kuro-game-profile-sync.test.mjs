@@ -37,14 +37,14 @@ function fakeDb(name, { failBatch = false, initialProfileIds = [] } = {}) {
   const tombstones = new Map();
   function apply(statement) {
     const sql = statement.sql;
-    const normalizedSql = sql.replace(/\\s+/g, " ").trim();
+    const normalizedSql = sql.replace(/\s+/g, " ").trim();
     const values = statement.values || [];
     if (/^INSERT INTO profiles/i.test(normalizedSql)) {
       profileRows.set(String(values[0]), { id: String(values[0]) });
-    } else if (/^DELETE FROM profiles WHERE id=\\? AND EXISTS/i.test(normalizedSql)) {
+    } else if (/^DELETE FROM profiles WHERE id=\? AND EXISTS/i.test(normalizedSql)) {
       const id = String(values[0]);
       if (Number(tombstones.get(id)?.missing_count || 0) >= 2) profileRows.delete(id);
-    } else if (/^DELETE FROM profiles WHERE id=\\?/i.test(normalizedSql)) {
+    } else if (/^DELETE FROM profiles WHERE id=\?/i.test(normalizedSql)) {
       profileRows.delete(String(values[0]));
     } else if (/^INSERT INTO kuro_profile_sync_tombstones/i.test(normalizedSql)) {
       const id = String(values[0]);
@@ -58,7 +58,7 @@ function fakeDb(name, { failBatch = false, initialProfileIds = [] } = {}) {
       if (previous && previous.missing_count >= 2) {
         tombstones.set(id, { ...previous, deleted_at: previous.deleted_at || String(values[0]) });
       }
-    } else if (/^DELETE FROM kuro_profile_sync_tombstones WHERE id=\\?/i.test(normalizedSql)) {
+    } else if (/^DELETE FROM kuro_profile_sync_tombstones WHERE id=\?/i.test(normalizedSql)) {
       tombstones.delete(String(values[0]));
     }
   }
