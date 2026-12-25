@@ -67,13 +67,23 @@ function originAllowed(request, env) {
 }
 function corsHeaders(request, env) {
   const origin = request.headers.get("origin");
+  const allowedOrigin = origin && originAllowed(request, env);
   return {
-    "access-control-allow-origin": origin && originAllowed(request, env) ? origin : "null",
+    ...(allowedOrigin ? { "access-control-allow-origin": origin } : {}),
     "access-control-allow-methods": "POST, OPTIONS",
     "access-control-allow-headers": "authorization, content-type",
     "access-control-max-age": "600",
     "vary": "origin",
   };
+}
+
+// Sandboxed game iframes have an opaque browser origin ("null"). They do not
+// call the ticket endpoint directly: the KUROLAB parent page obtains the
+// short-lived ticket after Supabase auth and D1 room-membership verification.
+// Keep opaque-origin support only for the subsequent signed-ticket WebSocket.
+function roomWebSocketOriginAllowed(request, env) {
+  const origin = request.headers.get("origin");
+  return !origin || origin === "null" || originAllowed(request, env);
 }
 function b64url(bytes) {
   let binary = "";
@@ -153,8 +163,8 @@ async function verifyRoomMembership(_env, accessToken, gameId, roomId, userId) {
 }
 async function createTicket(request, env) {
   const headers = corsHeaders(request, env);
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (!originAllowed(request, env)) return json({ error: "origin_not_allowed" }, 403, headers);
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, headers);
   if (!env.TICKET_SECRET || env.TICKET_SECRET.length < 32) return json({ error: "service_not_configured" }, 503, headers);
   const auth = request.headers.get("authorization") || "";
@@ -1263,6 +1273,7 @@ export default {
     }
     if (url.pathname === "/guest-token" || url.pathname === "/guest/verify") {
       const headers = corsHeaders(request, env);
+      if (!originAllowed(request, env)) return json({ error: "origin_not_allowed" }, 403, headers);
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
       return json({ error: "account_required", message: "オンライン対戦にはKUROアカウントへのログインが必要です。" }, 410, headers);
     }
@@ -1297,6 +1308,7 @@ export default {
     }
     const match = url.pathname.match(/^\/room\/([A-Za-z0-9_-]{1,128})$/);
     if (match) {
+      if (!roomWebSocketOriginAllowed(request, env)) return json({ error: "origin_not_allowed" }, 403);
       if (request.headers.get("Upgrade") !== "websocket") return json({ error: "websocket_required" }, 426);
       const roomId = match[1];
       const claims = await verifyTicket(url.searchParams.get("ticket"), env.TICKET_SECRET || "");
