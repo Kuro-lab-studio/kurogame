@@ -22,3 +22,19 @@ ALLOWED_ORIGINS = "https://kurolab.cc.cd,https://www.kurolab.cc.cd"
 binding = "KURO_GAME_ONLINE_DB"
 database_name = "kuro-game-online"
 database_id = "da1c452e-93e2-4507-9864-2c6a60223b84"
+
+[observability]
+enabled = true
+head_sampling_rate = 0.15
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 0.15
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.1
+persist = true
