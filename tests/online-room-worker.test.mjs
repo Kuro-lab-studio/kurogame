@@ -747,11 +747,14 @@ function localUnonState({ players, deck = [], top = { id: "top", color: "red", v
     pendingDraw,
     drawn,
     unoPending: null,
+    challengePending: null,
     matchId: "local-test-match",
   };
 }
 
 const unonCard = (id, color, value) => ({ id, color, value });
+const unonDrawDeck = (prefix, count = 40) => Array.from({ length: count }, (_, index) =>
+  unonCard(prefix + "-" + index, ["red", "blue", "green", "yellow"][index % 4], String(index % 9 + 1)));
 
 test("UNON local mode plays all selected same-value cards in one action", () => {
   const cards = [
@@ -1554,6 +1557,7 @@ test("UNON official W4 challenge succeeds when the offender held the previous co
       { userId: "p3", name: "P3", hand: [unonCard("p3-green", "green", "6")] },
     ],
     top: unonCard("top", "red", "5"),
+    deck: unonDrawDeck("w4-test-deck-1"),
   });
 
   const played = UNON_RULES.applyAction(state, "p1", {
@@ -1594,6 +1598,7 @@ test("UNON official W4 challenge fails when the offender had no previous-color c
       { userId: "p3", name: "P3", hand: [unonCard("p3-green", "green", "6")] },
     ],
     top: unonCard("top", "red", "5"),
+    deck: unonDrawDeck("w4-test-deck-2"),
   });
 
   const played = UNON_RULES.applyAction(state, "p1", {
@@ -1620,6 +1625,7 @@ test("UNON official W4 challenge fail ends the game when W4 was the offender's l
       { userId: "p3", name: "P3", hand: [unonCard("p3-green", "green", "6")] },
     ],
     top: unonCard("top", "red", "5"),
+    deck: unonDrawDeck("w4-test-deck-3"),
   });
   const played = UNON_RULES.applyAction(state, "p1", {
     type: "play", cardIds: ["last-legal-w4"], color: "green",
@@ -1646,6 +1652,7 @@ test("UNON official W4 accept and expired challenge both draw four and skip the 
       { userId: "p3", name: "P3", hand: [unonCard("p3-green", "green", "6")] },
     ],
     top: unonCard("top", "red", "5"),
+    deck: unonDrawDeck("w4-test-deck-4"),
   });
   const play = state => UNON_RULES.applyAction(state, "p1", {
     type: "play", cardIds: ["w4-accept"], color: "yellow",
@@ -1676,6 +1683,7 @@ test("UNON W4 challenge rejects the wrong player and blocks unrelated actions", 
       { userId: "p3", name: "P3", hand: [unonCard("p3-green", "green", "6")] },
     ],
     top: unonCard("top", "red", "5"),
+    deck: unonDrawDeck("w4-test-deck-5"),
   });
   const played = UNON_RULES.applyAction(state, "p1", {
     type: "play", cardIds: ["w4-wrong"], color: "blue",
@@ -1694,6 +1702,7 @@ test("UNON local mode retains immediate W4 draw and skip without challenge state
       { userId: "p3", name: "P3", hand: [unonCard("p3-green", "green", "6")] },
     ],
     top: unonCard("top", "red", "5"),
+    deck: unonDrawDeck("w4-test-deck-6"),
   });
   const result = UNON_RULES.applyAction(state, "p1", {
     type: "play", cardIds: ["local-w4"], color: "blue",
