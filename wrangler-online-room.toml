@@ -16,7 +16,7 @@ new_sqlite_classes = ["Room"]
 KURO_AI_ENABLED = "true"
 SUPABASE_URL = "https://cprvpphlfpmiegjiutjn.supabase.co"
 SUPABASE_ANON_KEY = "sb_publishable_BYPUfB0lrh26jV8_6ZQnpQ_wfAKOVyn"
-ALLOWED_ORIGINS = "https://kurolab.cc.cd,https://www.kurolab.cc.cd,https://kurogame.cc.cd,https://www.kurogame.cc.cd,null,https://sites.google.com"
+ALLOWED_ORIGINS = "https://kurolab.cc.cd,https://www.kurolab.cc.cd"
 
 [[d1_databases]]
 binding = "KURO_GAME_ONLINE_DB"
