@@ -56,14 +56,9 @@ function originAllowed(request, env) {
   const origin = request.headers.get("origin");
   if (!origin) return true;
   const allowed = String(env.ALLOWED_ORIGINS || "").split(",").map(value => value.trim()).filter(Boolean);
-  // The separately hosted KURO Games Pages site uses the same authenticated
-  // online services. Keep this exact-origin allowlist in code as well as Wrangler
-  // so code-only deployments do not require rewriting secret Worker bindings.
-  const additionalAllowedOrigins = new Set([
-    "https://kurogame.cc.cd",
-    "https://www.kurogame.cc.cd"
-  ]);
-  return allowed.includes(origin) || additionalAllowedOrigins.has(origin);
+  // Ticket creation is initiated by the KUROLAB parent page. Do not add
+  // sandboxed opaque origins or shared hosting domains to this CORS allowlist.
+  return allowed.includes(origin);
 }
 function corsHeaders(request, env) {
   const origin = request.headers.get("origin");
