@@ -1703,3 +1703,107 @@ test("UNON local mode retains immediate W4 draw and skip without challenge state
   assert.equal(result.state.players[1].hand.length, 5);
   assert.equal(result.state.players[result.state.turn].userId, "p3");
 });
+
+test("UNON Durable Object accepts only the challenge recipient's server-validated W4 challenge", async () => {
+  const fixture = createRoom();
+  fixture.room.loaded = true;
+  const ids = ["challenger-offender", "challenger-target", "challenger-peer"];
+  const names = ["Offender", "Target", "Peer"];
+  const keys = await Promise.all(ids.map(() => makePlayerKeys()));
+  const messages = ids.map(() => []);
+  const sockets = ids.map((id, index) => {
+    const socket = { send(payload) { messages[index].push(JSON.parse(payload)); } };
+    fixture.room.sockets.set(socket, { id, isHost: index === 0 });
+    return socket;
+  });
+  fixture.room.data.state = {
+    phase: "playing",
+    matchId: "w4-do-match",
+    players: ids.map((id, index) => ({ id, name: names[index], pub: keys[index].pub, ready: true })),
+  };
+  const initial = localUnonState({
+    ruleMode: "official",
+    players: [
+      { userId: ids[0], name: names[0], hand: [
+        unonCard("do-illegal-w4", "wild", "W4"),
+        unonCard("do-same-red", "red", "2"),
+        unonCard("do-spare", "blue", "8"),
+      ] },
+      { userId: ids[1], name: names[1], hand: [unonCard("do-target-red", "red", "4")] },
+      { userId: ids[2], name: names[2], hand: [unonCard("do-peer-green", "green", "6")] },
+    ],
+    top: unonCard("do-top", "red", "5"),
+  });
+  const played = UNON_RULES.applyAction(initial, ids[0], {
+    type: "play", cardIds: ["do-illegal-w4"], color: "yellow",
+  });
+  assert.equal(played.ok, true);
+  fixture.room.data.unonGame = played.state;
+
+  await fixture.room.onMessage(sockets[2], fixture.room.sockets.get(sockets[2]), JSON.stringify({
+    type: "unon-action", requestId: "wrong-w4-challenge", actionId: "wrong-w4-challenge",
+    action: { type: "challenge" },
+  }));
+  const denied = messages[2].filter(item => item.type === "unon-result").at(-1).result;
+  assert.equal(denied.ok, false);
+  assert.equal(denied.code, "W4_CHALLENGE_PENDING");
+  assert.equal(fixture.room.data.unonGame.version, played.state.version);
+
+  await fixture.room.onMessage(sockets[1], fixture.room.sockets.get(sockets[1]), JSON.stringify({
+    type: "unon-action", requestId: "valid-w4-challenge", actionId: "valid-w4-challenge",
+    action: { type: "challenge" },
+  }));
+  const accepted = messages[1].filter(item => item.type === "unon-result").at(-1).result;
+  assert.equal(accepted.ok, true);
+  assert.equal(fixture.room.data.unonGame.challengePending, null);
+  assert.equal(fixture.room.data.unonGame.players[0].hand.length, 6);
+  assert.equal(fixture.room.data.unonGame.players[1].hand.length, 1);
+  assert.equal(fixture.room.data.unonGame.players[fixture.room.data.unonGame.turn].userId, ids[1]);
+});
+
+test("UNON Durable Object alarm resolves an expired W4 challenge and persists the skipped turn", async () => {
+  const fixture = createRoom();
+  fixture.room.loaded = true;
+  fixture.room.data.unonGame = localUnonState({
+    ruleMode: "official",
+    players: [
+      { userId: "alarm-offender", name: "Offender", hand: [unonCard("alarm-w4", "wild", "W4"), unonCard("alarm-spare", "blue", "8")] },
+      { userId: "alarm-target", name: "Target", hand: [unonCard("alarm-target-red", "red", "4")] },
+      { userId: "alarm-peer", name: "Peer", hand: [unonCard("alarm-peer-green", "green", "6")] },
+    ],
+    top: unonCard("alarm-top", "red", "5"),
+  });
+  const played = UNON_RULES.applyAction(fixture.room.data.unonGame, "alarm-offender", {
+    type: "play", cardIds: ["alarm-w4"], color: "yellow",
+  }, { now: Date.now() - 20000 });
+  fixture.room.data.unonGame = played.state;
+  fixture.room.data.unonGame.challengePending.deadlineAt = Date.now() - 1;
+
+  await fixture.room.handleUnonAlarm();
+
+  assert.equal(fixture.room.data.unonGame.challengePending, null);
+  assert.equal(fixture.room.data.unonGame.players[1].hand.length, 5);
+  assert.equal(fixture.room.data.unonGame.players[fixture.room.data.unonGame.turn].userId, "alarm-peer");
+  assert.equal(fixture.values.get("room-state").unonGame.challengePending, null);
+  assert.equal(fixture.alarmAt, null);
+});
+
+test("UNON offender can declare UNO during a pending W4 challenge", () => {
+  const state = localUnonState({
+    ruleMode: "official",
+    players: [
+      { userId: "p1", name: "P1", hand: [unonCard("w4-one-left", "wild", "W4"), unonCard("p1-red", "red", "3")] },
+      { userId: "p2", name: "P2", hand: [unonCard("p2-red", "red", "4")] },
+    ],
+    top: unonCard("top", "red", "5"),
+  });
+  const played = UNON_RULES.applyAction(state, "p1", {
+    type: "play", cardIds: ["w4-one-left"], color: "blue",
+  });
+  assert.equal(played.ok, true);
+  assert.equal(played.state.unoPending, "p1");
+  const declared = UNON_RULES.applyAction(played.state, "p1", { type: "uno" });
+  assert.equal(declared.ok, true);
+  assert.equal(declared.state.unoPending, null);
+  assert.ok(declared.state.challengePending);
+});
