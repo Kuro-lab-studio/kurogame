@@ -172,7 +172,7 @@ test("profile sync fails closed without writing any mirror when Supabase cannot 
 
 test("profile sync requires every configured D1 projection", async () => {
   const { env } = envWithDbs({ KURO_GAME_ONLINE_DB: undefined });
-  await withFetch(async () => new Response("[]", { status: 200 }), async () => {
+  await withFetch(async () => new Response(JSON.stringify([PROFILE_A]), { status: 200 }), async () => {
     await assert.rejects(syncKuroGameProfiles(env), /必須D1 bindingがありません: GAME_ONLINE/);
   });
 });
@@ -182,7 +182,7 @@ test("deleted profiles are removed from every D1 only after two complete missing
   const { env, dbs } = envWithDbs();
   for (const db of Object.values(dbs)) db.profileRows.set(staleId, { id: staleId });
 
-  await withFetch(async () => new Response("[]", { status: 200 }), async () => {
+  await withFetch(async () => new Response(JSON.stringify([PROFILE_A]), { status: 200 }), async () => {
     const first = await syncKuroGameProfiles(env);
     for (const [name, db] of Object.entries(dbs)) {
       assert.equal(db.profileRows.has(staleId), true, name + " must retain a profile after one missing snapshot");
@@ -229,10 +229,10 @@ test("a profile that reappears in the canonical snapshot clears its deletion can
   const { env, dbs } = envWithDbs();
   for (const db of Object.values(dbs)) db.profileRows.set(staleId, { id: staleId });
 
-  await withFetch(async () => new Response("[]", { status: 200 }), async () => {
+  await withFetch(async () => new Response(JSON.stringify([PROFILE_A]), { status: 200 }), async () => {
     await syncKuroGameProfiles(env);
   });
-  await withFetch(async () => new Response(JSON.stringify([restored]), { status: 200 }), async () => {
+  await withFetch(async () => new Response(JSON.stringify([PROFILE_A, restored]), { status: 200 }), async () => {
     await syncKuroGameProfiles(env);
   });
 
