@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
+import { readFile } from "node:fs/promises";
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
-import { Room, UNON_RULES } from "../online-room-worker.js";
+import onlineRoomWorker, { Room, UNON_RULES } from "../online-room-worker.js";
 import { KURO_AI_PLAYER_ID } from "../kuro-ai/d1-runner.mjs";
 
 const ROOM_IDLE_TTL_MS = 15 * 60 * 1000;
@@ -1375,4 +1376,157 @@ test("only the trusted host can announce the virtual AI roster entry", async () 
   assert.equal(peerMessages.at(-1).type, "message");
   assert.equal(peerMessages.at(-1).message.type, "kuro-ai-opponent-added");
   assert.equal(peerMessages.at(-1).message.data.userId, KURO_AI_PLAYER_ID);
+});
+
+
+
+test("online room ticket CORS allowlist contains only the KUROLAB portal origins", async () => {
+  const config = await readFile(new URL("../wrangler-online-room.toml", import.meta.url), "utf8");
+  const match = config.match(/^ALLOWED_ORIGINS = "([^"]*)"$/m);
+  assert.ok(match, "wrangler ALLOWED_ORIGINS must be configured");
+  assert.deepEqual(match[1].split(",").map(value => value.trim()), [
+    "https://kurolab.cc.cd",
+    "https://www.kurolab.cc.cd",
+  ]);
+});
+
+test("ticket preflight allows the KUROLAB parent portal and rejects broad or opaque origins", async () => {
+  const env = {
+    ALLOWED_ORIGINS: "https://kurolab.cc.cd,https://www.kurolab.cc.cd",
+  };
+
+  for (const origin of ["https://kurolab.cc.cd", "https://www.kurolab.cc.cd"]) {
+    const response = await onlineRoomWorker.fetch(new Request("https://realtime.kurogame.cc.cd/ticket", {
+      method: "OPTIONS",
+      headers: { Origin: origin },
+    }), env);
+    assert.equal(response.status, 204, origin);
+    assert.equal(response.headers.get("access-control-allow-origin"), origin);
+    assert.match(response.headers.get("access-control-allow-methods") || "", /POST/);
+  }
+
+  for (const origin of [
+    "null",
+    "https://sites.google.com",
+    "https://kurogame.cc.cd",
+    "https://www.kurogame.cc.cd",
+    "https://untrusted.example",
+  ]) {
+    const response = await onlineRoomWorker.fetch(new Request("https://realtime.kurogame.cc.cd/ticket", {
+      method: "OPTIONS",
+      headers: { Origin: origin },
+    }), env);
+    assert.equal(response.status, 403, origin);
+    assert.equal(response.headers.get("access-control-allow-origin"), null, origin);
+  }
+});
+
+test("ticket endpoint does not treat missing or opaque Origin as authentication", async () => {
+  const env = { ALLOWED_ORIGINS: "https://kurolab.cc.cd,https://www.kurolab.cc.cd" };
+
+  const noOrigin = await onlineRoomWorker.fetch(new Request("https://realtime.kurogame.cc.cd/ticket", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ roomId: "room-1", gameId: "faa155cb-2143-4361-9a96-dc759d334e46" }),
+  }), env);
+  assert.equal(noOrigin.status, 401);
+  assert.equal(noOrigin.headers.get("access-control-allow-origin"), null);
+
+  const opaque = await onlineRoomWorker.fetch(new Request("https://realtime.kurogame.cc.cd/ticket", {
+    method: "POST",
+    headers: { Origin: "null", "Content-Type": "application/json" },
+    body: JSON.stringify({ roomId: "room-1", gameId: "faa155cb-2143-4361-9a96-dc759d334e46" }),
+  }), env);
+  assert.equal(opaque.status, 403);
+  assert.equal(opaque.headers.get("access-control-allow-origin"), null);
+});
+
+test("sandboxed game iframe can use a parent-issued ticket for its WebSocket without opening ticket CORS", async () => {
+  const userId = "11111111-1111-4111-8111-111111111111";
+  const gameId = "faa155cb-2143-4361-9a96-dc759d334e46";
+  const roomId = "sandbox-room";
+  const allowedOrigins = "https://kurolab.cc.cd,https://www.kurolab.cc.cd";
+  const forwardedRequests = [];
+  const env = {
+    ALLOWED_ORIGINS: allowedOrigins,
+    SUPABASE_URL: "https://supabase.example",
+    SUPABASE_ANON_KEY: "publishable-test-key",
+    TICKET_SECRET: "test-ticket-signing-secret-with-32-plus-characters",
+    ROOMS: {
+      idFromName(name) { return name; },
+      get(name) {
+        return {
+          async fetch(request) {
+            forwardedRequests.push({ name, request });
+            return new Response("room websocket accepted", { status: 200 });
+          },
+        };
+      },
+    },
+  };
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async input => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) {
+      return new Response(JSON.stringify({
+        id: userId,
+        is_anonymous: false,
+        user_metadata: { username: "Kuro player" },
+      }), { status: 200 });
+    }
+    if (url === "https://api.kurogame.cc.cd/api/kuro-d1/online-room") {
+      return new Response(JSON.stringify({
+        roomStatus: "waiting",
+        hostUserId: userId,
+        members: [{ userId, user: { username: "Kuro player" } }],
+      }), { status: 200 });
+    }
+    throw new Error("Unexpected fetch URL: " + url);
+  };
+
+  try {
+    const ticketResponse = await onlineRoomWorker.fetch(new Request("https://realtime.kurogame.cc.cd/ticket", {
+      method: "POST",
+      headers: {
+        Origin: "https://kurolab.cc.cd",
+        Authorization: "Bearer valid-supabase-access-token",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ roomId, gameId }),
+    }), env);
+
+    assert.equal(ticketResponse.status, 200);
+    assert.equal(ticketResponse.headers.get("access-control-allow-origin"), "https://kurolab.cc.cd");
+    const { ticket } = await ticketResponse.json();
+    assert.ok(ticket);
+
+    const deniedSocket = await onlineRoomWorker.fetch(new Request(
+      "https://realtime.kurogame.cc.cd/room/" + roomId + "?ticket=" + encodeURIComponent(ticket),
+      { headers: { Origin: "https://sites.google.com", Upgrade: "websocket" } },
+    ), env);
+    assert.equal(deniedSocket.status, 403);
+    assert.equal(forwardedRequests.length, 0);
+
+    const sandboxSocket = await onlineRoomWorker.fetch(new Request(
+      "https://realtime.kurogame.cc.cd/room/" + roomId + "?ticket=" + encodeURIComponent(ticket),
+      { headers: { Origin: "null", Upgrade: "websocket" } },
+    ), env);
+    assert.equal(sandboxSocket.status, 200);
+    assert.equal(await sandboxSocket.text(), "room websocket accepted");
+    assert.equal(forwardedRequests.length, 1);
+    assert.equal(forwardedRequests[0].name, gameId + ":" + roomId);
+    assert.equal(forwardedRequests[0].request.headers.get("x-kuro-user-id"), userId);
+    assert.equal(forwardedRequests[0].request.headers.get("authorization"), null);
+    assert.equal(forwardedRequests[0].request.headers.get("cookie"), null);
+
+    const portalSocket = await onlineRoomWorker.fetch(new Request(
+      "https://realtime.kurogame.cc.cd/room/" + roomId + "?ticket=" + encodeURIComponent(ticket),
+      { headers: { Origin: "https://kurolab.cc.cd", Upgrade: "websocket" } },
+    ), env);
+    assert.equal(portalSocket.status, 200);
+    assert.equal(forwardedRequests.length, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
