@@ -1382,11 +1382,11 @@ test("only the trusted host can announce the virtual AI roster entry", async () 
 
 test("online room production deploy keeps Workers Logs and Traces enabled with sampling", async () => {
   const config = await readFile(new URL("../wrangler-online-room.toml", import.meta.url), "utf8");
-  assert.match(config, /^\\[observability\\]\\nenabled = true$/m);
-  assert.match(config, /^\\[observability\\.logs\\]\\nenabled = true$/m);
-  assert.match(config, /^\\[observability\\.traces\\]\\nenabled = true$/m);
-  assert.match(config, /^head_sampling_rate = 0\\.15$/m);
-  assert.match(config, /^head_sampling_rate = 0\\.1$/m);
+  assert.match(config, /^\[observability\]\nenabled = true$/m);
+  assert.match(config, /^\[observability\.logs\]\nenabled = true$/m);
+  assert.match(config, /^\[observability\.traces\]\nenabled = true$/m);
+  assert.match(config, /^head_sampling_rate = 0\.15$/m);
+  assert.match(config, /^head_sampling_rate = 0\.1$/m);
   assert.match(config, /^redact_query_string = true$/m);
 });
 
