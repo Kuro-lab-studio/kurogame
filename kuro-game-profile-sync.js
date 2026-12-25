@@ -17,13 +17,16 @@ function json(body, status = 200) {
 
 async function fetchCanonicalProfiles() {
   const profiles = [];
-  for (let offset = 0; offset < PROFILE_MAX_ROWS; offset += PROFILE_PAGE_SIZE) {
+  let lastId = null;
+  while (true) {
     const query = new URLSearchParams({
       select: PROFILE_COLUMNS.join(","),
       order: "id.asc",
-      limit: String(PROFILE_PAGE_SIZE),
-      offset: String(offset)
+      limit: String(PROFILE_PAGE_SIZE)
     });
+    // Keyset pagination avoids offset shifts when rows are deleted during a scan.
+    if (lastId !== null) query.set("id", "gt." + lastId);
+
     let response;
     try {
       response = await fetch(SUPABASE_URL + "/rest/v1/profiles?" + query.toString(), {
@@ -42,10 +45,22 @@ async function fetchCanonicalProfiles() {
     let rows;
     try { rows = await response.json(); } catch (_) { rows = null; }
     if (!Array.isArray(rows)) throw new Error("Supabaseプロフィール応答が正しくありません。");
+
+    const pageIds = rows.map(profile => String(profile?.id || ""));
+    if (pageIds.some(id => !id) ||
+        new Set(pageIds).size !== pageIds.length ||
+        pageIds.some((id, index) => index > 0 && id <= pageIds[index - 1]) ||
+        (lastId !== null && pageIds.some(id => id <= lastId))) {
+      throw new Error("Supabaseプロフィール一覧のID順序が正しくありません。安全のため同期を中止しました。");
+    }
+    if (profiles.length + rows.length > PROFILE_MAX_ROWS) {
+      throw new Error("プロフィール件数が同期上限を超えています。安全のため同期を中止しました。");
+    }
+
     profiles.push(...rows);
     if (rows.length < PROFILE_PAGE_SIZE) return profiles;
+    lastId = pageIds[pageIds.length - 1];
   }
-  throw new Error("プロフィール件数が同期上限を超えています。安全のため同期を中止しました。");
 }
 
 async function ensureProfileSchema(db) {
@@ -66,6 +81,13 @@ async function ensureProfileSchema(db) {
       if (!now.has(name)) throw error;
     }
   }
+  await db.prepare(`CREATE TABLE IF NOT EXISTS kuro_profile_sync_tombstones (
+    id TEXT PRIMARY KEY,
+    missing_count INTEGER NOT NULL DEFAULT 1,
+    first_missing_at TEXT NOT NULL,
+    last_missing_at TEXT NOT NULL,
+    deleted_at TEXT
+  )`).run();
 }
 
 function profileValues(profile) {
@@ -124,7 +146,74 @@ async function upsertProfiles(db, profiles) {
       written += batch.length;
     }
   }
-  return written;
+  const deleted = await cleanupMissingProfiles(db, canonicalIds);
+  return { written, deleted };
+}
+
+async function cleanupMissingProfiles(db, canonicalIds) {
+  const profileResult = await db.prepare("SELECT id FROM profiles").all();
+  const tombstoneResult = await db.prepare(
+    "SELECT id, missing_count, deleted_at FROM kuro_profile_sync_tombstones"
+  ).all();
+  const profileRows = Array.isArray(profileResult?.results) ? profileResult.results : null;
+  const tombstoneRows = Array.isArray(tombstoneResult?.results) ? tombstoneResult.results : null;
+  if (!profileRows || !tombstoneRows) {
+    throw new Error("D1プロフィール削除候補を確認できません。");
+  }
+
+  const existingIds = profileRows.map(row => String(row?.id || ""));
+  if (existingIds.some(id => !id)) throw new Error("D1プロフィール一覧に不正なIDがあります。");
+  const tombstones = new Map(tombstoneRows.map(row => [
+    String(row?.id || ""),
+    {
+      missingCount: Number(row?.missing_count || 0),
+      deletedAt: row?.deleted_at || null
+    }
+  ]));
+  const missingIds = existingIds.filter(id => !canonicalIds.has(id));
+  const restoredOrExpiredIds = tombstoneRows
+    .filter(row => {
+      const id = String(row?.id || "");
+      const deletedAt = row?.deleted_at ? Date.parse(row.deleted_at) : NaN;
+      const expired = Number.isFinite(deletedAt) &&
+        deletedAt < Date.now() - (30 * 24 * 60 * 60 * 1000);
+      return canonicalIds.has(id) || expired;
+    })
+    .map(row => String(row.id));
+
+  for (let offset = 0; offset < restoredOrExpiredIds.length; offset += 100) {
+    const batch = restoredOrExpiredIds.slice(offset, offset + 100)
+      .map(id => db.prepare("DELETE FROM kuro_profile_sync_tombstones WHERE id=?").bind(id));
+    if (batch.length) await db.batch(batch);
+  }
+
+  const now = new Date().toISOString();
+  let deleted = 0;
+  for (let offset = 0; offset < missingIds.length; offset += 25) {
+    const ids = missingIds.slice(offset, offset + 25);
+    const batch = [];
+    for (const id of ids) {
+      batch.push(db.prepare(`INSERT INTO kuro_profile_sync_tombstones (
+        id, missing_count, first_missing_at, last_missing_at, deleted_at
+      ) VALUES (?, 1, ?, ?, NULL)
+      ON CONFLICT(id) DO UPDATE SET
+        missing_count=MIN(2, kuro_profile_sync_tombstones.missing_count + 1),
+        last_missing_at=excluded.last_missing_at`).bind(id, now, now));
+      batch.push(db.prepare(`DELETE FROM profiles
+        WHERE id=?
+          AND EXISTS (
+            SELECT 1 FROM kuro_profile_sync_tombstones
+            WHERE id=? AND missing_count >= 2
+          )`).bind(id, id));
+      batch.push(db.prepare(`UPDATE kuro_profile_sync_tombstones
+        SET deleted_at=COALESCE(deleted_at, ?)
+        WHERE id=? AND missing_count >= 2`).bind(now, id));
+      if ((tombstones.get(id)?.missingCount || 0) >= 1) deleted++;
+    }
+    // D1 batch keeps each candidate's confirmation and deletion atomic.
+    if (batch.length) await db.batch(batch);
+  }
+  return deleted;
 }
 
 /**
@@ -143,15 +232,19 @@ export async function syncKuroGameProfiles(env) {
     ["STORE", env?.KURO_STORE_DB]
   ];
   const results = {};
+  const cleanup = {};
   for (const [name, db] of targets) {
     if (!db) throw new Error("必須D1 bindingがありません: " + name);
-    results[name] = await upsertProfiles(db, profiles);
+    const result = await upsertProfiles(db, profiles);
+    results[name] = result.written;
+    cleanup[name] = { deleted: result.deleted };
   }
   return {
     ok: true,
     source: "supabase.public.profiles",
     profile_count: profiles.length,
     mirrors: results,
+    cleanup,
     synced_at: new Date().toISOString()
   };
 }
