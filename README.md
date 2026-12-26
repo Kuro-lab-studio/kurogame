@@ -19,3 +19,7 @@ The scheduled Game Studio/D1 source backup workflow uses the repository Actions 
 ## Deployment
 
 The production site is deployed from the `main` branch through Cloudflare Pages in the `kurogame` account. Custom domains: `kurogame.cc.cd` and `www.kurogame.cc.cd`. The canonical homepage is `https://kurogame.cc.cd/`; the old `/games/` homepage path redirects to `/`.
+
+## License
+
+Original materials in this repository for which KUROLAB owns or controls the necessary rights are subject to the [KUROLAB Proprietary License (KPL-1.0)](LICENSE). Third-party components and materials remain subject to their respective owners' terms and licenses. See `LICENSE` for details.
